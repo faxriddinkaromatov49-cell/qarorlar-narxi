@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Qarorlar narxi</title>
+<meta name="claude:search" content="Qarorlar narxi (The Price of Decisions) is a bilingual Uzbek and English research site about what economic policy decisions cost ordinary people in Uzbekistan. It opens with the question of why everyone drives a Chevrolet and a calculator that turns a monthly income into months of work for a new car, shown as a grid of squares next to Malaysia. It also has charts on car exports and market share, 2026 news, a list of ten policy cases, and the method and sources.">
+<meta name="description" content="O'zbekistonning iqtisodiy qarorlari oddiy oilaga qanchaga tushishini o'lchaydigan mustaqil tadqiqot loyihasi.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main" data-i18n="skip"></a>
+<header class="top">
+  <a class="brand" href="#main"><span class="mark" aria-hidden="true"></span>Qarorlar narxi</a>
+  <nav id="nav">
+    <a href="#mashina" data-i18n="nav_car"></a>
+    <a href="#hozir" data-i18n="nav_now"></a>
+    <a href="#qarorlar" data-i18n="nav_delay"></a>
+    <a href="#usul" data-i18n="nav_method"></a>
+    <a href="#loyiha" data-i18n="nav_about"></a>
+  </nav>
+  <div class="lang" role="group" aria-label="Til / Language">
+    <button type="button" data-lang="uz" aria-pressed="true"><span class="long">O'zbekcha</span><span class="short">UZ</span></button>
+    <button type="button" data-lang="en" aria-pressed="false"><span class="long">English</span><span class="short">EN</span></button>
+  </div>
+</header>
+
+<main id="main">
+<section class="hero">
+  <div class="herohead">
+    <h1 data-i18n="hero_h1"></h1>
+    <p class="lede" data-i18n="hero_lede"></p>
+  </div>
+
+  <div class="panel">
+    <form class="calc" id="calc" novalidate>
+      <label for="pay" data-i18n="calc_label"></label>
+      <div class="payrow">
+        <input id="pay" name="pay" type="text" inputmode="numeric" autocomplete="off" aria-describedby="payhint">
+        <span class="unit" data-i18n="calc_unit"></span>
+      </div>
+      <div class="chips" id="chips" role="group"></div>
+    </form>
+    <p class="hint" id="payhint" data-i18n="calc_hint"></p>
+    <div class="months">
+      <p class="key" data-i18n="grid_key"></p>
+      <div class="mcol">
+        <p class="mhead"><span class="dot uz"></span><span data-i18n="uz_head"></span></p>
+        <p class="mresult" id="res-uz" aria-live="polite"></p>
+        <div class="grid intro" id="grid-uz" role="img"></div>
+      </div>
+      <div class="mcol">
+        <p class="mhead"><span class="dot my"></span><span data-i18n="my_head"></span></p>
+        <p class="mresult" id="res-my"></p>
+        <div class="grid intro" id="grid-my" role="img"></div>
+        <p class="fixed" data-i18n="my_fixed"></p>
+      </div>
+    </div>
+    <p class="avg" data-i18n="avg_line"></p>
+    <p class="note" data-i18n="calc_note"></p>
+  </div>
+
+  <div class="why">
+    <div>
+      <h2 class="small" data-i18n="why_h"></h2>
+      <ol class="reasons">
+        <li><b data-i18n="why1_b"></b><span data-i18n="why1_p"></span></li>
+        <li><b data-i18n="why2_b"></b><span data-i18n="why2_p"></span></li>
+      </ol>
+    </div>
+    <aside class="limits">
+      <h2 class="small" data-i18n="not_h"></h2>
+      <p data-i18n="not_p"></p>
+    </aside>
+  </div>
+</section>
+
+<section id="mashina" class="band">
+  <h2 data-i18n="car_h2"></h2>
+  <p class="wide" data-i18n="car_intro"></p>
+  <p class="wide term"><b data-i18n="boj_h"></b> <span data-i18n="boj_p"></span></p>
+
+  <article class="finding">
+    <div><h3 data-i18n="f1_h"></h3>
+    <p data-i18n="f1_p"></p></div>
+    <figure class="viz-root">
+      <figcaption data-i18n="c1_cap"></figcaption>
+      <div id="chart-export" class="bars"></div>
+      <p class="src" data-i18n="c1_src"></p>
+    </figure>
+  </article>
+
+  <article class="finding">
+    <div><h3 data-i18n="f2_h"></h3>
+    <p data-i18n="f2_p"></p></div>
+    <figure class="viz-root">
+      <figcaption data-i18n="c2_cap"></figcaption>
+      <div class="linewrap"><svg id="chart-share" role="group"></svg><div class="tip" id="tip" hidden></div></div>
+      <details><summary data-i18n="table_view"></summary><div id="table-share"></div></details>
+      <p class="src" data-i18n="c2_src"></p>
+    </figure>
+  </article>
+
+  <article class="finding solo">
+    <div><h3 data-i18n="f3_h"></h3>
+    <p data-i18n="f3_p"></p></div>
+  </article>
+
+  <p class="status" data-i18n="car_status"></p>
+</section>
+
+<section id="hozir" class="band">
+  <h2 data-i18n="now_h2"></h2>
+  <p class="wide" data-i18n="now_intro"></p>
+  <ul class="news" id="news"></ul>
+</section>
+
+<section id="qarorlar" class="band dark">
+  <h2 data-i18n="delay_h2"></h2>
+  <p class="wide" data-i18n="delay_p"></p>
+  <ul class="cases" id="cases"></ul>
+  <p class="wide" data-i18n="delay_note"></p>
+  <p class="status" data-i18n="delay_status"></p>
+</section>
+
+<section id="usul" class="band">
+  <h2 data-i18n="method_h2"></h2>
+  <div class="cols">
+    <div><h3 data-i18n="m1_h"></h3><p data-i18n="m1_p"></p></div>
+    <div><h3 data-i18n="m2_h"></h3><p data-i18n="m2_p"></p></div>
+    <div><h3 data-i18n="m3_h"></h3><p data-i18n="m3_p"></p></div>
+  </div>
+  <details class="srcbox"><summary data-i18n="src_h"></summary><div id="sources"></div></details>
+</section>
+
+<section id="loyiha" class="band">
+  <h2 data-i18n="about_h2"></h2>
+  <p class="wide" data-i18n="about_p"></p>
+  <p class="wide" data-i18n="about_who"></p>
+  <blockquote class="voice"><p data-i18n="voice_q"></p><footer data-i18n="voice_by"></footer></blockquote>
+  <ol class="path" id="path"></ol>
+</section>
+</main>
+
+<footer>
+  <p data-i18n="foot"></p>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>

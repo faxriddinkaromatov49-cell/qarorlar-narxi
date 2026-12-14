@@ -1,0 +1,346 @@
+/* Qarorlar narxi. Barcha raqamlar shu faylning boshida, manbasi bilan turadi. */
+const DATA = {
+  // 2024 yil: narx, kurs va daromad bitta yildan (Jahon banki: 12 652,29 so'm va 4,5764 ringgit = 1 AQSH dollari)
+  cobaltPriceUZS: 133598000,   // Cobalt bazaviy narxi, 2024 yil martdan (UzDaily, 2024-03-12)
+  gdpPcMonthlyUZS: 3518870,    // jon boshiga YaIM 3 337,45 dollar x 12 652,29 / 12
+  officialWage2024: 5357000,   // rasmiy o'rtacha oylik maosh, 2024 (Kun.uz, 2025-01-25)
+  sagaYearsMY: 0.640,          // Proton Saga 1.3 Standard: 34 800 ringgit / jon boshiga YaIM (11 874,43 dollar)
+  axiaYearsMY: 0.405,          // Perodua Axia E: 22 000 ringgit
+  export: [
+    { id: "th", pct: 64.3, year: 2025 },
+    { id: "uz", pct: 12.0, year: 2021 },
+    { id: "my", pct: 4.4, year: 2018, range: [3.5, 5.3] }
+  ],
+  share: {   // [zavod yoshi, ulush %, 1 = taxminiy]
+    my: [[3,73,0],[8,74,0],[9,50,1],[16,50,1],[21,30,1],[30,15.3,0],[33,10.8,0],[40,19.4,1]],
+    uz: [[27,81,0],[28,73.7,0],[30,64,1]]
+  },
+  cases: ["P1","P2","P4","P5","P6","P8","P10","H1","H2","H6"],
+  news: [
+    { src: "Kun.uz, 2026-11-18", url: "https://kun.uz/en/news/2026/11/18/chinese-car-sales-surge-48-in-uzbekistan-despite-overall-market-decline-61207" },
+    { src: "WTO, 2026-11-03", url: "https://www.wto.org/english/news_e/news26_e/acc_01nov26_545_e.htm" },
+    { src: "Kun.uz, 2026-10-09", url: "https://kun.uz/en/news/2026/10/09/uzbekistan-plans-open-international-tender-for-uzauto-motors-privatization" }
+  ],
+  sources: {
+    price: [
+      ["UzDaily (2024-03-12). UzAuto Motors increases prices for some cars.", "https://www.uzdaily.uz/en/uzauto-motors-increases-prices-for-some-cars/"],
+      ["Kun.uz (2023-12-02). UzAuto Motors to resume sales of Cobalt and Damas cars.", "https://kun.uz/en/news/2023/12/02/uzauto-motors-to-resume-sale-of-cobalt-and-damas-cars-in-second-half-of-december"],
+      ["Paul Tan's Automotive News. Proton Saga 1.3 Standard MT.", "https://paultan.org/research/proton/saga/p2-13a-mc2/1.3-standard-mt-2022/"],
+      ["Autobuzz.my (2023-07-07). Perodua Axia E.", "https://autobuzz.my/2023/07/07/2500-units-of-the-perodua-axia-e-manual-sold-in-just-48-hours/"],
+      ["World Bank. GDP per capita (current US$).", "https://data.worldbank.org/indicator/NY.GDP.PCAP.CD"],
+      ["World Bank. Official exchange rate.", "https://data.worldbank.org/indicator/PA.NUS.FCRF"],
+      ["Kun.uz (2025-01-25). Average salary in Uzbekistan exceeds 5.3 million UZS.", "https://kun.uz/en/news/2025/01/25/average-salary-in-uzbekistan-exceeds-53-million-uzs"]
+    ],
+    exp: [
+      ["Kun.uz (2022-01-29). Kazakhstan remains major importer of Uzbek-made cars.", "https://kun.uz/en/news/2022/01/29/kazakhstan-remains-major-importer-of-uzbek-made-cars"],
+      ["National Statistics Committee of Uzbekistan (2026-05-21). Automotive industry over 10 years.", "https://stat.uz/en/press-center/news-of-committee/68399-zbekiston-avtosanoati-s-nggi-10-jilda-andaj-zgardi-4"],
+      ["Malay Mail (2018-07-30). MAA on vehicle exports.", "https://www.malaymail.com/news/malaysia/2018/07/30/maa-imposing-curbs-on-foreign-cars-a-regressive-move/1657439"],
+      ["Malaysian Automotive Association. Sales and production statistics.", "https://maa.org.my/statistics.html"],
+      ["M Report (2026-01-28). Thailand auto production 2025.", "https://www.mreport.co.th/en/news/statistic-and-ranking/556-thailand-automotive-production-dec-2025"],
+      ["M Report (2026-02-17). Thailand automotive exports 2025.", "https://mreport.co.th/en/news/statistic-and-ranking/538-thai-automotive-exports-2025"]
+    ],
+    share: [
+      ["Anazawa (2021). The automotive industry in Malaysia. ERIA.", "https://www.eria.org/uploads/media/Research-Project-Report/2021-03-Promotion-Electromobility-ASEAN/7_ch.3-Automotive-Industry-Malaysia.pdf"],
+      ["Oxford Business Group (2016). The report: Malaysia 2016.", "https://oxfordbusinessgroup.com/reports/malaysia/2016-report/economy/aiming-higher-sales-and-production-of-motor-vehicles-have-slowed-down-however-potential-remains-for-more-value-added"],
+      ["Paul Tan's Automotive News (2017-01-19). Vehicle sales by brand.", "https://paultan.org/2017/01/19/jumlah-jualan-kenderaan-mengikut-jenama-bagi-2016-perodua-kekal-teratas-proton-di-tempat-ketiga"],
+      ["Lee (2026-01-02). Proton sales 2025. Paul Tan's Automotive News.", "https://paultan.org/2026/01/02/proton-sells-157976-units-in-2025-3-3-increase-over-2024-6000-exports-highest-in-13-years/"],
+      ["Kun.uz (2025-01-16). UzAuto Motors sales 2024.", "https://kun.uz/en/news/2025/01/16/uzauto-motors-still-dominates-uzbekistans-auto-market-with-over-350-thousand-car-sales"],
+      ["Uzbekistan Automobile Business Association (2026-05-18). Car market review, Q1 2026.", "https://abauzbekistan.uz/en/news/press-releases/uzbekistan-car-market-review-q1-2026-result.htm"],
+      ["UzDaily (2026-04-06). EV imports in Q1 2026.", "https://www.uzdaily.uz/en/uzbekistan-sees-sevenfold-surge-in-ev-imports-in-q1/"]
+    ],
+    policy: [
+      ["KPMG (2024). O'zbekiston avtomobil bozori tahlili.", "https://assets.kpmg.com/content/dam/kpmg/uz/pdf/2024/auto-market.pdf"],
+      ["Athukorala (2014). Lessons from Malaysia's national car project.", "https://adab.um.edu.my/index.php/MJES/article/view/2882"],
+      ["Kun.uz (2022-12-19). EVs, hybrid cars exempt from customs duty until 2030.", "https://kun.uz/en/news/2022/12/19/evs-hybrid-cars-to-be-exempt-from-customs-duty-until-jan-1-2030"],
+      ["UzDaily (2012). Asaka automobile plant turns 16.", "https://www.uzdaily.uz/en/asaka-automobile-plant-turns-16/"]
+    ]
+  }
+};
+
+const T = {
+uz: {
+  title: "Qarorlar narxi", skip: "Asosiy matnga o'tish", nav_label: "Sahifa bo'limlari",
+  nav_car: "Mashina tadqiqoti", nav_now: "2026 yil", nav_delay: "10 ta qaror", nav_method: "Usul va manbalar", nav_about: "Loyiha haqida",
+  hero_h1: "Nega hamma Chevrolet haydaydi?",
+  hero_lede: "O'zbekistonda chet eldan kelgan mashinaga katta to'lov (boj) qo'shiladi. Bu himoya 30 yildan beri davlatga qarashli bitta ishlab chiqaruvchiga bozorning asosiy qismini ushlab turishga yordam bergan. Bu sayt mashina bu yerda va Malayziyada oilaga qanchaga tushishini solishtiradi va farqning qanchasi himoyadan ekanini o'rganadi.",
+  calc_label: "Oylik daromadingizni yozing",
+  calc_unit: "so'm",
+  chips_label: "Tayyor raqamlar", chips_intro: "Yoki tayyor raqamni bosing:",
+  chip1: "3,5 mln", chip1s: "namuna raqam", chip2: "5,4 mln", chip2s: "rasmiy o'rtacha maosh", chip3: "10 mln", chip3s: "yuqori daromad",
+  calc_hint: "Qutidagi 3,5 mln namuna raqam, maosh emas. U shunday topilgan: mamlakat 2024 yilda ishlab chiqargan hamma narsaning qiymati aholi soniga va 12 oyga bo'lingan. Iqtisodchilar buni jon boshiga YaIM deydi. Rasmiy o'rtacha maosh 2024 yilda 5,36 mln so'm bo'lgan.",
+  grid_key: "Bir katak bir oylik daromad. Bir qator bir yil.",
+  uz_head: "O'zbekiston: Chevrolet Cobalt, 133,6 mln so'm (2024)",
+  my_head: "Malayziya: shunga o'xshash sedan, Proton Saga (2024)",
+  res_uz: (y, m) => `<small>Sizning daromadingiz bilan</small>${dur(y, m, "uz")}`,
+  res_over: "<small>Sizning daromadingiz bilan</small>10 yildan ko'p",
+  res_bad: "Daromadni raqam bilan yozing",
+  res_my: "<small>O'rtacha malayziyalik uchun</small>8 oy",
+  my_fixed: "Bu qator siz yozgan raqamga bog'liq emas. U Malayziyaning namuna raqami (jon boshiga YaIM) bilan hisoblangan.",
+  avg_line: "Ikkala davlatda bir xil o'lchov (namuna raqam) bilan solishtirsak: O'zbekistonda 38 oy, Malayziyada 8 oy. Malayziyadagi eng arzon mashina (Perodua Axia) esa 5 oyga teng.",
+  calc_note: "Hisob daromadning hammasi mashinaga ketadi deb oladi. Hayotda odam ovqatga va uyga ham pul sarflaydi, kreditga olsa foiz ham to'laydi. Demak haqiqiy muddat bundan uzun. Cobalt narxi 2024 yil martdan keyingisi olingan; undan oldingi narx bilan 38 emas, 35 oy chiqadi. Yozganingiz hech qayerga yuborilmaydi va saqlanmaydi.",
+  aria_grid: (n) => `${n} ta to'ldirilgan katak`,
+  why_h: "Bu farq nimadan",
+  why1_b: "Malayziya boyroq.", why1_p: "U yerda bir kishiga to'g'ri keladigan ishlab chiqarish 3,6 baravar ko'p. Farqning asosiy qismi shundan.",
+  why2_b: "Mashinaning o'zi ham bu yerda qimmatroq.", why2_p: "Dollarga o'girsak, Cobalt 9 800 dan 10 600 dollargacha, Proton Saga 7 600 dollar turadi. Ya'ni O'zbekistonda o'xshash mashina taxminan 30 dan 40 foizgacha qimmat. Ikki mashina o'xshash, lekin aynan bir xil emas.",
+  not_h: "Bu hisob nimani ko'rsatmaydi",
+  not_p: "Bu boj oilaga qanchaga tushishining aniq hisobi emas. Malayziya ham o'z zavodlarini himoya qiladi, shuning uchun u erkin bozor namunasi emas. Zavodlar yaratgan ish o'rinlari va tajriba bu yerda sanalmagan. Narxlar 2024 yilniki, valyuta rasmiy kurs bo'yicha o'girilgan.",
+  car_h2: "Himoya bor, eksport kam",
+  car_intro: "Ikkala davlat ham o'xshash yo'ldan yurgan: chet el firmasi bilan birga zavod qurgan (O'zbekiston Daewoo bilan, Malayziya Mitsubishi bilan) va uni boj bilan himoya qilgan. Malayziya birinchi mashinasini 1985 yilda, O'zbekiston 1996 yilda chiqargan. Demak Malayziya shu yo'lda 11 yil oldinda, va uning tajribasi O'zbekistonni nima kutayotganini ko'rsatishi mumkin.",
+  boj_h: "Boj nima.",
+  boj_p: "Boj bu chet eldan kelgan molga davlat qo'shadigan to'lov. O'zbekistonda chet eldan keltirilgan mashinaga boj va boshqa to'lovlar uning narxining 70 foizi va undan ko'pini tashkil qilishi mumkin (KPMG maslahat kompaniyasi hisoboti, 2024). Mahalliy mashina bularni to'lamaydi, shuning uchun chet el mashinasi u bilan narxda raqobat qila olmaydi.",
+  f1_h: "Himoyalangan zavodlar chet elda kam sotdi",
+  f1_p: "Chet elda zavod ancha kam himoyalangan, shuning uchun eksport (chet elga sotish) qattiqroq sinov. Bu tadqiqot uni asosiy sinov deb oladi. Tailand bitta milliy zavodni qo'llab-quvvatlamagan, chet el firmalarini chaqirgan va hozir mashinalarining uchdan ikki qismini chet elga sotadi. O'zbekiston 2021 yilda 12 foizini sotgan, shuning 93 foizi Qozog'istonga ketgan. Bir narsani hisobga olish kerak: O'zbekiston dengizdan uzoq, bu eksportni qiyinlashtiradi.",
+  c1_cap: "Tailand mashinalarining 64 foizini chet elga sotadi, O'zbekiston 12 foizini",
+  c1_src: "Ishlab chiqarilgan mashinalarning chet elga sotilgan ulushi. Har davlat uchun tekshirib bo'lingan eng oxirgi yil olingan, shuning uchun yillar har xil. Malayziya uchun 3,5 dan 5,3 foizgacha oraliq ma'lum, grafikda o'rtasi ko'rsatilgan.",
+  f2_h: "30 yildan keyin ham bozorning uchdan ikki qismi bitta kompaniyada",
+  f2_p: "Grafikda yil emas, zavod yoshi turadi: birinchi mashina chiqqanidan beri necha yil o'tgani. Shunda ikki davlatni bir xil yoshda solishtirish mumkin. 30 yoshida Malayziyaning Proton zavodi bozorning 15 foizini ushlagan. Uning ulushini asosan ikkinchi mahalliy zavod (Perodua) olgan: ikkalasi birga 47 foiz edi. O'zbekistonda UzAuto guruhi shu yoshda taxminan 64 foizni ushlab turibdi.",
+  c2_cap: "30 yoshida Malayziyaning ikki mahalliy zavodi birga 47 foizni ushlagan (Proton 15 foiz), UzAuto esa 64 foizni",
+  c2_src: "Asosiy zavodning o'z mamlakati bozoridagi ulushi. 0 yosh Malayziyada 1985 yil, O'zbekistonda 1996 yil. O'zbekistonning 30 yoshdagi qiymati 2026 yilning birinchi uch oyiga tegishli. O'zbekiston qiymatlari har xil manbadan olingan, hisoblash usuli biroz farq qiladi. Bo'sh doira taxminiy qiymatni bildiradi.",
+  table_view: "Jadval ko'rinishi",
+  f3_h: "Nega ulush endi tushyapti",
+  f3_p: "Ikki o'zgarish bir vaqtda yuz bergan, bu tadqiqot qaysi biri muhimroq ekanini tekshirmagan. Birinchisi: 2022 yilda elektr mashinalar 2030 yilgacha bojdan ozod qilingan, va ular ko'plab kirib kelyapti. Ikkinchisi: yangi mahalliy ishlab chiqaruvchilar paydo bo'lgan (ADM Jizzax, BYD Uzbekistan). Malayziyada himoya qo'shni davlatlar bilan tuzilgan savdo kelishuvi talab qilgandagina kamaygan, hukumat buni 2005 yilgacha kechiktirgan. O'zbekistonda hozircha bunday tashqi majburiyat yo'q.",
+  car_status: "Bu tadqiqot ilmiy jurnalga yuborilgan va mustaqil olimlar tekshiruvidan o'tmoqda. To'liq matn jurnal qaroridan keyin shu yerga qo'yiladi.",
+  axis_x: "Zavod yoshi (yil)", ser_my: "Malayziya (Proton)", ser_uz: "O'zbekiston (UzAuto)", an1: "Ikkinchi zavod ochildi", an2: "Boj pasayishi e'lon qilindi", an30: "30 yosh",
+  th: "Tailand", uzn: "O'zbekiston", myn: "Malayziya", approx: "taxminan", age: "yosh", th_age: "Yosh", th_share: "Ulush", th_c: "Davlat",
+  now_h2: "2026 yilda nima bo'lyapti",
+  now_intro: "Tadqiqot 2026 yil oktabrda tugatilgan. Undan keyingi yangiliklar:",
+  news: [
+    ["2026 yil yanvar–oktabr", "Yangi mashina savdosida Chevrolet ulushi 74 foiz. Bir yil oldin taxminan 82 foiz edi. Xitoy markalari ulushi 18,4 foizga yetgan.", "Bu hisob import mashinalarni boshqacha sanaydi, shuning uchun yuqoridagi 64 foiz bilan to'g'ridan-to'g'ri solishtirib bo'lmaydi."],
+    ["2026 yil noyabr", "O'zbekistonning Jahon savdo tashkilotiga kirish muzokaralari hal qiluvchi bosqichda, aniq sana aytilmagan. Bu tashkilotda davlatlar savdo qoidalarini kelishadi.", "A'zolik bojga yuqori chegara qo'yadi. Boj tushadimi yo'qmi, kelishilgan shartlarga bog'liq."],
+    ["2026 yil oktabr", "Davlat UzAuto Motors kompaniyasidagi 99,7 foiz ulushini sotishga tayyorlanmoqda. Ochiq xalqaro tanlov o'tkazilishi aytilgan, xaridor hali tanlanmagan.", ""]
+  ],
+  src_word: "Manba",
+  delay_h2: "Zarari ma'lum bo'lgan qaror qancha vaqt amalda qoladi",
+  delay_p: "Loyihaning ikkinchi qismi 10 ta qarorni o'rganadi. Har biri uchun ikki yil topiladi: qarorning jiddiy zarari birinchi marta ochiq manbada yozilgan yil va qaror rasman bekor qilingan yil. Orasidagi yillar qaytish kechikishi deyiladi. Hali bekor qilinmagan qaror \"hozirgacha shuncha yil\" deb ko'rsatiladi.",
+  delay_note: "O'nta holat sababni isbotlamaydi, faqat manzarani ko'rsatadi. Holatlar qanday tanlangani va yillar qanday topilishi oldindan yozib qo'yilgan: <a href=\"https://osf.io/t2hxv/\">osf.io/t2hxv</a>.",
+  delay_status: "Hozirgi holat: yillar yig'ilmoqda. Har holat tugagach shu yerda vaqt chizig'i paydo bo'ladi.",
+  case_tag: "yig'ilmoqda",
+  cases: {
+    P1:["Avtosanoat himoyasi","Chet el mashinasi to'laydigan, mahalliy mashina to'lamaydigan boj va soliqlar"],
+    P2:["Navoiy erkin iqtisodiy zonasi","Zona korxonalariga berilgan imtiyozlar"],
+    P4:["Paxta davlat buyurtmasi","Fermer paxtani davlatga topshirishi shart bo'lgan reja"],
+    P5:["Paxtada majburiy mehnat","Tashkilotlardan terimchi yuborishni talab qilish"],
+    P6:["G'alla mustaqilligi","Bug'doyni davlatga topshirish rejasi"],
+    P8:["Valyuta cheklovi","Alohida rasmiy kurs va valyuta almashtirish cheklovi"],
+    P10:["Qirg'iziston chegarasi","O'tish punktlarining yopilishi"],
+    H1:["Energiya tariflari","Aholi uchun tannarxdan (ishlab chiqarish xarajatidan) past narx"],
+    H2:["Paxta-to'qimachilik klasterlari","Fermer faqat o'z tumanidagi korxonaga sotishi sharti"],
+    H6:["Mashina importi qoidalari","2024 yildan xususiy importchilar uchun sertifikat va sinov"]
+  },
+  method_h2: "Bu qanday qilingan",
+  m1_h: "Qoida oldin, ma'lumot keyin",
+  m1_p: "Loyihaning ikki yangi qismida nimani qanday o'lchash qoidalari ma'lumot yig'ishdan oldin OSF saytiga sanasi bilan yozib qo'yilgan. OSF tadqiqot rejasini saqlaydigan bepul sayt: unga yozilgan rejadagi har o'zgarish ko'rinib turadi. Shunda natijani ko'rib, qoidani bildirmay o'zgartirib bo'lmaydi. 10 ta qaror rejasi ochiq: <a href=\"https://osf.io/t2hxv/\">osf.io/t2hxv</a>. Narx rejasi 2026 yil 1 noyabrda yozilgan va natija chiqquncha yopiq turadi: u 2018 yildan 2026 yilgacha narxlarni yangidan yig'adigan alohida ish. Bu sahifadagi 2024 yil raqamlari esa mashina tadqiqotidan olingan. Unda ko'rsatkichlar ma'lumot yig'ishdan oldin belgilangan, keyin kiritilgan ikkita aniqlik maqolaning o'zida ochiq aytilgan.",
+  m2_h: "Har raqamning manbasi bor",
+  m2_p: "Faqat ochiq manbalar ishlatilgan: statistika idoralari, Jahon banki, ilmiy ishlar, tadqiqot hisobotlari va yangiliklar. Ochiq manbadan tasdiqlanmagan raqam yozilmagan. Taxminiy qiymatlar grafikda alohida belgilangan.",
+  m3_h: "Kim nima qilgan",
+  m3_p: "Savolni qo'yish, davlatlarni va o'lchov qoidalarini tanlash, har bir raqamni asl manbasi bilan solishtirish va xulosalar muallifning ishi. Sun'iy intellekt (Claude, Anthropic) manba qidirishda, hisobni qayta tekshirishda, matnni tahrirlashda va shu saytni qurishda yordam bergan.",
+  src_h: "Barcha manbalar ro'yxati",
+  src_groups: { price: "Narx va daromad", exp: "Eksport", share: "Bozor ulushi", policy: "Himoya va tarix" },
+  about_h2: "Loyiha qanday boshlangan",
+  about_p: "Hammasi oddiy kuzatuvdan boshlangan: O'zbekistonda deyarli hamma Chevrolet haydaydi. Keyin savol tug'ilgan: bu himoya bo'lmaganida mamlakat qanday bo'lardi. Bitta davlatning o'ziga qarab bunga javob topib bo'lmaydi. Shuning uchun loyiha har bir qarorni shunga o'xshash yo'ldan o'tgan boshqa davlat bilan solishtiradi. Maqsad kimnidir ayblash emas, qarorning narxini o'lchash.",
+  about_who: "Muallif O'zbekistonlik maktab o'quvchisi. Maqola mustaqil olimlar tomonidan muallif ismi ko'rsatilmagan holda tekshirilayotgani uchun ism bu yerda vaqtincha yozilmagan.",
+  voice_q: "Manba topish qiyin bo'ldi. To'g'ri xulosa chiqarish ham, uni odamlarga tushuntirish ham qiyin bo'ldi.", voice_by: "Muallif, nima qiyin bo'lgani haqida",
+  path: [["2026 yil 31 oktabr", "Mashina tadqiqoti ilmiy jurnalga yuborildi"], ["2026 yil 1 noyabr", "Narx qismining rejasi OSF saytiga yozildi"], ["2026 yil dekabr", "Shu sayt ochildi"]],
+  foot: "Qarorlar narxi. Mustaqil o'quvchi tadqiqoti. Oxirgi yangilanish: 2026 yil 14 dekabr."
+},
+en: {
+  title: "The Price of Decisions (Qarorlar narxi)", skip: "Skip to main content", nav_label: "Page sections",
+  nav_car: "The car study", nav_now: "In 2026", nav_delay: "Ten decisions", nav_method: "Method and sources", nav_about: "About",
+  hero_h1: "Why does everyone drive a Chevrolet?",
+  hero_lede: "Uzbekistan adds heavy taxes (import duties) to foreign cars. For thirty years that protection has helped one state-backed producer keep most of the market. This site compares what a car costs a family here and in Malaysia, and asks how much of the gap protection could explain.",
+  calc_label: "Type your monthly income",
+  calc_unit: "soum",
+  chips_label: "Preset amounts", chips_intro: "Or tap a preset:",
+  chip1: "3.5 million", chip1s: "the sample number", chip2: "5.4 million", chip2s: "official average wage", chip3: "10 million", chip3s: "a high income",
+  calc_hint: "The 3.5 million in the box is a sample number, not a salary. It is the value of everything Uzbekistan produced in 2024, divided by its population and by 12 months. Economists call it GDP per capita. The official average wage in 2024 was 5.36 million soum.",
+  grid_key: "One square is one month of income. One row is one year.",
+  uz_head: "Uzbekistan: Chevrolet Cobalt, 133.6 million soum (2024)",
+  my_head: "Malaysia: a comparable sedan, the Proton Saga (2024)",
+  res_uz: (y, m) => `<small>On your income</small>${dur(y, m, "en")}`,
+  res_over: "<small>On your income</small>more than 10 years",
+  res_bad: "Type your income as a number",
+  res_my: "<small>On output per person (GDP per capita)</small>8 months",
+  my_fixed: "This row does not depend on what you type. It uses Malaysia's own sample number (GDP per capita).",
+  avg_line: "Measured the same way in both countries (output per person): 38 months in Uzbekistan, 8 months in Malaysia. Malaysia's cheapest car, the Perodua Axia, takes 5 months.",
+  calc_note: "The sum assumes all income goes to the car. In real life people also pay for food and housing, and pay interest if they borrow, so the true wait is longer. The Cobalt price is the one in force from March 2024; at the earlier 2024 price the result is 35 months, not 38. What you type is not sent or saved anywhere.",
+  aria_grid: (n) => `${n} filled squares`,
+  why_h: "Where the gap comes from",
+  why1_b: "Malaysia is richer.", why1_p: "Output per person there is 3.6 times higher. Most of the gap is that.",
+  why2_b: "The car itself also costs more here.", why2_p: "In dollars the Cobalt costs $9,800 to $10,600 and the Proton Saga $7,600. The Cobalt's list price is about 30% to 40% above the Saga's. The two cars are similar but not identical.",
+  not_h: "What this sum does not show",
+  not_p: "It is not the exact cost of the duties. Malaysia also protects its carmakers, so it is not a free-market benchmark. The jobs and skills the plants created are not counted here. Prices are from 2024, converted at official exchange rates.",
+  car_h2: "Protected, but few exports",
+  car_intro: "Both countries took a similar road: each built a plant with a foreign carmaker (Uzbekistan with Daewoo, Malaysia with Mitsubishi) and sheltered it behind import duties. Malaysia built its first car in 1985, Uzbekistan in 1996. Malaysia started 11 years earlier, so its experience may hint at what lies ahead for Uzbekistan.",
+  boj_h: "What a duty is.",
+  boj_p: "An import duty is a tax the state adds to goods from abroad. In Uzbekistan, duties and other charges on an imported car can reach 70% or more of its value (a 2024 report by the consultancy KPMG). A locally built car does not pay them, so imports cannot compete with it on price.",
+  f1_h: "The protected plants sold little abroad",
+  f1_p: "Abroad a plant gets far less shelter, so exports are a tougher test. This study treats them as the main one. Thailand backed no single national firm, invited foreign carmakers, and now sells two thirds of its cars abroad. Uzbekistan exported 12% in 2021, and 93% of those cars went to Kazakhstan. One caveat: Uzbekistan is far from any seaport, which makes exporting harder.",
+  c1_cap: "Thailand sells 64% of its cars abroad. Uzbekistan sells 12%",
+  c1_src: "Exports as a share of cars produced. Each country shows its latest year that could be verified, so the years differ. For Malaysia the known range is 3.5% to 5.3%; the midpoint is shown.",
+  f2_h: "After 30 years, one company still holds two thirds of the market",
+  f2_p: "The chart uses plant age, not calendar year: the number of years since the first car was built. That lets the two countries be compared at the same age. At age 30 Malaysia's Proton held 15% of its home market. Most of what it lost went to a second local maker, Perodua: together they held 47%. Uzbekistan's UzAuto group holds about 64% at the same age.",
+  c2_cap: "At age 30 Malaysia's two local makers held 47% together (Proton 15%). UzAuto holds 64%",
+  c2_src: "The lead producer's share of its home market. Age 0 is 1985 in Malaysia and 1996 in Uzbekistan. Uzbekistan's value at age 30 covers the first three months of 2026. Uzbekistan's values come from different sources that count slightly differently. Hollow points are approximate.",
+  table_view: "Table view",
+  f3_h: "Why the share is falling now",
+  f3_p: "Two changes happened at the same time; this study does not test which mattered more. First, in 2022 electric cars were exempted from import duty until 2030, and they are arriving in large numbers. Second, new local producers have appeared (ADM Jizzakh, BYD Uzbekistan). In Malaysia, protection fell only when a trade agreement with its neighbours required it, and the government delayed that until 2005. Uzbekistan has no outside commitment of that kind yet.",
+  car_status: "This study has been submitted to an academic journal and is in peer review. The full text will be posted here after the journal's decision.",
+  axis_x: "Plant age (years)", ser_my: "Malaysia (Proton)", ser_uz: "Uzbekistan (UzAuto)", an1: "A second maker opens", an2: "Duty cuts announced", an30: "Age 30",
+  th: "Thailand", uzn: "Uzbekistan", myn: "Malaysia", approx: "about", age: "age", th_age: "Age", th_share: "Share", th_c: "Country",
+  now_h2: "What is happening in 2026",
+  now_intro: "The study was finished in October 2026. Since then:",
+  news: [
+    ["January to October 2026", "Chevrolet's share of new car sales is 74%. A year earlier it was about 82%. Chinese brands have reached 18.4%.", "This count treats imports differently, so it cannot be compared directly with the 64% above."],
+    ["November 2026", "Uzbekistan's talks to join the World Trade Organization are in a decisive phase, with no date set. The WTO is where countries agree trade rules.", "Membership would cap car duties. Whether they fall depends on the terms agreed."],
+    ["October 2026", "The state is preparing to sell its 99.7% stake in UzAuto Motors. An open international tender has been announced; no buyer has been chosen.", ""]
+  ],
+  src_word: "Source",
+  delay_h2: "How long a decision lasts after its cost is known",
+  delay_p: "The second part of the project studies 10 decisions. For each one it finds two years: the year a public source first reported a serious cost, and the year the decision was formally repealed. The years in between are the reversal delay. A decision still in force is shown as \"not reversed, so many years so far\".",
+  delay_note: "Ten cases describe a pattern; they do not prove a cause. How the cases were chosen and how the years are found was written down in advance: <a href=\"https://osf.io/t2hxv/\">osf.io/t2hxv</a>.",
+  delay_status: "Status: the years are being collected. A timeline will appear here as each case is finished.",
+  case_tag: "collecting",
+  cases: {
+    P1:["Car industry protection","Duties and taxes an imported car pays and a local one does not"],
+    P2:["Navoi free economic zone","Privileges for firms in the zone"],
+    P4:["Cotton state order","A quota farmers had to deliver to the state"],
+    P5:["Forced labour in cotton","Quotas requiring organisations to send pickers"],
+    P6:["Grain self-sufficiency","A wheat quota farmers had to deliver to the state"],
+    P8:["Currency controls","A separate official rate and limits on exchanging currency"],
+    P10:["Kyrgyzstan border","Closure of crossing points"],
+    H1:["Energy tariffs","Household prices set below the cost of supply"],
+    H2:["Cotton-textile clusters","Farmers allowed to sell only to their district's firm"],
+    H6:["Car import rules","Certification and testing for private importers since 2024"]
+  },
+  method_h2: "How this was done",
+  m1_h: "Rules first, data second",
+  m1_p: "For the project's two new parts, the rules for what to measure and how were written down on OSF, with a date, before any data was collected. OSF is a free site that stores research plans: any later change to a filed plan is visible, so the rules cannot be changed quietly after seeing the result. The plan for the ten decisions is public: <a href=\"https://osf.io/t2hxv/\">osf.io/t2hxv</a>. The price plan was filed on 1 November 2026 and stays closed until the results are out: it is a separate, new collection of prices for 2018 to 2026. The 2024 figures on this page come from the car study. There the indicators were defined before the data was collected, and two clarifications added later are stated openly in the paper.",
+  m2_h: "Every number has a source",
+  m2_p: "Only open sources are used: statistical agencies, the World Bank, academic studies, research reports and the press. A figure that could not be confirmed in an open source was not used. Approximate values are marked on the chart.",
+  m3_h: "Who did what",
+  m3_p: "The author chose the question, the countries and the measurement rules, checked every figure against its original source, and is responsible for the conclusions. AI (Claude, by Anthropic) helped search for sources, recheck the calculations, edit the text and build this site.",
+  src_h: "Full list of sources",
+  src_groups: { price: "Prices and income", exp: "Exports", share: "Market share", policy: "Protection and history" },
+  about_h2: "How the project started",
+  about_p: "It began with a simple observation: in Uzbekistan almost everyone drives a Chevrolet. Then came a question: what would the country look like without that protection? Looking at one country alone cannot answer that, so the project compares each decision with another country that took a similar road. The aim is to measure what a decision costs, not to blame anyone.",
+  about_who: "The author is a high-school student in Uzbekistan. The name is withheld here for now because the paper is in anonymous peer review.",
+  voice_q: "Finding sources was hard. So was drawing the right conclusion, and then explaining it to people.", voice_by: "The author, on what was hard",
+  path: [["31 October 2026", "The car study was submitted to an academic journal"], ["1 November 2026", "The plan for the price part was filed on OSF"], ["December 2026", "This site went up"]],
+  foot: "Qarorlar narxi (The Price of Decisions). An independent student research project. Last updated 14 December 2026."
+}};
+
+function dur(y, m, lang) {
+  if (lang === "uz") return [y ? `${y} yil` : "", m ? `${m} oy` : ""].filter(Boolean).join(" ") || "1 oydan kam";
+  const a = [y ? `${y} year${y > 1 ? "s" : ""}` : "", m ? `${m} month${m > 1 ? "s" : ""}` : ""].filter(Boolean);
+  return a.join(" ") || "less than 1 month";
+}
+let lang = "uz";
+try { lang = localStorage.getItem("qn-lang") === "en" ? "en" : "uz"; } catch (e) {}
+const $ = (s) => document.querySelector(s);
+const t = () => T[lang];
+const num = (n, d = 1) => n.toLocaleString(lang === "uz" ? "ru-RU" : "en-US", { maximumFractionDigits: d }).replace(/ /g, " ");
+const CHIPS = [DATA.gdpPcMonthlyUZS, DATA.officialWage2024, 10000000];
+
+function grid(el, months) {
+  const rows = Math.max(1, Math.ceil(months / 12));
+  let h = "";
+  for (let i = 0; i < rows * 12; i++) {
+    const f = Math.max(0, Math.min(1, months - i));
+    h += `<span class="cell" style="--i:${i}">${f > 0 ? `<i style="transform:scaleX(${f.toFixed(2)})"></i>` : ""}</span>`;
+  }
+  el.innerHTML = h;
+  el.setAttribute("aria-label", t().aria_grid(Math.round(months)));
+}
+function payValue() { return parseInt($("#pay").value.replace(/\D/g, ""), 10); }
+function calc() {
+  const pay = payValue(), out = $("#res-uz"), g = $("#grid-uz");
+  document.querySelectorAll("#chips button").forEach((b, i) => b.setAttribute("aria-pressed", String(CHIPS[i] === pay)));
+  if (!pay || pay < 1000) { out.textContent = t().res_bad; g.innerHTML = ""; return; }
+  const months = DATA.cobaltPriceUZS / pay;
+  if (months > 120) { out.innerHTML = t().res_over; grid(g, 120); return; }
+  const whole = Math.max(1, Math.round(months));
+  out.innerHTML = t().res_uz(Math.floor(whole / 12), whole % 12);
+  grid(g, months);
+}
+function fmtInput() {
+  const el = $("#pay"), d = el.value.replace(/\D/g, "").slice(0, 12);
+  el.value = d.replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+}
+function setPay(v) { $("#pay").value = String(v); fmtInput(); calc(); }
+
+function bars() {
+  const name = { th: t().th, uz: t().uzn, my: t().myn };
+  $("#chart-export").innerHTML = DATA.export.map((r) =>
+    `<div class="bar-row" title="${name[r.id]}, ${r.year}: ${num(r.pct)}%"><div>${name[r.id]}<small>${r.year}</small></div>
+     <div class="bar-track"><div class="bar-fill" style="width:${r.pct}%;background:var(--${r.id})"></div>
+     <span class="bar-val" style="left:${r.pct}%">${r.range ? num(r.range[0]) + "–" + num(r.range[1]) : num(r.pct)}%</span></div></div>`).join("");
+}
+function line() {
+  const svg = $("#chart-share"), tip = $("#tip");
+  const W = Math.max(300, Math.round(svg.parentNode.clientWidth)), small = W < 520;
+  const H = small ? 300 : 380, L = 44, R = 14, Tp = 26, B = 48;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("aria-label", t().c2_cap);
+  const x = (a) => L + (a / 40) * (W - L - R), y = (v) => Tp + (1 - v / 100) * (H - Tp - B);
+  let s = "";
+  for (const v of [0, 25, 50, 75, 100]) s += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-width="1"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${v}%</text>`;
+  for (const a of (small ? [0, 20, 40] : [0, 10, 20, 30, 40])) s += `<text x="${x(a)}" y="${H - B + 20}" text-anchor="middle">${a}</text>`;
+  s += `<text x="${(L + W - R) / 2}" y="${H - 6}" text-anchor="middle">${t().axis_x}</text>`;
+  s += `<line x1="${x(30)}" x2="${x(30)}" y1="${Tp - 6}" y2="${H - B}" stroke="var(--ink-2)" stroke-width="1" stroke-dasharray="3 4"/><text class="ann" x="${x(30)}" y="${Tp - 12}" text-anchor="middle">${t().an30}</text>`;
+  if (!small) {
+    s += `<line x1="${x(9)}" x2="${x(9)}" y1="${y(50) + 8}" y2="${y(50) + 26}" stroke="var(--ink-2)"/><text class="ann" x="${x(9) - 4}" y="${y(50) + 40}">${t().an1}</text>`;
+    s += `<line x1="${x(18)}" x2="${x(18)}" y1="${y(42) - 8}" y2="${y(42) - 44}" stroke="var(--ink-2)"/><text class="ann" x="${x(18) - 4}" y="${y(42) - 50}">${t().an2}</text>`;
+  }
+  let hits = "";
+  for (const id of ["my", "uz"]) {
+    const pts = DATA.share[id];
+    s += `<polyline fill="none" stroke="var(--${id})" stroke-width="${id === "uz" ? 3 : 2}" stroke-linejoin="round" points="${pts.map((p) => x(p[0]) + "," + y(p[1])).join(" ")}"/>`;
+    for (const p of pts) {
+      const lbl = `${id === "my" ? t().ser_my : t().ser_uz}, ${t().age} ${p[0]}: ${p[2] ? t().approx + " " : ""}${num(p[1])}%`;
+      s += `<circle cx="${x(p[0])}" cy="${y(p[1])}" r="5" fill="${p[2] ? "var(--paint)" : `var(--${id})`}" stroke="${p[2] ? `var(--${id})` : "var(--paint)"}" stroke-width="2"/>`;
+      hits += `<circle class="hit" cx="${x(p[0])}" cy="${y(p[1])}" r="18" fill="transparent" tabindex="0" role="img" aria-label="${lbl}"/>`;
+    }
+  }
+  s += `<text class="lbl" x="${x(30) + 10}" y="${y(64) + 5}">${small ? "" : t().approx + " "}64%</text><text class="lbl" x="${x(30) - 8}" y="${y(15.3) + 22}" text-anchor="end">${num(15.3)}%</text>`;
+  s += `<text class="lbl" x="${x(27) - 8}" y="${y(81) - 10}" text-anchor="end">${t().ser_uz}</text><text class="lbl" x="${x(40)}" y="${y(19.4) - (small ? 30 : 14)}" text-anchor="end">${t().ser_my}</text>`;
+  svg.innerHTML = s + hits;
+  const hide = () => { tip.hidden = true; };
+  svg.querySelectorAll(".hit").forEach((c) => {
+    const show = () => { const b = c.getBoundingClientRect(), w = svg.parentNode.getBoundingClientRect();
+      tip.textContent = c.getAttribute("aria-label"); tip.hidden = false;
+      const half = tip.offsetWidth / 2 + 4;
+      tip.style.left = Math.min(Math.max(b.left + b.width / 2 - w.left, half), w.width - half) + "px"; tip.style.top = (b.top - w.top + 10) + "px"; };
+    c.addEventListener("mouseenter", show); c.addEventListener("focus", show);
+    c.addEventListener("mouseleave", hide); c.addEventListener("blur", hide);
+    c.addEventListener("pointerdown", (e) => { if (e.pointerType !== "mouse") { e.stopPropagation(); show(); } });
+  });
+  let rows = "";
+  for (const id of ["uz", "my"]) for (const p of DATA.share[id]) rows += `<tr><td>${id === "uz" ? t().uzn : t().myn}</td><td>${p[0]}</td><td>${p[2] ? t().approx + " " : ""}${num(p[1])}%</td></tr>`;
+  $("#table-share").innerHTML = `<table><thead><tr><th>${t().th_c}</th><th>${t().th_age}</th><th>${t().th_share}</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+function render() {
+  document.documentElement.lang = lang; document.title = t().title;
+  $("#nav").setAttribute("aria-label", t().nav_label);
+  document.querySelectorAll("[data-i18n]").forEach((el) => { el.innerHTML = t()[el.dataset.i18n]; });
+  document.querySelectorAll(".lang button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
+  $("#chips").setAttribute("aria-label", t().chips_label);
+  $("#chips").innerHTML = `<span class="chipintro">${t().chips_intro}</span>` + [1, 2, 3].map((i) => `<button type="button" data-v="${CHIPS[i - 1]}">${t()["chip" + i]}<small>${t()["chip" + i + "s"]}</small></button>`).join("");
+  document.querySelectorAll("#chips button").forEach((b) => b.addEventListener("click", () => { noIntro(); setPay(b.dataset.v); }));
+  $("#res-my").innerHTML = t().res_my;
+  grid($("#grid-my"), DATA.sagaYearsMY * 12);
+  $("#news").innerHTML = t().news.map((n, i) => `<li><time>${n[0]}</time><div><p>${n[1]}</p>${n[2] ? `<small>${n[2]}</small>` : ""}<small>${t().src_word}: <a href="${DATA.news[i].url}" rel="noopener">${DATA.news[i].src}</a></small></div></li>`).join("");
+  $("#cases").innerHTML = DATA.cases.map((c) => `<li><b>${t().cases[c][0]}</b><em>${t().case_tag}</em><span>${t().cases[c][1]}</span></li>`).join("");
+  $("#sources").innerHTML = Object.keys(DATA.sources).map((g) => `<h4>${t().src_groups[g]}</h4><ul>${DATA.sources[g].map((s) => `<li><a href="${s[1]}" rel="noopener">${s[0]}</a> <span>${new URL(s[1]).hostname.replace("www.", "")}</span></li>`).join("")}</ul>`).join("");
+  $("#path").innerHTML = t().path.map((p) => `<li><time>${p[0]}</time><span>${p[1]}</span></li>`).join("");
+  calc(); bars(); line();
+}
+function noIntro() { document.querySelectorAll(".grid").forEach((g) => g.classList.remove("intro")); }
+let timer;
+$("#pay").value = String(DATA.gdpPcMonthlyUZS); fmtInput();
+$("#pay").addEventListener("input", () => { noIntro(); fmtInput(); clearTimeout(timer); timer = setTimeout(calc, 120); });
+$("#calc").addEventListener("submit", (e) => e.preventDefault());
+document.addEventListener("pointerdown", () => { $("#tip").hidden = true; });
+document.querySelectorAll(".lang button").forEach((b) => b.addEventListener("click", () => {
+  lang = b.dataset.lang; try { localStorage.setItem("qn-lang", lang); } catch (e) {} noIntro(); render();
+}));
+if (window.ResizeObserver) { let w = 0; new ResizeObserver(() => { const n = $("#chart-share").parentNode.clientWidth; if (Math.abs(n - w) > 8) { w = n; line(); } }).observe($("#chart-share").parentNode); }
+render();
