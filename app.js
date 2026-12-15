@@ -16,6 +16,24 @@ const DATA = {
     uz: [[27,81,0],[28,73.7,0],[30,64,1]]
   },
   cases: ["P1","P2","P4","P5","P6","P8","P10","H1","H2","H6"],
+  // Qaytish kechikishi (OSF t2hxv). D: joriy qilingan yil, E: zarari birinchi ochiq manbada yozilgan yil,
+  // R: rasman bekor qilingan yil (null = hali amalda). L saqlanmaydi: R - E yoki DELAY_NOW - E deb hisoblanadi.
+  // status: "collecting" (yig'ilmoqda), "draft" (qoralama, o'zgarishi mumkin), "done" (tekshirilgan).
+  delay: [
+    { id: "P1", status: "collecting", D: null, E: null, R: null, Q: null, M: null, T: null, B: null, eSrc: null, rAct: null },
+    { id: "P2", status: "collecting", D: null, E: null, R: null, Q: null, M: null, T: null, B: null, eSrc: null, rAct: null },
+    { id: "P4", status: "collecting", D: null, E: null, R: null, Q: null, M: null, T: null, B: null, eSrc: null, rAct: null },
+    { id: "P5", status: "collecting", D: null, E: null, R: null, Q: null, M: null, T: null, B: null, eSrc: null, rAct: null },
+    { id: "P6", status: "collecting", D: null, E: null, R: null, Q: null, M: null, T: null, B: null, eSrc: null, rAct: null },
+    { id: "P8", status: "draft", D: 1996, E: 1996, R: 2017, Q: null, M: true, T: false, B: false,   // VAQTINCHA qiymatlar, tekshirilmoqda
+      eSrc: { name: "RFE/RL, Lowell Bezanis", year: 1996, date: "1996-11-09",
+              quote: "will bring immediate harm to Uzbekistan's new entrepreneurs", url: "https://www.rferl.org/a/1082210.html" },
+      rAct: { name: { uz: "Prezident farmoni PF-5177", en: "Presidential Decree UP-5177" }, date: "2017-09-02", url: "https://lex.uz/ru/acts/3326423" } },
+    { id: "P10", status: "collecting", D: null, E: null, R: null, Q: null, M: null, T: null, B: null, eSrc: null, rAct: null },
+    { id: "H1", status: "collecting", D: null, E: null, R: null, Q: null, M: null, T: null, B: null, eSrc: null, rAct: null },
+    { id: "H2", status: "collecting", D: null, E: null, R: null, Q: null, M: null, T: null, B: null, eSrc: null, rAct: null },
+    { id: "H6", status: "collecting", D: null, E: null, R: null, Q: null, M: null, T: null, B: null, eSrc: null, rAct: null }
+  ],
   news: [
     { src: "Kun.uz, 2026-11-18", url: "https://kun.uz/en/news/2026/11/18/chinese-car-sales-surge-48-in-uzbekistan-despite-overall-market-decline-61207" },
     { src: "WTO, 2026-11-03", url: "https://www.wto.org/english/news_e/news26_e/acc_01nov26_545_e.htm" },
@@ -112,9 +130,28 @@ uz: {
   src_word: "Manba",
   delay_h2: "Zarari ma'lum bo'lgan qaror qancha vaqt amalda qoladi",
   delay_p: "Loyihaning ikkinchi qismi 10 ta qarorni o'rganadi. Har biri uchun ikki yil topiladi: qarorning jiddiy zarari birinchi marta ochiq manbada yozilgan yil va qaror rasman bekor qilingan yil. Orasidagi yillar qaytish kechikishi deyiladi. Hali bekor qilinmagan qaror \"hozirgacha shuncha yil\" deb ko'rsatiladi.",
-  delay_note: "O'nta holat sababni isbotlamaydi, faqat manzarani ko'rsatadi. Holatlar qanday tanlangani va yillar qanday topilishi oldindan yozib qo'yilgan: <a href=\"https://osf.io/t2hxv/\">osf.io/t2hxv</a>.",
-  delay_status: "Hozirgi holat: yillar yig'ilmoqda. Har holat tugagach shu yerda vaqt chizig'i paydo bo'ladi.",
-  case_tag: "yig'ilmoqda",
+  tl_cap: "Har qator bitta qaror. Ko'k chiziq zarari ma'lum bo'lgan yildan qaror bekor qilingan yilgacha: bir katak bir yil",
+  tl_not_h: "Bu nimani ko'rsatmaydi",
+  delay_note: "O'nta holat sababni isbotlamaydi, faqat manzarani ko'rsatadi. Masalan, ko'p qaror 2016 yildan keyin bekor qilingan bo'lsa ham, buni faqat rahbariyat almashuvi qilgan deb bo'lmaydi: o'sha yillarda boshqa narsalar ham o'zgargan. Zarar yozilgan yil esa ochiq manbada topilgan eng erta yil; undan oldingi, hali topilmagan manba bo'lishi mumkin. Holatlar qanday tanlangani va yillar qanday topilishi oldindan yozib qo'yilgan: <a href=\"https://osf.io/t2hxv/\">osf.io/t2hxv</a>.",
+  delay_status: (c) => `Hozirgi holat: 10 holatdan ${[c.done && `${c.done} tasi tayyor`, c.draft && `${c.draft} tasi qoralama`, c.collecting && `${c.collecting} tasida yillar yig'ilmoqda`].filter(Boolean).join(", ")}. Har holat tayyor bo'lgach chiziqda paydo bo'ladi.`,
+  tl: {
+    keyD: "qaror joriy qilingan yil", keyE: "zarari birinchi yozilgan yil", keyR: "rasman bekor qilingan yil", keyBar: "kechikish, bir katak bir yil", keyOpen: "hali bekor qilinmagan",
+    years: (n) => n === 0 ? "o'sha yili" : `${n} yil`, sofar: (n) => `hozirgacha ${n} yil`,
+    guide: "2016: rahbariyat almashuvi", collecting: "yig'ilmoqda", draft: "qoralama",
+    what: "Qaror nima", introduced: (y) => `Joriy qilingan yil: ${y}`,
+    harm: "Zarari birinchi yozilgan", act: "Bekor qilgan hujjat", notYet: "Hali bekor qilinmagan. Amalda qolgan har yil chiziqqa bir katak qo'shadi.",
+    quoteNote: "inglizcha asl matndan", noLink: "havola yo'q",
+    chipM: "2016 dan keyin bekor qilingan", chipT: "Tashqi bosim hujjatlangan", chipB: "Nomi aytilgan foyda oluvchi",
+    yes: "ha", no: "yo'q", na: "hali kodlanmagan", notRep: "hali bekor qilinmagan",
+    draftNote: "Qoralama: bu yillar hali tekshirilmoqda va o'zgarishi mumkin.",
+    collectingNote: "Bu holat bo'yicha yillar hali yig'ilmoqda. Topilgach shu yerda manbasi bilan ko'rsatiladi.",
+    sr: (r) => `Joriy qilingan ${r.D} yil, zarari ${r.E} yilda yozilgan, ` + (r.R ? `${r.R} yilda bekor qilingan: ${r.L} yil.` : `hali bekor qilinmagan: hozirgacha ${r.L} yil.`),
+    srCollecting: "Yillar yig'ilmoqda.",
+    months: ["yanvar","fevral","mart","aprel","may","iyun","iyul","avgust","sentabr","oktabr","noyabr","dekabr"],
+    date: (y, m, d) => `${y} yil ${d} ${m}`,
+    demoTop: "NAMUNA MA'LUMOT, haqiqiy emas",
+    demoBanner: "<b>NAMUNA MA'LUMOT, haqiqiy emas.</b> Bu yillar va manbalar faqat chiziq ko'rinishini baholash uchun o'ylab topilgan. Haqiqiy ma'lumotni ko'rish uchun manzildan ?demo=1 ni olib tashlang."
+  },
   cases: {
     P1:["Avtosanoat himoyasi","Chet el mashinasi to'laydigan, mahalliy mashina to'lamaydigan boj va soliqlar"],
     P2:["Navoiy erkin iqtisodiy zonasi","Zona korxonalariga berilgan imtiyozlar"],
@@ -197,9 +234,28 @@ en: {
   src_word: "Source",
   delay_h2: "How long a decision lasts after its cost is known",
   delay_p: "The second part of the project studies 10 decisions. For each one it finds two years: the year a public source first reported a serious cost, and the year the decision was formally repealed. The years in between are the reversal delay. A decision still in force is shown as \"not reversed, so many years so far\".",
-  delay_note: "Ten cases describe a pattern; they do not prove a cause. How the cases were chosen and how the years are found was written down in advance: <a href=\"https://osf.io/t2hxv/\">osf.io/t2hxv</a>.",
-  delay_status: "Status: the years are being collected. A timeline will appear here as each case is finished.",
-  case_tag: "collecting",
+  tl_cap: "One row per decision. The blue bar runs from the year harm was first documented to the year of formal repeal: one square is one year",
+  tl_not_h: "What this does not show",
+  delay_note: "Ten cases describe a pattern; they do not prove a cause. If many decisions were repealed after 2016, that alone does not show the change of leadership repealed them: other things changed in those years too. The harm year is the earliest year found in an open source; an earlier source may exist that has not been found. How the cases were chosen and how the years are found was written down in advance: <a href=\"https://osf.io/t2hxv/\">osf.io/t2hxv</a>.",
+  delay_status: (c) => `Status: of 10 cases, ${[c.done && `${c.done} finished`, c.draft && `${c.draft} in draft`, c.collecting && `${c.collecting} still being collected`].filter(Boolean).join(", ")}. Each case appears on the timeline once it is ready.`,
+  tl: {
+    keyD: "year introduced", keyE: "year harm first documented", keyR: "year formally repealed", keyBar: "delay, one square per year", keyOpen: "not yet repealed",
+    years: (n) => n === 0 ? "same year" : `${n} year${n === 1 ? "" : "s"}`, sofar: (n) => `${n} year${n === 1 ? "" : "s"} so far`,
+    guide: "2016: change of leadership", collecting: "collecting", draft: "draft",
+    what: "What the decision is", introduced: (y) => `Year introduced: ${y}`,
+    harm: "Harm first documented", act: "Act that repealed it", notYet: "Not yet repealed. Each year it stays in force adds a square to the bar.",
+    quoteNote: "", noLink: "no link",
+    chipM: "Repealed after 2016", chipT: "Outside pressure documented", chipB: "A named beneficiary",
+    yes: "yes", no: "no", na: "not coded yet", notRep: "not repealed yet",
+    draftNote: "Draft: these years are still being checked and may change.",
+    collectingNote: "The years for this case are still being collected. They will appear here with their sources.",
+    sr: (r) => `Introduced ${r.D}, harm documented ${r.E}, ` + (r.R ? `repealed ${r.R}: ${r.L} years.` : `not yet repealed: ${r.L} years so far.`),
+    srCollecting: "Years being collected.",
+    months: ["January","February","March","April","May","June","July","August","September","October","November","December"],
+    date: (y, m, d) => `${d} ${m} ${y}`,
+    demoTop: "SAMPLE DATA, not real",
+    demoBanner: "<b>SAMPLE DATA, not real.</b> These years and sources are invented only to judge how the timeline looks. Remove ?demo=1 from the address to see the real data."
+  },
   cases: {
     P1:["Car industry protection","Duties and taxes an imported car pays and a local one does not"],
     P2:["Navoi free economic zone","Privileges for firms in the zone"],
@@ -317,6 +373,98 @@ function line() {
   for (const id of ["uz", "my"]) for (const p of DATA.share[id]) rows += `<tr><td>${id === "uz" ? t().uzn : t().myn}</td><td>${p[0]}</td><td>${p[2] ? t().approx + " " : ""}${num(p[1])}%</td></tr>`;
   $("#table-share").innerHTML = `<table><thead><tr><th>${t().th_c}</th><th>${t().th_age}</th><th>${t().th_share}</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
+/* Qaytish kechikishi vaqt chizig'i. L hech qayerda saqlanmaydi, shu yerda hisoblanadi. */
+const TL_FROM = 1990, TL_TO = 2026, DELAY_NOW = 2026;
+const DEMO = new URLSearchParams(location.search).get("demo") === "1";
+// Faqat ?demo=1 bo'lganda ishlatiladi. O'YLAB TOPILGAN qiymatlar, hech biri haqiqiy emas.
+function demoDelay() {
+  const rows = [
+    ["P1", 1996, 2002, null, false, true, true], ["P2", 2008, 2012, 2019, true, false, true],
+    ["P4", 1991, 1995, 2020, true, true, false], ["P5", 1991, 2004, 2022, true, true, false],
+    ["P6", 1993, 2001, null, false, false, false], ["P8", 1994, 1998, 2017, true, false, false],
+    ["P10", 2010, 2011, 2018, true, false, false], ["H1", 1995, 2005, null, false, true, false],
+    ["H2", 2018, 2019, null, false, true, true], ["H6", 2024, 2024, null, false, false, true]
+  ];
+  return rows.map(([id, D, E, R, M, T, B]) => ({ id, status: "done", D, E, R, Q: null, M: R ? M : null, T, B,
+    eSrc: { name: { uz: "Namuna manba (o'ylab topilgan)", en: "Sample source (invented)" }, year: E, quote: { uz: "Namuna iqtibos, haqiqiy emas.", en: "Sample quote, not real." }, url: null },
+    rAct: R ? { name: { uz: "Namuna hujjat (o'ylab topilgan)", en: "Sample act (invented)" }, date: `${R}-06-01`, url: null } : null }));
+}
+const DELAY_ROWS = () => DEMO ? demoDelay() : DATA.delay;
+const tlOpen = new Set();
+const pct = (y) => ((y - TL_FROM) / (TL_TO - TL_FROM)) * 100;
+const loc = (v) => (v && typeof v === "object") ? v[lang] : v;
+const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+function delayL(r) { return r.E == null ? null : (r.R != null ? r.R - r.E : DELAY_NOW - r.E); }
+function fmtDate(iso) {
+  const [y, m, d] = iso.split("-").map(Number);
+  return t().tl.date(y, t().tl.months[m - 1], d);
+}
+function tlKey() {
+  const k = t().tl;
+  $("#tl-key").innerHTML =
+    `<li><i class="mk d"></i>${k.keyD}</li><li><i class="mk e"></i>${k.keyE}</li><li><i class="mk r"></i>${k.keyR}</li>` +
+    `<li><i class="kbar"></i>${k.keyBar}</li><li><i class="kbar open"></i>${k.keyOpen}</li>`;
+}
+function tlAxis() {
+  const small = $("#tl-axis").clientWidth < 560;
+  const ticks = small ? [1990, 2000, 2010, 2026] : [1990, 1995, 2000, 2005, 2010, 2015, 2020, 2026];
+  $("#tl-axis").innerHTML = `<div class="rail">` +
+    ticks.map((y) => `<span class="tick" style="--x:${pct(y)}%">${y}</span>`).join("") +
+    `<span class="guide-lbl" style="--x:${pct(2016)}%">${t().tl.guide}</span></div>`;
+}
+function tlTrack(r) {
+  const k = t().tl, L = delayL(r);
+  if (r.status === "collecting" || r.E == null) return `<span class="rail empty"><span class="g16" style="--x:${pct(2016)}%"></span><span class="muted">${k.collecting}</span></span>`;
+  const open = r.R == null, end = open ? TL_TO : r.R;
+  const lbl = open ? k.sofar(L) : k.years(L);
+  const far = pct(r.E) > 62;
+  let h = `<span class="rail"><span class="g16" style="--x:${pct(2016)}%"></span>`;
+  if (r.D != null && r.D < r.E) h += `<span class="pre" style="--a:${pct(r.D)}%;--b:${pct(r.E)}%"></span>`;
+  if (L > 0) h += `<span class="bar${open ? " open" : ""}" style="--a:${pct(r.E)}%;--b:${pct(end)}%;--n:${L}"></span>`;
+  h += `<span class="lbl${far ? " end" : ""}" style="--x:${pct(far ? end : r.E)}%">${lbl}</span>`;
+  if (r.D != null) h += `<span class="mk d" style="--x:${pct(r.D)}%"></span>`;
+  h += `<span class="mk e" style="--x:${pct(r.E)}%"></span>`;
+  if (!open) h += `<span class="mk r" style="--x:${pct(r.R)}%"></span>`;
+  return h + `</span>`;
+}
+function tlCard(r) {
+  const k = t().tl, c = t().cases[r.id];
+  const link = (name, url) => url ? `<a href="${esc(url)}" rel="noopener">${esc(name)}</a>` : `${esc(name)} <span class="muted">(${k.noLink})</span>`;
+  let h = `<div class="tl-what"><h4>${k.what}</h4><p>${c[1]}.</p>${r.D != null ? `<p class="muted">${k.introduced(r.D)}</p>` : ""}</div>`;
+  if (r.status === "collecting" || r.E == null) return h + `<div class="tl-wide"><p class="muted">${k.collectingNote}</p></div>`;
+  const s = r.eSrc;
+  h += `<div><h4>${k.harm}</h4><p class="yr">${s.year}</p><p>${link(loc(s.name), s.url)}${s.date ? `, ${fmtDate(s.date)}` : ""}</p>` +
+    (s.quote ? `<blockquote lang="${typeof s.quote === "object" ? lang : "en"}">${esc(loc(s.quote))}</blockquote>${typeof s.quote === "string" && k.quoteNote ? `<p class="muted small">${k.quoteNote}</p>` : ""}` : "") + `</div>`;
+  h += `<div><h4>${k.act}</h4>` + (r.rAct ? `<p class="yr">${r.R}</p><p>${link(loc(r.rAct.name), r.rAct.url)}, ${fmtDate(r.rAct.date)}</p>` : `<p>${k.notYet}</p>`) + `</div>`;
+  const chip = (v, label, na = k.na) => `<li class="chip ${v === true ? "yes" : v === false ? "no" : "na"}"><span>${label}</span><b>${v === true ? k.yes : v === false ? k.no : na}</b></li>`;
+  h += `<ul class="tl-chips">${chip(r.R == null ? null : r.M, k.chipM, r.R == null ? k.notRep : k.na)}${chip(r.T, k.chipT)}${chip(r.B, k.chipB)}</ul>`;
+  if (r.status === "draft") h += `<p class="tl-wide muted small">${k.draftNote}</p>`;
+  return h;
+}
+function timeline() {
+  const k = t().tl, rows = DELAY_ROWS();
+  $("#demo-top").hidden = !DEMO; $("#demo-banner").hidden = !DEMO;
+  if (DEMO) { $("#demo-top").textContent = k.demoTop; $("#demo-banner").innerHTML = k.demoBanner; }
+  tlKey(); tlAxis();
+  $("#tl-rows").innerHTML = rows.map((r) => {
+    const c = t().cases[r.id], L = delayL(r), isOpen = tlOpen.has(r.id);
+    const tag = r.status === "draft" ? ` <em class="tag">${k.draft}</em>` : "";
+    const sr = (r.status === "collecting" || r.E == null) ? k.srCollecting : k.sr({ ...r, L });
+    return `<li class="tl-row ${r.status}"><button type="button" class="tl-btn" aria-expanded="${isOpen}" aria-controls="tl-card-${r.id}">` +
+      `<span class="tl-name"><b>${c[0]}</b>${tag}<span class="sr">. ${sr}</span></span>` +
+      `<span class="tl-track" aria-hidden="true">${tlTrack(r)}</span><span class="chev" aria-hidden="true"></span></button>` +
+      `<div class="tl-card" id="tl-card-${r.id}"${isOpen ? "" : " hidden"}>${tlCard(r)}</div></li>`;
+  }).join("");
+  $("#tl-rows").querySelectorAll(".tl-btn").forEach((b) => b.addEventListener("click", () => {
+    const id = b.getAttribute("aria-controls").slice(8), card = $("#" + b.getAttribute("aria-controls"));
+    const open = b.getAttribute("aria-expanded") !== "true";
+    b.setAttribute("aria-expanded", String(open)); card.hidden = !open;
+    open ? tlOpen.add(id) : tlOpen.delete(id);
+  }));
+  const n = { done: 0, draft: 0, collecting: 0 };
+  DATA.delay.forEach((r) => { n[r.status] = (n[r.status] || 0) + 1; });
+  $("#delay-status").textContent = t().delay_status(n);
+}
 function render() {
   document.documentElement.lang = lang; document.title = t().title;
   $("#nav").setAttribute("aria-label", t().nav_label);
@@ -328,7 +476,7 @@ function render() {
   $("#res-my").innerHTML = t().res_my;
   grid($("#grid-my"), DATA.sagaYearsMY * 12);
   $("#news").innerHTML = t().news.map((n, i) => `<li><time>${n[0]}</time><div><p>${n[1]}</p>${n[2] ? `<small>${n[2]}</small>` : ""}<small>${t().src_word}: <a href="${DATA.news[i].url}" rel="noopener">${DATA.news[i].src}</a></small></div></li>`).join("");
-  $("#cases").innerHTML = DATA.cases.map((c) => `<li><b>${t().cases[c][0]}</b><em>${t().case_tag}</em><span>${t().cases[c][1]}</span></li>`).join("");
+  timeline();
   $("#sources").innerHTML = Object.keys(DATA.sources).map((g) => `<h4>${t().src_groups[g]}</h4><ul>${DATA.sources[g].map((s) => `<li><a href="${s[1]}" rel="noopener">${s[0]}</a> <span>${new URL(s[1]).hostname.replace("www.", "")}</span></li>`).join("")}</ul>`).join("");
   $("#path").innerHTML = t().path.map((p) => `<li><time>${p[0]}</time><span>${p[1]}</span></li>`).join("");
   calc(); bars(); line();
@@ -342,5 +490,6 @@ document.addEventListener("pointerdown", () => { $("#tip").hidden = true; });
 document.querySelectorAll(".lang button").forEach((b) => b.addEventListener("click", () => {
   lang = b.dataset.lang; try { localStorage.setItem("qn-lang", lang); } catch (e) {} noIntro(); render();
 }));
+if (window.ResizeObserver) { let aw = 0; new ResizeObserver(() => { const n = $("#tl-axis").clientWidth; if (Math.abs(n - aw) > 8) { aw = n; tlAxis(); } }).observe($("#tl-axis")); }
 if (window.ResizeObserver) { let w = 0; new ResizeObserver(() => { const n = $("#chart-share").parentNode.clientWidth; if (Math.abs(n - w) > 8) { w = n; line(); } }).observe($("#chart-share").parentNode); }
 render();

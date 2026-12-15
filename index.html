@@ -4,13 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Qarorlar narxi</title>
-<meta name="claude:search" content="Qarorlar narxi (The Price of Decisions) is a bilingual Uzbek and English research site about what economic policy decisions cost ordinary people in Uzbekistan. It opens with the question of why everyone drives a Chevrolet and a calculator that turns a monthly income into months of work for a new car, shown as a grid of squares next to Malaysia. It also has charts on car exports and market share, 2026 news, a list of ten policy cases, and the method and sources.">
+<meta name="claude:search" content="Qarorlar narxi (The Price of Decisions) is a bilingual Uzbek and English research site about what economic policy decisions cost ordinary people in Uzbekistan. It opens with the question of why everyone drives a Chevrolet and a calculator that turns a monthly income into months of work for a new car, shown as a grid of squares next to Malaysia. It also has charts on car exports and market share, 2026 news, a reversal-delay timeline of ten policy cases, and the method and sources.">
 <meta name="description" content="O'zbekistonning iqtisodiy qarorlari oddiy oilaga qanchaga tushishini o'lchaydigan mustaqil tadqiqot loyihasi.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<p class="demo-top" id="demo-top" role="note" hidden></p>
 <a class="skip" href="#main" data-i18n="skip"></a>
 <header class="top">
   <a class="brand" href="#main"><span class="mark" aria-hidden="true"></span>Qarorlar narxi</a>
@@ -120,9 +121,18 @@
 <section id="qarorlar" class="band dark">
   <h2 data-i18n="delay_h2"></h2>
   <p class="wide" data-i18n="delay_p"></p>
-  <ul class="cases" id="cases"></ul>
-  <p class="wide" data-i18n="delay_note"></p>
-  <p class="status" data-i18n="delay_status"></p>
+  <p class="demo-banner" id="demo-banner" role="note" hidden></p>
+  <figure class="tl" id="tl">
+    <figcaption data-i18n="tl_cap"></figcaption>
+    <ul class="tl-key" id="tl-key"></ul>
+    <div class="tl-axis" id="tl-axis" aria-hidden="true"></div>
+    <ol class="tl-rows" id="tl-rows"></ol>
+  </figure>
+  <aside class="limits tl-not">
+    <h3 data-i18n="tl_not_h"></h3>
+    <p data-i18n="delay_note"></p>
+  </aside>
+  <p class="status" id="delay-status"></p>
 </section>
 
 <section id="usul" class="band">
