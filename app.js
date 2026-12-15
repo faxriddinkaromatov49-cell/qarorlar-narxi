@@ -20,7 +20,15 @@ const DATA = {
   // R: rasman bekor qilingan yil (null = hali amalda). L saqlanmaydi: R - E yoki DELAY_NOW - E deb hisoblanadi.
   // status: "collecting" (yig'ilmoqda), "draft" (qoralama, o'zgarishi mumkin), "done" (tekshirilgan).
   delay: [
-    { id: "P1", status: "collecting", D: null, E: null, R: null, Q: null, M: null, T: null, B: null, eSrc: null, rAct: null },
+    // P1, P5: ikkinchi kodlovchi (mustaqil AI subagent) 2026-12-15 tugadi: R va M mos, E farqi qoida bo'yicha hal qilindi
+    // (holatlar/ikkinchi_kodlovchi/kelishuv_2026-12-15.md). P6 muallif qarorini, P10 "akt topilmadi" ko'rinishini kutadi.
+    { id: "P1", status: "draft", D: null, E: 2017, eOrEarlier: true, R: null, Q: null, M: null, T: null, B: null,   // D bahsli (1996 yoki 1998)
+      eSrc: { name: "anhor.uz", year: 2017, date: "2017-11-13",
+              kind: { uz: "yangilik maqolasi", en: "news article" },
+              quote: "Автомобильный рынок Узбекистана защищен запретительными таможенными пошлинами и акцизами", quoteLang: "ru",
+              ctxEn: "(Russian original: Uzbekistan's car market is protected by prohibitive customs duties and excise taxes; the article puts the buyer's overpayment at $393)",
+              quoteUz: "O'zbekiston avtomobil bozori taqiqlovchi darajadagi bojxona bojlari va aksizlar bilan himoyalangan (maqola xaridorning ortiqcha to'lovini 393 dollar deb hisoblaydi)", url: "https://anhor.uz/society/pochemu-ravon-v-rossii-stoit-deshevle-chem-chevrolet-v-uzbekistane" },
+      rAct: null },
     // P2, H6: muallif 2026-12-15 tanlagan "aniq manbalar" varianti (kod_jadvali.csv). P1 ikkinchi kodlovchini kutadi.
     // quoteLang: iqtibos tili (yo'q bo'lsa "en"). H6 D bahsli (2024 ikkilamchi yoki 2017), shuning uchun null.
     { id: "P2", status: "draft", D: 2008, E: 2018, eOrEarlier: true, R: null, Q: null, M: null, T: null, B: null,
@@ -39,7 +47,12 @@ const DATA = {
               quote: "less than 30% and possibly less than 20% of the true value", ctxEn: "(the price paid to farmers)",
               quoteUz: "paxtaning haqiqiy qiymatining 30 foizidan, ehtimol 20 foizidan ham kam (fermerga to'langan narx haqida)", url: "https://ageconsearch.umn.edu/record/127856/files/Cornell_Dyson_wp9712.pdf" },
       rAct: { name: { uz: "Prezident qarori PQ-4633", en: "Presidential Resolution PQ-4633" }, date: "2020-03-06", url: "https://lex.uz/ru/docs/4756992" } },
-    { id: "P5", status: "collecting", D: null, E: null, R: null, Q: null, M: null, T: null, B: null, eSrc: null, rAct: null },
+    { id: "P5", status: "draft", D: null, E: 2000, eOrEarlier: true, R: 2018, Q: null, M: true, T: null, B: null,
+      eSrc: { name: "Central Asia-Caucasus Analyst, Balfour", year: 2000, date: "2000-11-08",
+              kind: { uz: "tahliliy nashrdagi joydan xabar", en: "field report in an analytical journal" },
+              quote: "The human costs are great.", ctxEn: "(of the cotton harvest that used students and state employees)",
+              quoteUz: "Insoniy bahosi katta (talabalar va davlat xodimlari jalb qilingan paxta terimi haqida)", url: "https://www.cacianalyst.org/publications/field-reports/item/7376-field-reports-caci-analyst-2000-11-8-art-7376.html" },
+      rAct: { name: { uz: "Vazirlar Mahkamasi qarori 349-son", en: "Cabinet of Ministers Resolution No. 349" }, date: "2018-05-10", url: "https://lex.uz/ru/docs/3730223" } },
     { id: "P6", status: "collecting", D: null, E: null, R: null, Q: null, M: null, T: null, B: null, eSrc: null, rAct: null },
     { id: "P8", status: "draft", D: null, E: 1996, R: 2017, Q: null, M: true, T: null, B: null,   // D bahsli (1996-1997), shuning uchun null
       eSrc: { name: "RFE/RL, Lowell Bezanis", year: 1996, date: "1996-11-09",
