@@ -171,13 +171,14 @@ th{color:var(--ink-2)}
 .rail.empty .muted{position:absolute;left:0;top:50%;translate:0 -50%;font-family:var(--display);font-size:.88rem}
 .pre{position:absolute;left:var(--a);width:calc(var(--b) - var(--a));top:var(--y);border-top:1.5px dotted var(--ink-2)}
 .bar{position:absolute;left:var(--a);width:calc(var(--b) - var(--a));top:var(--y);height:12px;translate:0 -50%;background-image:linear-gradient(90deg,var(--uz) 0 calc(100% - 2px),transparent 0);background-size:calc(100% / var(--n)) 100%}
-.lbl{position:absolute;left:var(--x);top:-.05rem;text-shadow:0 0 3px var(--navy),0 0 3px var(--navy),0 0 6px var(--navy);font-family:var(--display);font-weight:600;font-size:.92rem;white-space:nowrap;color:var(--ink)}
+.lbl{position:absolute;left:var(--x);top:-.05rem;line-height:1.15;text-shadow:0 0 3px var(--navy),0 0 3px var(--navy),0 0 6px var(--navy);font-family:var(--display);font-weight:600;font-size:.92rem;white-space:nowrap;color:var(--ink)}
 .lbl.end{translate:-100% 0}
 .mk{display:block;width:13px;height:13px}
 .rail .mk{position:absolute;left:var(--x);top:var(--y);translate:-50% -50%}
 .mk.e{border-radius:50%;background:var(--ink);box-shadow:0 0 0 2px var(--navy)}
 .mk.r{border-radius:2px;background:var(--ink);box-shadow:0 0 0 2px var(--navy)}
 .mk.d{width:7px;height:19px;border:1.5px solid var(--ink-2);border-radius:1px;background:var(--navy)}
+.rail .mk.d.near{translate:calc(-50% - 12px) -50%}
 .chev{width:9px;height:9px;border-right:2px solid var(--ink-2);border-bottom:2px solid var(--ink-2);rotate:45deg;justify-self:center;translate:0 -2px}
 .tl-btn[aria-expanded="true"] .chev{rotate:-135deg;translate:0 2px}
 .tl-btn:hover .chev{border-color:var(--ink)}
@@ -190,6 +191,7 @@ th{color:var(--ink-2)}
 .tl-card blockquote{margin:.6rem 0 .3rem;padding-left:.8rem;border-left:3px solid var(--uz);quotes:"\201C" "\201D"}
 .tl-card blockquote::before{content:open-quote}.tl-card blockquote::after{content:close-quote}
 .tl-card .small{font-size:.85rem}
+.tl-card .yr-q{font-weight:600;font-size:1rem;letter-spacing:0;color:var(--ink-2)}
 .tl-wide,.tl-chips{grid-column:1/-1}
 .tl-chips{list-style:none;margin:.25rem 0 0;padding:0;display:flex;flex-wrap:wrap;gap:.5rem}
 .chip{display:flex;align-items:center;gap:.55rem;font-family:var(--display);font-size:.9rem;padding:.35rem .8rem;border:1.5px solid var(--line);border-radius:10px}

@@ -22,16 +22,27 @@ const DATA = {
   delay: [
     { id: "P1", status: "collecting", D: null, E: null, R: null, Q: null, M: null, T: null, B: null, eSrc: null, rAct: null },
     { id: "P2", status: "collecting", D: null, E: null, R: null, Q: null, M: null, T: null, B: null, eSrc: null, rAct: null },
-    { id: "P4", status: "collecting", D: null, E: null, R: null, Q: null, M: null, T: null, B: null, eSrc: null, rAct: null },
+    // P4, P8, H1, H2: muallif 2026-12-15 tasdiqlagan kodlar (holatlar/kod_jadvali.csv), manbalar <ID>_dalil_varagi.md dan.
+    // Hali "draft": yakuniy tekshiruvdan keyin "done" bo'ladi. eOrEarlier: E yuqori chegara (bundan oldingi hujjatlar o'qilmagan).
+    { id: "P4", status: "draft", D: 1992, E: 1997, eOrEarlier: true, R: 2020, Q: null, M: true, T: false, B: false,
+      eSrc: { name: { uz: "Chabot va Kyle, Kornell universiteti ishchi hujjati 97-12", en: "Chabot and Kyle, Cornell University working paper 97-12" }, year: 1997, date: "1997-07",
+              quote: "less than 30% and possibly less than 20% of the true value", url: "https://ageconsearch.umn.edu/record/127856/files/Cornell_Dyson_wp9712.pdf" },
+      rAct: { name: { uz: "Prezident qarori PQ-4633", en: "Presidential Resolution PQ-4633" }, date: "2020-03-06", url: "https://lex.uz/ru/docs/4756992" } },
     { id: "P5", status: "collecting", D: null, E: null, R: null, Q: null, M: null, T: null, B: null, eSrc: null, rAct: null },
     { id: "P6", status: "collecting", D: null, E: null, R: null, Q: null, M: null, T: null, B: null, eSrc: null, rAct: null },
-    { id: "P8", status: "draft", D: 1996, E: 1996, R: 2017, Q: null, M: true, T: false, B: false,   // VAQTINCHA qiymatlar, tekshirilmoqda
+    { id: "P8", status: "draft", D: null, E: 1996, R: 2017, Q: null, M: true, T: false, B: false,   // D bahsli (1996-1997), shuning uchun null
       eSrc: { name: "RFE/RL, Lowell Bezanis", year: 1996, date: "1996-11-09",
               quote: "will bring immediate harm to Uzbekistan's new entrepreneurs", url: "https://www.rferl.org/a/1082210.html" },
       rAct: { name: { uz: "Prezident farmoni PF-5177", en: "Presidential Decree UP-5177" }, date: "2017-09-02", url: "https://lex.uz/ru/acts/3326423" } },
     { id: "P10", status: "collecting", D: null, E: null, R: null, Q: null, M: null, T: null, B: null, eSrc: null, rAct: null },
-    { id: "H1", status: "collecting", D: null, E: null, R: null, Q: null, M: null, T: null, B: null, eSrc: null, rAct: null },
-    { id: "H2", status: "collecting", D: null, E: null, R: null, Q: null, M: null, T: null, B: null, eSrc: null, rAct: null },
+    { id: "H1", status: "draft", D: null, E: 2007, eOrEarlier: true, R: null, Q: null, M: null, T: null, B: false,
+      eSrc: { name: { uz: "BMT Taraqqiyot dasturi (UNDP), siyosat sharhi \"Options for Continuing Energy Reforms in Uzbekistan\"", en: "UNDP policy brief \"Options for Continuing Energy Reforms in Uzbekistan\"" }, year: 2007,
+              quote: "This flawed tariff policy led to huge losses in the electricity sector", url: "https://www.undp.org/sites/g/files/zskgke326/files/migration/uz/uzb_un_eng_Policy_Brief_1_2007_Options_for_Continuing_Energy_Reforms_in_Uzbekistan.pdf" },
+      rAct: null },
+    { id: "H2", status: "draft", D: null, E: 2019, R: null, Q: null, M: null, T: null, B: false,
+      eSrc: { name: "RFE/RL", year: 2019, date: "2019-12-16",
+              quote: "farmers like Abbas are required to sell their crops to the cluster", url: "https://www.rferl.org/a/uzbek-farmers-get-cluster-bombed-by-reforms/30328781.html" },
+      rAct: null },
     { id: "H6", status: "collecting", D: null, E: null, R: null, Q: null, M: null, T: null, B: null, eSrc: null, rAct: null }
   ],
   news: [
@@ -136,19 +147,20 @@ uz: {
   delay_status: (c) => `Hozirgi holat: 10 holatdan ${[c.done && `${c.done} tasi tayyor`, c.draft && `${c.draft} tasi qoralama`, c.collecting && `${c.collecting} tasida yillar yig'ilmoqda`].filter(Boolean).join(", ")}. Har holat tayyor bo'lgach chiziqda paydo bo'ladi.`,
   tl: {
     keyD: "qaror joriy qilingan yil", keyE: "zarari birinchi yozilgan yil", keyR: "rasman bekor qilingan yil", keyBar: "kechikish, bir katak bir yil", keyOpen: "hali bekor qilinmagan",
-    years: (n) => n === 0 ? "o'sha yili" : `${n} yil`, sofar: (n) => `hozirgacha ${n} yil`,
+    years: (n, e) => n === 0 ? "o'sha yili" : `${e ? "kamida " : ""}${n} yil`, sofar: (n, e) => `hozirgacha ${e ? "kamida " : ""}${n} yil`,
+    orEarlier: "yoki oldinroq", earlyNote: "Bundan oldingi hujjatlar hali o'qilmagan, shuning uchun kechikish bundan uzun bo'lishi mumkin.",
     guide: "2016: rahbariyat almashuvi", collecting: "yig'ilmoqda", draft: "qoralama",
     what: "Qaror nima", introduced: (y) => `Joriy qilingan yil: ${y}`,
     harm: "Zarari birinchi yozilgan", act: "Bekor qilgan hujjat", notYet: "Hali bekor qilinmagan. Amalda qolgan har yil chiziqqa bir katak qo'shadi.",
     quoteNote: "inglizcha asl matndan", noLink: "havola yo'q",
     chipM: "2016 dan keyin bekor qilingan", chipT: "Tashqi bosim hujjatlangan", chipB: "Nomi aytilgan foyda oluvchi",
-    yes: "ha", no: "yo'q", na: "hali kodlanmagan", notRep: "hali bekor qilinmagan",
+    yes: "ha", no: "yo'q", na: "hali kodlanmagan", naOpen: "qo'llanmaydi: hali bekor qilinmagan",
     draftNote: "Qoralama: bu yillar hali tekshirilmoqda va o'zgarishi mumkin.",
     collectingNote: "Bu holat bo'yicha yillar hali yig'ilmoqda. Topilgach shu yerda manbasi bilan ko'rsatiladi.",
-    sr: (r) => `Joriy qilingan ${r.D} yil, zarari ${r.E} yilda yozilgan, ` + (r.R ? `${r.R} yilda bekor qilingan: ${r.L} yil.` : `hali bekor qilinmagan: hozirgacha ${r.L} yil.`),
+    sr: (r) => (r.D != null ? `Joriy qilingan ${r.D} yil, zarari` : "Zarari") + ` ${r.E} yilda${r.eOrEarlier ? " yoki oldinroq" : ""} yozilgan, ` + (r.R ? `${r.R} yilda bekor qilingan: ${r.lbl}.` : `hali bekor qilinmagan: ${r.lbl}.`),
     srCollecting: "Yillar yig'ilmoqda.",
     months: ["yanvar","fevral","mart","aprel","may","iyun","iyul","avgust","sentabr","oktabr","noyabr","dekabr"],
-    date: (y, m, d) => `${y} yil ${d} ${m}`,
+    date: (y, m, d) => d ? `${y} yil ${d} ${m}` : `${y} yil ${m}`,
     demoTop: "NAMUNA MA'LUMOT, haqiqiy emas",
     demoBanner: "<b>NAMUNA MA'LUMOT, haqiqiy emas.</b> Bu yillar va manbalar faqat chiziq ko'rinishini baholash uchun o'ylab topilgan. Haqiqiy ma'lumotni ko'rish uchun manzildan ?demo=1 ni olib tashlang."
   },
@@ -240,19 +252,20 @@ en: {
   delay_status: (c) => `Status: of 10 cases, ${[c.done && `${c.done} finished`, c.draft && `${c.draft} in draft`, c.collecting && `${c.collecting} still being collected`].filter(Boolean).join(", ")}. Each case appears on the timeline once it is ready.`,
   tl: {
     keyD: "year introduced", keyE: "year harm first documented", keyR: "year formally repealed", keyBar: "delay, one square per year", keyOpen: "not yet repealed",
-    years: (n) => n === 0 ? "same year" : `${n} year${n === 1 ? "" : "s"}`, sofar: (n) => `${n} year${n === 1 ? "" : "s"} so far`,
+    years: (n, e) => n === 0 ? "same year" : `${e ? "at least " : ""}${n} year${n === 1 ? "" : "s"}`, sofar: (n, e) => `${e ? "at least " : ""}${n} year${n === 1 ? "" : "s"} so far`,
+    orEarlier: "or earlier", earlyNote: "Earlier documents have not been read yet, so the delay may be longer.",
     guide: "2016: change of leadership", collecting: "collecting", draft: "draft",
     what: "What the decision is", introduced: (y) => `Year introduced: ${y}`,
     harm: "Harm first documented", act: "Act that repealed it", notYet: "Not yet repealed. Each year it stays in force adds a square to the bar.",
     quoteNote: "", noLink: "no link",
     chipM: "Repealed after 2016", chipT: "Outside pressure documented", chipB: "A named beneficiary",
-    yes: "yes", no: "no", na: "not coded yet", notRep: "not repealed yet",
+    yes: "yes", no: "no", na: "not coded yet", naOpen: "not applicable: not yet repealed",
     draftNote: "Draft: these years are still being checked and may change.",
     collectingNote: "The years for this case are still being collected. They will appear here with their sources.",
-    sr: (r) => `Introduced ${r.D}, harm documented ${r.E}, ` + (r.R ? `repealed ${r.R}: ${r.L} years.` : `not yet repealed: ${r.L} years so far.`),
+    sr: (r) => (r.D != null ? `Introduced ${r.D}, harm` : "Harm") + ` documented ${r.E}${r.eOrEarlier ? " or earlier" : ""}, ` + (r.R ? `repealed ${r.R}: ${r.lbl}.` : `not yet repealed: ${r.lbl}.`),
     srCollecting: "Years being collected.",
     months: ["January","February","March","April","May","June","July","August","September","October","November","December"],
-    date: (y, m, d) => `${d} ${m} ${y}`,
+    date: (y, m, d) => d ? `${d} ${m} ${y}` : `${m} ${y}`,
     demoTop: "SAMPLE DATA, not real",
     demoBanner: "<b>SAMPLE DATA, not real.</b> These years and sources are invented only to judge how the timeline looks. Remove ?demo=1 from the address to see the real data."
   },
@@ -395,8 +408,9 @@ const pct = (y) => ((y - TL_FROM) / (TL_TO - TL_FROM)) * 100;
 const loc = (v) => (v && typeof v === "object") ? v[lang] : v;
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 function delayL(r) { return r.E == null ? null : (r.R != null ? r.R - r.E : DELAY_NOW - r.E); }
+function delayLbl(r) { const k = t().tl, L = delayL(r); return r.R == null ? k.sofar(L, r.eOrEarlier) : k.years(L, r.eOrEarlier); }
 function fmtDate(iso) {
-  const [y, m, d] = iso.split("-").map(Number);
+  const [y, m, d] = iso.split("-").map(Number);   // "YYYY-MM" ham bo'lishi mumkin (kunsiz)
   return t().tl.date(y, t().tl.months[m - 1], d);
 }
 function tlKey() {
@@ -416,13 +430,14 @@ function tlTrack(r) {
   const k = t().tl, L = delayL(r);
   if (r.status === "collecting" || r.E == null) return `<span class="rail empty"><span class="g16" style="--x:${pct(2016)}%"></span><span class="muted">${k.collecting}</span></span>`;
   const open = r.R == null, end = open ? TL_TO : r.R;
-  const lbl = open ? k.sofar(L) : k.years(L);
+  const lbl = delayLbl(r);
   const far = pct(r.E) > 62;
   let h = `<span class="rail"><span class="g16" style="--x:${pct(2016)}%"></span>`;
   if (r.D != null && r.D < r.E) h += `<span class="pre" style="--a:${pct(r.D)}%;--b:${pct(r.E)}%"></span>`;
   if (L > 0) h += `<span class="bar${open ? " open" : ""}" style="--a:${pct(r.E)}%;--b:${pct(end)}%;--n:${L}"></span>`;
   h += `<span class="lbl${far ? " end" : ""}" style="--x:${pct(far ? end : r.E)}%">${lbl}</span>`;
-  if (r.D != null) h += `<span class="mk d" style="--x:${pct(r.D)}%"></span>`;
+  // D va E bir yilda yoki yonma-yon bo'lsa, D belgisi E nuqtasi ortida qolmasin: chapga suriladi.
+  if (r.D != null) h += `<span class="mk d${Math.abs(r.E - r.D) <= 1 ? " near" : ""}" style="--x:${pct(r.D)}%"></span>`;
   h += `<span class="mk e" style="--x:${pct(r.E)}%"></span>`;
   if (!open) h += `<span class="mk r" style="--x:${pct(r.R)}%"></span>`;
   return h + `</span>`;
@@ -433,11 +448,14 @@ function tlCard(r) {
   let h = `<div class="tl-what"><h4>${k.what}</h4><p>${c[1]}.</p>${r.D != null ? `<p class="muted">${k.introduced(r.D)}</p>` : ""}</div>`;
   if (r.status === "collecting" || r.E == null) return h + `<div class="tl-wide"><p class="muted">${k.collectingNote}</p></div>`;
   const s = r.eSrc;
-  h += `<div><h4>${k.harm}</h4><p class="yr">${s.year}</p><p>${link(loc(s.name), s.url)}${s.date ? `, ${fmtDate(s.date)}` : ""}</p>` +
+  h += `<div><h4>${k.harm}</h4><p class="yr">${s.year}${r.eOrEarlier ? ` <span class="yr-q">${k.orEarlier}</span>` : ""}</p><p>${link(loc(s.name), s.url)}${s.date ? `, ${fmtDate(s.date)}` : ""}</p>` +
+    (r.eOrEarlier ? `<p class="muted small">${k.earlyNote}</p>` : "") +
     (s.quote ? `<blockquote lang="${typeof s.quote === "object" ? lang : "en"}">${esc(loc(s.quote))}</blockquote>${typeof s.quote === "string" && k.quoteNote ? `<p class="muted small">${k.quoteNote}</p>` : ""}` : "") + `</div>`;
   h += `<div><h4>${k.act}</h4>` + (r.rAct ? `<p class="yr">${r.R}</p><p>${link(loc(r.rAct.name), r.rAct.url)}, ${fmtDate(r.rAct.date)}</p>` : `<p>${k.notYet}</p>`) + `</div>`;
   const chip = (v, label, na = k.na) => `<li class="chip ${v === true ? "yes" : v === false ? "no" : "na"}"><span>${label}</span><b>${v === true ? k.yes : v === false ? k.no : na}</b></li>`;
-  h += `<ul class="tl-chips">${chip(r.R == null ? null : r.M, k.chipM, r.R == null ? k.notRep : k.na)}${chip(r.T, k.chipT)}${chip(r.B, k.chipB)}</ul>`;
+  // M va T faqat bekor qilingan qarorga tegishli (T: R dan oldingi 2 yil), ochiq qarorda "qo'llanmaydi".
+  const open = r.R == null;
+  h += `<ul class="tl-chips">${chip(open ? null : r.M, k.chipM, open ? k.naOpen : k.na)}${chip(open ? null : r.T, k.chipT, open ? k.naOpen : k.na)}${chip(r.B, k.chipB)}</ul>`;
   if (r.status === "draft") h += `<p class="tl-wide muted small">${k.draftNote}</p>`;
   return h;
 }
@@ -449,7 +467,7 @@ function timeline() {
   $("#tl-rows").innerHTML = rows.map((r) => {
     const c = t().cases[r.id], L = delayL(r), isOpen = tlOpen.has(r.id);
     const tag = r.status === "draft" ? ` <em class="tag">${k.draft}</em>` : "";
-    const sr = (r.status === "collecting" || r.E == null) ? k.srCollecting : k.sr({ ...r, L });
+    const sr = (r.status === "collecting" || r.E == null) ? k.srCollecting : k.sr({ ...r, L, lbl: delayLbl(r) });
     return `<li class="tl-row ${r.status}"><button type="button" class="tl-btn" aria-expanded="${isOpen}" aria-controls="tl-card-${r.id}">` +
       `<span class="tl-name"><b>${c[0]}</b>${tag}<span class="sr">. ${sr}</span></span>` +
       `<span class="tl-track" aria-hidden="true">${tlTrack(r)}</span><span class="chev" aria-hidden="true"></span></button>` +
