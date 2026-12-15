@@ -53,7 +53,13 @@ const DATA = {
               quote: "The human costs are great.", ctxEn: "(of the cotton harvest that used students and state employees)",
               quoteUz: "Insoniy bahosi katta (talabalar va davlat xodimlari jalb qilingan paxta terimi haqida)", url: "https://www.cacianalyst.org/publications/field-reports/item/7376-field-reports-caci-analyst-2000-11-8-art-7376.html" },
       rAct: { name: { uz: "Vazirlar Mahkamasi qarori 349-son", en: "Cabinet of Ministers Resolution No. 349" }, date: "2018-05-10", url: "https://lex.uz/ru/docs/3730223" } },
-    { id: "P6", status: "collecting", D: null, E: null, R: null, Q: null, M: null, T: null, B: null, eSrc: null, rAct: null },
+    // P6: ikkinchi kodlovchi E 1996 (sanasiz muqova) berdi; muallif 2026-12-15 kartada 1997 ni qoldirdi. D bahsli (1992 yoki 1993), shuning uchun null.
+    { id: "P6", status: "draft", D: null, E: 1997, eOrEarlier: true, R: 2020, Q: null, M: true, T: null, B: null,
+      eSrc: { name: { uz: "Chabot va Kyle, Kornell universiteti ishchi hujjati 97-12", en: "Chabot and Kyle, Cornell University working paper 97-12" }, year: 1997, date: "1997-07",
+              kind: { uz: "universitet ishchi hujjati", en: "university working paper" },
+              quote: "Wheat is a losing proposition for farmers in both Karakalpakstan and in Khorezm.",
+              quoteUz: "Bug'doy Qoraqalpog'istonda ham, Xorazmda ham fermer uchun zarar keltiradigan ekin", url: "https://ageconsearch.umn.edu/record/127856/files/Cornell_Dyson_wp9712.pdf" },
+      rAct: { name: { uz: "Prezident qarori PQ-4634", en: "Presidential Resolution PQ-4634" }, date: "2020-03-06", url: "https://lex.uz/ru/docs/4757015" } },
     { id: "P8", status: "draft", D: null, E: 1996, R: 2017, Q: null, M: true, T: null, B: null,   // D bahsli (1996-1997), shuning uchun null
       eSrc: { name: "RFE/RL, Lowell Bezanis", year: 1996, date: "1996-11-09",
               kind: { uz: "yangilik maqolasi, zararni oldindan aytgan", en: "news article; it forecast the harm" },
