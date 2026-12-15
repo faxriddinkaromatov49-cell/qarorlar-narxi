@@ -24,24 +24,33 @@ const DATA = {
     { id: "P2", status: "collecting", D: null, E: null, R: null, Q: null, M: null, T: null, B: null, eSrc: null, rAct: null },
     // P4, P8, H1, H2: muallif 2026-12-15 tasdiqlagan kodlar (holatlar/kod_jadvali.csv), manbalar <ID>_dalil_varagi.md dan.
     // Hali "draft": yakuniy tekshiruvdan keyin "done" bo'ladi. eOrEarlier: E yuqori chegara (bundan oldingi hujjatlar o'qilmagan).
-    { id: "P4", status: "draft", D: 1992, E: 1997, eOrEarlier: true, R: 2020, Q: null, M: true, T: false, B: false,
+    // T va B: null = hali to'liq qidirilmagan (nazoratchi 2026-12-15). quoteUz: o'zbek sahifasida iqtibos ostidagi mazmun, ctxEn: inglizcha sahifadagi izoh.
+    { id: "P4", status: "draft", D: 1992, E: 1997, eOrEarlier: true, R: 2020, Q: null, M: true, T: null, B: null,
       eSrc: { name: { uz: "Chabot va Kyle, Kornell universiteti ishchi hujjati 97-12", en: "Chabot and Kyle, Cornell University working paper 97-12" }, year: 1997, date: "1997-07",
-              quote: "less than 30% and possibly less than 20% of the true value", url: "https://ageconsearch.umn.edu/record/127856/files/Cornell_Dyson_wp9712.pdf" },
+              kind: { uz: "universitet ishchi hujjati", en: "university working paper" },
+              quote: "less than 30% and possibly less than 20% of the true value", ctxEn: "(the price paid to farmers)",
+              quoteUz: "paxtaning haqiqiy qiymatining 30 foizidan, ehtimol 20 foizidan ham kam (fermerga to'langan narx haqida)", url: "https://ageconsearch.umn.edu/record/127856/files/Cornell_Dyson_wp9712.pdf" },
       rAct: { name: { uz: "Prezident qarori PQ-4633", en: "Presidential Resolution PQ-4633" }, date: "2020-03-06", url: "https://lex.uz/ru/docs/4756992" } },
     { id: "P5", status: "collecting", D: null, E: null, R: null, Q: null, M: null, T: null, B: null, eSrc: null, rAct: null },
     { id: "P6", status: "collecting", D: null, E: null, R: null, Q: null, M: null, T: null, B: null, eSrc: null, rAct: null },
-    { id: "P8", status: "draft", D: null, E: 1996, R: 2017, Q: null, M: true, T: false, B: false,   // D bahsli (1996-1997), shuning uchun null
+    { id: "P8", status: "draft", D: null, E: 1996, R: 2017, Q: null, M: true, T: null, B: null,   // D bahsli (1996-1997), shuning uchun null
       eSrc: { name: "RFE/RL, Lowell Bezanis", year: 1996, date: "1996-11-09",
-              quote: "will bring immediate harm to Uzbekistan's new entrepreneurs", url: "https://www.rferl.org/a/1082210.html" },
+              kind: { uz: "yangilik maqolasi, zararni oldindan aytgan", en: "news article; it forecast the harm" },
+              quote: "will bring immediate harm to Uzbekistan's new entrepreneurs",
+              quoteUz: "O'zbekistonning yangi tadbirkorlariga darhol zarar keltiradi", url: "https://www.rferl.org/a/1082210.html" },
       rAct: { name: { uz: "Prezident farmoni PF-5177", en: "Presidential Decree UP-5177" }, date: "2017-09-02", url: "https://lex.uz/ru/acts/3326423" } },
     { id: "P10", status: "collecting", D: null, E: null, R: null, Q: null, M: null, T: null, B: null, eSrc: null, rAct: null },
-    { id: "H1", status: "draft", D: null, E: 2007, eOrEarlier: true, R: null, Q: null, M: null, T: null, B: false,
+    { id: "H1", status: "draft", D: null, E: 2007, eOrEarlier: true, R: null, Q: null, M: null, T: null, B: null,
       eSrc: { name: { uz: "BMT Taraqqiyot dasturi (UNDP), siyosat sharhi \"Options for Continuing Energy Reforms in Uzbekistan\"", en: "UNDP policy brief \"Options for Continuing Energy Reforms in Uzbekistan\"" }, year: 2007,
-              quote: "This flawed tariff policy led to huge losses in the electricity sector", url: "https://www.undp.org/sites/g/files/zskgke326/files/migration/uz/uzb_un_eng_Policy_Brief_1_2007_Options_for_Continuing_Energy_Reforms_in_Uzbekistan.pdf" },
+              kind: { uz: "BMT hisoboti", en: "UN report" },
+              quote: "This flawed tariff policy led to huge losses in the electricity sector",
+              quoteUz: "Bu noto'g'ri tarif siyosati elektr sohasida juda katta yo'qotishlarga olib keldi", url: "https://www.undp.org/sites/g/files/zskgke326/files/migration/uz/uzb_un_eng_Policy_Brief_1_2007_Options_for_Continuing_Energy_Reforms_in_Uzbekistan.pdf" },
       rAct: null },
-    { id: "H2", status: "draft", D: null, E: 2019, R: null, Q: null, M: null, T: null, B: false,
+    { id: "H2", status: "draft", D: null, E: 2019, eOrEarlier: true, R: null, Q: null, M: null, T: null, B: null,
       eSrc: { name: "RFE/RL", year: 2019, date: "2019-12-16",
-              quote: "farmers like Abbas are required to sell their crops to the cluster", url: "https://www.rferl.org/a/uzbek-farmers-get-cluster-bombed-by-reforms/30328781.html" },
+              kind: { uz: "yangilik maqolasi", en: "news article" },
+              quote: "he should have earned a profit of 40 million soms", ctxEn: "(a cotton farmer)",
+              quoteUz: "u 40 million so'm foyda olishi kerak edi (paxta fermeri haqida)", url: "https://www.rferl.org/a/uzbek-farmers-get-cluster-bombed-by-reforms/30328781.html" },
       rAct: null },
     { id: "H6", status: "collecting", D: null, E: null, R: null, Q: null, M: null, T: null, B: null, eSrc: null, rAct: null }
   ],
@@ -139,22 +148,29 @@ uz: {
     ["2026 yil oktabr", "Davlat UzAuto Motors kompaniyasidagi 99,7 foiz ulushini sotishga tayyorlanmoqda. Ochiq xalqaro tanlov o'tkazilishi aytilgan, xaridor hali tanlanmagan.", ""]
   ],
   src_word: "Manba",
-  delay_h2: "Zarari ma'lum bo'lgan qaror qancha vaqt amalda qoladi",
-  delay_p: "Loyihaning ikkinchi qismi 10 ta qarorni o'rganadi. Har biri uchun ikki yil topiladi: qarorning jiddiy zarari birinchi marta ochiq manbada yozilgan yil va qaror rasman bekor qilingan yil. Orasidagi yillar qaytish kechikishi deyiladi. Hali bekor qilinmagan qaror \"hozirgacha shuncha yil\" deb ko'rsatiladi.",
-  tl_cap: "Har qator bitta qaror. Ko'k chiziq zarari ma'lum bo'lgan yildan qaror bekor qilingan yilgacha: bir katak bir yil",
+  delay_h2: "Qaror zarari ochiq manbada yozilgandan keyin qancha vaqt amalda qoladi",
+  delay_lead: (r) => `Masalan, paxtani davlatga majburiy topshirish rejasining zarari ${r.E} yilda ochiq yozilgan edi. Reja ${r.R} yilda bekor qilindi. Orada ${r.eOrEarlier ? "kamida " : ""}${r.R - r.E} yil o'tdi.`,
+  delay_p: "Loyihaning ikkinchi qismi 10 ta qarorni o'rganadi. Har qaror uchun ikki yil topiladi. Birinchisi, qarorning jiddiy zarari ochiq manbada birinchi marta yozilgan yil. Ikkinchisi, qaror rasman bekor qilingan yil. Chiziq shu ikki yil orasini ko'rsatadi: zarari yozilgandan bekor qilingungacha o'tgan yillar (qaytish kechikishi). Hali bekor qilinmagan qaror uchun \"hozirgacha N yil\" deb yoziladi.",
+  tl_cap: "Har qator bitta qaror. Ko'k chiziq zarari yozilgan yildan qaror bekor qilingan yilgacha boradi. Bir katak bir yil",
+  tl_2016: "2016 yil sentabrda mamlakat rahbari almashgan. Chiziq shu sanani ko'rsatadi, sababni emas.",
   tl_not_h: "Bu nimani ko'rsatmaydi",
-  delay_note: "O'nta holat sababni isbotlamaydi, faqat manzarani ko'rsatadi. Masalan, ko'p qaror 2016 yildan keyin bekor qilingan bo'lsa ham, buni faqat rahbariyat almashuvi qilgan deb bo'lmaydi: o'sha yillarda boshqa narsalar ham o'zgargan. Zarar yozilgan yil esa ochiq manbada topilgan eng erta yil; undan oldingi, hali topilmagan manba bo'lishi mumkin. Holatlar qanday tanlangani va yillar qanday topilishi oldindan yozib qo'yilgan: <a href=\"https://osf.io/t2hxv/\">osf.io/t2hxv</a>.",
+  delay_note: "<ul><li>O'nta holat sababni isbotlamaydi, faqat manzarani ko'rsatadi. Ko'p qaror 2016 dan keyin bekor qilingan bo'lsa ham, buni rahbar almashgani qilgan deb bo'lmaydi. O'sha yillarda boshqa narsalar ham o'zgargan.</li><li>Holatlar tasodifiy olinmagan, tanlangan. O'ntasi ham uzoq yashagan qaror sifatida tanlangan. Shuning uchun 2016 dan oldin bekor qilingan qaror bu ro'yxatga tusha olmas edi.</li><li>Zarar yozilgan yil qidirib bo'ladigan arxivlarda topilgan eng erta yil. Undan oldingi manba bo'lishi mumkin. Manba borligi qaror qabul qilganlar zarardan xabardor bo'lganini ko'rsatmaydi.</li><li>Bekor qilingan yil rasmiy hujjat yili. Amalda eski tartib keyin ham davom etgan bo'lishi mumkin.</li><li>Hali bekor qilinmagan qarorning yillari hali tugamagan. Ularni bekor qilingan qarorlar bilan teng solishtirib bo'lmaydi.</li></ul><p>Holatlar qanday tanlangani va yillar qanday topilishi oldindan yozib qo'yilgan: <a href=\"https://osf.io/t2hxv/\">osf.io/t2hxv</a>.</p>",
+  delay_who: "Dalillarni sun'iy intellekt qidirgan va yil takliflarini bergan. Har qarorning yillarini muallif tasdiqlagan. Qoralama belgisi yakuniy tekshiruv tugamaganini bildiradi.",
+  delay_rest: (n, names) => `Yana ${n} ta qaror ustida ish ketmoqda: ${names}.`,
   delay_status: (c) => `Hozirgi holat: 10 holatdan ${[c.done && `${c.done} tasi tayyor`, c.draft && `${c.draft} tasi qoralama`, c.collecting && `${c.collecting} tasida yillar yig'ilmoqda`].filter(Boolean).join(", ")}. Har holat tayyor bo'lgach chiziqda paydo bo'ladi.`,
   tl: {
-    keyD: "qaror joriy qilingan yil", keyE: "zarari birinchi yozilgan yil", keyR: "rasman bekor qilingan yil", keyBar: "kechikish, bir katak bir yil", keyOpen: "hali bekor qilinmagan",
+    keyD: "joriy qilingan", keyE: "zarari yozilgan", keyR: "bekor qilingan", keyBar: "bir katak bir yil", keyOpen: "hali bekor qilinmagan",
     years: (n, e) => n === 0 ? "o'sha yili" : `${e ? "kamida " : ""}${n} yil`, sofar: (n, e) => `hozirgacha ${e ? "kamida " : ""}${n} yil`,
-    orEarlier: "yoki oldinroq", earlyNote: "Bundan oldingi hujjatlar hali o'qilmagan, shuning uchun kechikish bundan uzun bo'lishi mumkin.",
+    orEarlier: "yoki oldinroq", earlyNote: "Bundan oldingi hujjatlar hali o'qilmagan, shuning uchun haqiqiy muddat bundan uzun bo'lishi mumkin.",
     guide: "2016: rahbariyat almashuvi", collecting: "yig'ilmoqda", draft: "qoralama",
     what: "Qaror nima", introduced: (y) => `Joriy qilingan yil: ${y}`,
     harm: "Zarari birinchi yozilgan", act: "Bekor qilgan hujjat", notYet: "Hali bekor qilinmagan. Amalda qolgan har yil chiziqqa bir katak qo'shadi.",
     quoteNote: "inglizcha asl matndan", noLink: "havola yo'q",
-    chipM: "2016 dan keyin bekor qilingan", chipT: "Tashqi bosim hujjatlangan", chipB: "Nomi aytilgan foyda oluvchi",
-    yes: "ha", no: "yo'q", na: "hali kodlanmagan", naOpen: "qo'llanmaydi: hali bekor qilinmagan",
+    kindLbl: "Manba turi", glossLbl: "O'zbekcha mazmuni",
+    chipM: { yes: "2016 dan keyin bekor qilingan", no: "2016 yil sentabrgacha bekor qilingan", open: "Hali bekor qilinmagan" },
+    chipT: { lbl: "Tashqi bosim", yes: "hujjatlangan", no: "qoidadagi 2 yil ichida topilmadi", na: "hali tekshirilmagan", open: "hali bekor qilinmagani uchun qo'llanmaydi" },
+    chipB: { lbl: "Nomi aytilgan foyda oluvchi", yes: "topildi", no: "topilmadi", na: "hali tekshirilmagan" },
+    chipHelp: ["2016 belgisi bekor qilish sanasini 2016 yil sentabr bilan solishtiradi.", "Tashqi bosim: bekor qilishdan oldingi 2 yilda shu qarorni nomlagan tashqi talab qidiriladi (boykot, XVJ yoki Jahon banki sharti, JST talabi).", "Foyda oluvchi: qarordan asosiy foyda ko'rgan firma yoki tashkilot manbada nomi bilan aytilgan bo'lsa belgilanadi."],
     draftNote: "Qoralama: bu yillar hali tekshirilmoqda va o'zgarishi mumkin.",
     collectingNote: "Bu holat bo'yicha yillar hali yig'ilmoqda. Topilgach shu yerda manbasi bilan ko'rsatiladi.",
     sr: (r) => (r.D != null ? `Joriy qilingan ${r.D} yil, zarari` : "Zarari") + ` ${r.E} yilda${r.eOrEarlier ? " yoki oldinroq" : ""} yozilgan, ` + (r.R ? `${r.R} yilda bekor qilingan: ${r.lbl}.` : `hali bekor qilinmagan: ${r.lbl}.`),
@@ -244,22 +260,29 @@ en: {
     ["October 2026", "The state is preparing to sell its 99.7% stake in UzAuto Motors. An open international tender has been announced; no buyer has been chosen.", ""]
   ],
   src_word: "Source",
-  delay_h2: "How long a decision lasts after its cost is known",
-  delay_p: "The second part of the project studies 10 decisions. For each one it finds two years: the year a public source first reported a serious cost, and the year the decision was formally repealed. The years in between are the reversal delay. A decision still in force is shown as \"not reversed, so many years so far\".",
-  tl_cap: "One row per decision. The blue bar runs from the year harm was first documented to the year of formal repeal: one square is one year",
+  delay_h2: "How long a decision lasts after a public source first reported its cost",
+  delay_lead: (r) => `For example, the harm of the state quota that forced farmers to deliver cotton was described in a public source in ${r.E}. The quota was repealed in ${r.R}. ${r.eOrEarlier ? "At least " : ""}${r.R - r.E} years passed in between.`,
+  delay_p: "The second part of the project studies 10 decisions. For each one it finds two years. The first is the year a public source first reported a serious cost. The second is the year the decision was formally repealed. The bar shows the years between the two (the reversal delay). A decision still in force is shown as \"N years so far\".",
+  tl_cap: "One row per decision. The blue bar runs from the year the cost was first reported to the year of formal repeal. One square is one year",
+  tl_2016: "In September 2016 the country's leadership changed. The line marks that date, not a cause.",
   tl_not_h: "What this does not show",
-  delay_note: "Ten cases describe a pattern; they do not prove a cause. If many decisions were repealed after 2016, that alone does not show the change of leadership repealed them: other things changed in those years too. The harm year is the earliest year found in an open source; an earlier source may exist that has not been found. How the cases were chosen and how the years are found was written down in advance: <a href=\"https://osf.io/t2hxv/\">osf.io/t2hxv</a>.",
+  delay_note: "<ul><li>Ten cases describe a pattern; they do not prove a cause. If many decisions were repealed after 2016, that alone does not show the change of leadership repealed them. Other things changed in those years too.</li><li>The cases were chosen, not sampled. All ten were chosen as long-lived decisions, so no decision reversed before 2016 could appear here.</li><li>The first-source year is the earliest found in searchable archives. An earlier source may exist. A source existing does not show that decision-makers knew of it.</li><li>The repeal year is the year of the formal act. The practice may have continued after it.</li><li>For decisions still in force the count is not finished, so open and closed cases are not comparable lengths.</li></ul><p>How the cases were chosen and how the years are found was written down in advance: <a href=\"https://osf.io/t2hxv/\">osf.io/t2hxv</a>.</p>",
+  delay_who: "AI searched for the evidence and proposed the years. The author confirmed the years for each decision. The draft label means the final check is not finished.",
+  delay_rest: (n, names) => `${n === 1 ? "One more decision is" : `${["", "", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"][n] || n} more decisions are`} in progress: ${names}.`,
   delay_status: (c) => `Status: of 10 cases, ${[c.done && `${c.done} finished`, c.draft && `${c.draft} in draft`, c.collecting && `${c.collecting} still being collected`].filter(Boolean).join(", ")}. Each case appears on the timeline once it is ready.`,
   tl: {
-    keyD: "year introduced", keyE: "year harm first documented", keyR: "year formally repealed", keyBar: "delay, one square per year", keyOpen: "not yet repealed",
+    keyD: "introduced", keyE: "cost first reported", keyR: "repealed", keyBar: "one square per year", keyOpen: "not yet repealed",
     years: (n, e) => n === 0 ? "same year" : `${e ? "at least " : ""}${n} year${n === 1 ? "" : "s"}`, sofar: (n, e) => `${e ? "at least " : ""}${n} year${n === 1 ? "" : "s"} so far`,
-    orEarlier: "or earlier", earlyNote: "Earlier documents have not been read yet, so the delay may be longer.",
+    orEarlier: "or earlier", earlyNote: "Earlier documents have not been read yet, so the real span may be longer.",
     guide: "2016: change of leadership", collecting: "collecting", draft: "draft",
     what: "What the decision is", introduced: (y) => `Year introduced: ${y}`,
-    harm: "Harm first documented", act: "Act that repealed it", notYet: "Not yet repealed. Each year it stays in force adds a square to the bar.",
+    harm: "Cost first reported", act: "Act that repealed it", notYet: "Not yet repealed. Each year it stays in force adds a square to the bar.",
     quoteNote: "", noLink: "no link",
-    chipM: "Repealed after 2016", chipT: "Outside pressure documented", chipB: "A named beneficiary",
-    yes: "yes", no: "no", na: "not coded yet", naOpen: "not applicable: not yet repealed",
+    kindLbl: "Type of source", glossLbl: "",
+    chipM: { yes: "Repealed after 2016", no: "Repealed before September 2016", open: "Not repealed yet" },
+    chipT: { lbl: "Outside pressure", yes: "documented", no: "none found under the two-year rule", na: "not checked yet", open: "does not apply until repeal" },
+    chipB: { lbl: "Named beneficiary", yes: "found", no: "none found", na: "not checked yet" },
+    chipHelp: ["The 2016 mark compares the repeal date with September 2016.", "Outside pressure: a boycott, an IMF or World Bank condition, or a WTO demand naming this decision, within the two years before repeal.", "Named beneficiary: a firm or organisation documented as the main winner from the decision."],
     draftNote: "Draft: these years are still being checked and may change.",
     collectingNote: "The years for this case are still being collected. They will appear here with their sources.",
     sr: (r) => (r.D != null ? `Introduced ${r.D}, harm` : "Harm") + ` documented ${r.E}${r.eOrEarlier ? " or earlier" : ""}, ` + (r.R ? `repealed ${r.R}: ${r.lbl}.` : `not yet repealed: ${r.lbl}.`),
@@ -416,8 +439,8 @@ function fmtDate(iso) {
 function tlKey() {
   const k = t().tl;
   $("#tl-key").innerHTML =
-    `<li><i class="mk d"></i>${k.keyD}</li><li><i class="mk e"></i>${k.keyE}</li><li><i class="mk r"></i>${k.keyR}</li>` +
-    `<li><i class="kbar"></i>${k.keyBar}</li><li><i class="kbar open"></i>${k.keyOpen}</li>`;
+    `<li><span><i class="mk d"></i>${k.keyD}</span><span><i class="mk e"></i>${k.keyE}</span><span><i class="mk r"></i>${k.keyR}</span></li>` +
+    `<li><span><i class="kbar"></i>${k.keyBar}</span><span><i class="kbar open"></i>${k.keyOpen}</span></li>`;
 }
 function tlAxis() {
   const small = $("#tl-axis").clientWidth < 560;
@@ -448,19 +471,35 @@ function tlCard(r) {
   let h = `<div class="tl-what"><h4>${k.what}</h4><p>${c[1]}.</p>${r.D != null ? `<p class="muted">${k.introduced(r.D)}</p>` : ""}</div>`;
   if (r.status === "collecting" || r.E == null) return h + `<div class="tl-wide"><p class="muted">${k.collectingNote}</p></div>`;
   const s = r.eSrc;
+  const enQuote = typeof s.quote === "string";
+  const gloss = !enQuote ? "" : lang === "uz" ? (s.quoteUz ? `<p class="gloss" lang="uz"><span class="muted">${k.glossLbl}:</span> ${esc(s.quoteUz)}</p>` : "") + (k.quoteNote ? `<p class="muted small">${k.quoteNote}</p>` : "")
+    : (s.ctxEn ? `<p class="muted small">${esc(s.ctxEn)}</p>` : "");
   h += `<div><h4>${k.harm}</h4><p class="yr">${s.year}${r.eOrEarlier ? ` <span class="yr-q">${k.orEarlier}</span>` : ""}</p><p>${link(loc(s.name), s.url)}${s.date ? `, ${fmtDate(s.date)}` : ""}</p>` +
+    (s.kind ? `<p class="small kind">${k.kindLbl}: ${esc(loc(s.kind))}</p>` : "") +
     (r.eOrEarlier ? `<p class="muted small">${k.earlyNote}</p>` : "") +
-    (s.quote ? `<blockquote lang="${typeof s.quote === "object" ? lang : "en"}">${esc(loc(s.quote))}</blockquote>${typeof s.quote === "string" && k.quoteNote ? `<p class="muted small">${k.quoteNote}</p>` : ""}` : "") + `</div>`;
+    (s.quote ? `<blockquote lang="${enQuote ? "en" : lang}">${esc(loc(s.quote))}</blockquote>${gloss}` : "") + `</div>`;
   h += `<div><h4>${k.act}</h4>` + (r.rAct ? `<p class="yr">${r.R}</p><p>${link(loc(r.rAct.name), r.rAct.url)}, ${fmtDate(r.rAct.date)}</p>` : `<p>${k.notYet}</p>`) + `</div>`;
-  const chip = (v, label, na = k.na) => `<li class="chip ${v === true ? "yes" : v === false ? "no" : "na"}"><span>${label}</span><b>${v === true ? k.yes : v === false ? k.no : na}</b></li>`;
-  // M va T faqat bekor qilingan qarorga tegishli (T: R dan oldingi 2 yil), ochiq qarorda "qo'llanmaydi".
+  // Uch holat: true, false, null (hali tekshirilmagan). M va T faqat bekor qilingan qarorga tegishli (T: R dan oldingi 2 yil).
+  const st = (v) => v === true ? "yes" : v === false ? "no" : "na";
+  const chip = (cls, text) => `<li class="chip ${cls}">${text}</li>`;
+  const two = (c, v) => `<span>${c.lbl}:</span> <b>${c[st(v)]}</b>`;
   const open = r.R == null;
-  h += `<ul class="tl-chips">${chip(open ? null : r.M, k.chipM, open ? k.naOpen : k.na)}${chip(open ? null : r.T, k.chipT, open ? k.naOpen : k.na)}${chip(r.B, k.chipB)}</ul>`;
+  h += `<ul class="tl-chips">` +
+    (open ? chip("na", `<b>${k.chipM.open}</b>`) : r.M == null ? "" : chip(st(r.M), `<b>${k.chipM[st(r.M)]}</b>`)) +
+    (open ? chip("na", `<span>${k.chipT.lbl}:</span> <b>${k.chipT.open}</b>`) : chip(st(r.T), two(k.chipT, r.T))) +
+    chip(st(r.B), two(k.chipB, r.B)) + `</ul>` +
+    `<ul class="tl-wide tl-help muted small">${k.chipHelp.map((x) => `<li>${x}</li>`).join("")}</ul>`;
   if (r.status === "draft") h += `<p class="tl-wide muted small">${k.draftNote}</p>`;
   return h;
 }
 function timeline() {
-  const k = t().tl, rows = DELAY_ROWS();
+  const k = t().tl, all = DELAY_ROWS(), has = (r) => r.status !== "collecting" && r.E != null;
+  const rows = all.filter(has), rest = all.filter((r) => !has(r));
+  $("#tl-rest").hidden = !rest.length;
+  $("#tl-rest").textContent = rest.length ? t().delay_rest(rest.length, rest.map((r) => t().cases[r.id][0]).join(", ")) : "";
+  const p4 = all.find((r) => r.id === "P4");   // kirish gapi faqat ma'lumotdan quriladi
+  $("#delay-lead").hidden = !(p4 && has(p4) && p4.R != null);
+  $("#delay-lead").textContent = $("#delay-lead").hidden ? "" : t().delay_lead(p4);
   $("#demo-top").hidden = !DEMO; $("#demo-banner").hidden = !DEMO;
   if (DEMO) { $("#demo-top").textContent = k.demoTop; $("#demo-banner").innerHTML = k.demoBanner; }
   tlKey(); tlAxis();
