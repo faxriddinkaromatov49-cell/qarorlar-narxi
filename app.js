@@ -21,7 +21,15 @@ const DATA = {
   // status: "collecting" (yig'ilmoqda), "draft" (qoralama, o'zgarishi mumkin), "done" (tekshirilgan).
   delay: [
     { id: "P1", status: "collecting", D: null, E: null, R: null, Q: null, M: null, T: null, B: null, eSrc: null, rAct: null },
-    { id: "P2", status: "collecting", D: null, E: null, R: null, Q: null, M: null, T: null, B: null, eSrc: null, rAct: null },
+    // P2, H6: muallif 2026-12-15 tanlagan "aniq manbalar" varianti (kod_jadvali.csv). P1 ikkinchi kodlovchini kutadi.
+    // quoteLang: iqtibos tili (yo'q bo'lsa "en"). H6 D bahsli (2024 ikkilamchi yoki 2017), shuning uchun null.
+    { id: "P2", status: "draft", D: 2008, E: 2018, eOrEarlier: true, R: null, Q: null, M: null, T: null, B: null,
+      eSrc: { name: { uz: "BMT Taraqqiyot dasturi (UNDP) loyihasi hisoboti \"Об актуальных проблемах развития свободных экономических зон в Республике Узбекистан\"", en: "UNDP project report \"Challenges of development of free economic zones in Uzbekistan\"" }, year: 2018,
+              kind: { uz: "BMT hisoboti", en: "UN report" },
+              quote: "налоговые и таможенные льготы, предоставляемые участникам СЭЗ, не привлекают иностранных инвесторов", quoteLang: "ru",
+              ctxEn: "(Russian original, p.13: the tax and customs privileges given to free economic zone firms do not attract foreign investors)",
+              quoteUz: "erkin iqtisodiy zona ishtirokchilariga berilgan soliq va bojxona imtiyozlari xorijiy investorlarni jalb qilmayapti (13-bet)", url: "https://files.acquia.undp.org/public/migration/uz/fd674d7df1d1f991db6196704ae729ed7a0225b08771d0c71d83a26bcc878743.pdf" },
+      rAct: null },
     // P4, P8, H1, H2: muallif 2026-12-15 tasdiqlagan kodlar (holatlar/kod_jadvali.csv), manbalar <ID>_dalil_varagi.md dan.
     // Hali "draft": yakuniy tekshiruvdan keyin "done" bo'ladi. eOrEarlier: E yuqori chegara (bundan oldingi hujjatlar o'qilmagan).
     // T va B: null = hali to'liq qidirilmagan (nazoratchi 2026-12-15). quoteUz: o'zbek sahifasida iqtibos ostidagi mazmun, ctxEn: inglizcha sahifadagi izoh.
@@ -52,7 +60,12 @@ const DATA = {
               quote: "he should have earned a profit of 40 million soms", ctxEn: "(a cotton farmer)",
               quoteUz: "u 40 million so'm foyda olishi kerak edi (paxta fermeri haqida)", url: "https://www.rferl.org/a/uzbek-farmers-get-cluster-bombed-by-reforms/30328781.html" },
       rAct: null },
-    { id: "H6", status: "collecting", D: null, E: null, R: null, Q: null, M: null, T: null, B: null, eSrc: null, rAct: null }
+    { id: "H6", status: "draft", D: null, E: 2024, eOrEarlier: true, R: null, Q: null, M: null, T: null, B: null,
+      eSrc: { name: "kun.uz, Doniyor Tukhsinov", year: 2024, date: "2024-11-17",
+              kind: { uz: "yangilik maqolasi", en: "news article" },
+              quote: "surged from 2.6 million to 9.1 million UZS", ctxEn: "(the price of a vehicle compliance certificate)",
+              quoteUz: "2,6 million so'mdan 9,1 million so'mgacha keskin oshdi (avtomobil muvofiqlik sertifikati narxi haqida)", url: "https://kun.uz/en/news/2024/11/17/uztest-faces-criticism-over-vehicle-testing-delays-and-high-costs" },
+      rAct: null }
   ],
   news: [
     { src: "Kun.uz, 2026-11-18", url: "https://kun.uz/en/news/2026/11/18/chinese-car-sales-surge-48-in-uzbekistan-despite-overall-market-decline-61207" },
@@ -165,7 +178,7 @@ uz: {
     guide: "2016: rahbariyat almashuvi", collecting: "yig'ilmoqda", draft: "qoralama",
     what: "Qaror nima", introduced: (y) => `Joriy qilingan yil: ${y}`,
     harm: "Zarari birinchi yozilgan", act: "Bekor qilgan hujjat", notYet: "Hali bekor qilinmagan. Amalda qolgan har yil chiziqqa bir katak qo'shadi.",
-    quoteNote: "inglizcha asl matndan", noLink: "havola yo'q",
+    quoteNote: "inglizcha asl matndan", quoteNoteRu: "ruscha asl matndan", noLink: "havola yo'q",
     kindLbl: "Manba turi", glossLbl: "O'zbekcha mazmuni",
     chipM: { yes: "2016 dan keyin bekor qilingan", no: "2016 yil sentabrgacha bekor qilingan", open: "Hali bekor qilinmagan" },
     chipT: { lbl: "Tashqi bosim", yes: "hujjatlangan", no: "qoidadagi 2 yil ichida topilmadi", na: "hali tekshirilmagan", open: "hali bekor qilinmagani uchun qo'llanmaydi" },
@@ -277,7 +290,7 @@ en: {
     guide: "2016: change of leadership", collecting: "collecting", draft: "draft",
     what: "What the decision is", introduced: (y) => `Year introduced: ${y}`,
     harm: "Cost first reported", act: "Act that repealed it", notYet: "Not yet repealed. Each year it stays in force adds a square to the bar.",
-    quoteNote: "", noLink: "no link",
+    quoteNote: "", quoteNoteRu: "", noLink: "no link",
     kindLbl: "Type of source", glossLbl: "",
     chipM: { yes: "Repealed after 2016", no: "Repealed before September 2016", open: "Not repealed yet" },
     chipT: { lbl: "Outside pressure", yes: "documented", no: "none found under the two-year rule", na: "not checked yet", open: "does not apply until repeal" },
@@ -471,13 +484,14 @@ function tlCard(r) {
   let h = `<div class="tl-what"><h4>${k.what}</h4><p>${c[1]}.</p>${r.D != null ? `<p class="muted">${k.introduced(r.D)}</p>` : ""}</div>`;
   if (r.status === "collecting" || r.E == null) return h + `<div class="tl-wide"><p class="muted">${k.collectingNote}</p></div>`;
   const s = r.eSrc;
-  const enQuote = typeof s.quote === "string";
-  const gloss = !enQuote ? "" : lang === "uz" ? (s.quoteUz ? `<p class="gloss" lang="uz"><span class="muted">${k.glossLbl}:</span> ${esc(s.quoteUz)}</p>` : "") + (k.quoteNote ? `<p class="muted small">${k.quoteNote}</p>` : "")
+  const enQuote = typeof s.quote === "string", qLang = s.quoteLang || "en";   // satr iqtibos = asl tildagi (odatda inglizcha) matn
+  const qNote = qLang === "ru" ? k.quoteNoteRu : k.quoteNote;
+  const gloss = !enQuote ? "" : lang === "uz" ? (s.quoteUz ? `<p class="gloss" lang="uz"><span class="muted">${k.glossLbl}:</span> ${esc(s.quoteUz)}</p>` : "") + (qNote ? `<p class="muted small">${qNote}</p>` : "")
     : (s.ctxEn ? `<p class="muted small">${esc(s.ctxEn)}</p>` : "");
   h += `<div><h4>${k.harm}</h4><p class="yr">${s.year}${r.eOrEarlier ? ` <span class="yr-q">${k.orEarlier}</span>` : ""}</p><p>${link(loc(s.name), s.url)}${s.date ? `, ${fmtDate(s.date)}` : ""}</p>` +
     (s.kind ? `<p class="small kind">${k.kindLbl}: ${esc(loc(s.kind))}</p>` : "") +
     (r.eOrEarlier ? `<p class="muted small">${k.earlyNote}</p>` : "") +
-    (s.quote ? `<blockquote lang="${enQuote ? "en" : lang}">${esc(loc(s.quote))}</blockquote>${gloss}` : "") + `</div>`;
+    (s.quote ? `<blockquote lang="${enQuote ? qLang : lang}">${esc(loc(s.quote))}</blockquote>${gloss}` : "") + `</div>`;
   h += `<div><h4>${k.act}</h4>` + (r.rAct ? `<p class="yr">${r.R}</p><p>${link(loc(r.rAct.name), r.rAct.url)}, ${fmtDate(r.rAct.date)}</p>` : `<p>${k.notYet}</p>`) + `</div>`;
   // Uch holat: true, false, null (hali tekshirilmagan). M va T faqat bekor qilingan qarorga tegishli (T: R dan oldingi 2 yil).
   const st = (v) => v === true ? "yes" : v === false ? "no" : "na";
