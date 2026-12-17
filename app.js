@@ -22,7 +22,7 @@ const DATA = {
   delay: [
     // P1, P5: ikkinchi kodlovchi (mustaqil AI subagent) 2026-12-15 tugadi: R va M mos, E farqi qoida bo'yicha hal qilindi
     // (holatlar/ikkinchi_kodlovchi/kelishuv_2026-12-15.md). P6 muallif qarorini, P10 "akt topilmadi" ko'rinishini kutadi.
-    { id: "P1", status: "draft", D: null, E: 2017, eOrEarlier: true, R: null, Q: null, M: null, T: null, B: null,   // D bahsli (1996 yoki 1998)
+    { id: "P1", status: "draft", D: null, E: 2017, eOrEarlier: true, R: null, Q: 2020, qAct: { name: { uz: "Prezident qarori PQ-4739", en: "Presidential Resolution PQ-4739" }, url: "https://lex.uz/docs/4840193" }, M: null, T: null, B: true,   // D bahsli (1996 yoki 1998)
       eSrc: { name: "anhor.uz", year: 2017, date: "2017-11-13",
               kind: { uz: "yangilik maqolasi", en: "news article" },
               quote: "Автомобильный рынок Узбекистана защищен запретительными таможенными пошлинами и акцизами", quoteLang: "ru",
@@ -31,7 +31,7 @@ const DATA = {
       rAct: null },
     // P2, H6: muallif 2026-12-15 tanlagan "aniq manbalar" varianti (kod_jadvali.csv). P1 ikkinchi kodlovchini kutadi.
     // quoteLang: iqtibos tili (yo'q bo'lsa "en"). H6 D bahsli (2024 ikkilamchi yoki 2017), shuning uchun null.
-    { id: "P2", status: "draft", D: 2008, E: 2018, eOrEarlier: true, R: null, Q: null, M: null, T: null, B: null,
+    { id: "P2", status: "draft", D: 2008, E: 2018, eOrEarlier: true, R: null, Q: 2016, qAct: { name: { uz: "Prezident farmoni PF-4853", en: "Presidential Decree UP-4853" }, url: "https://lex.uz/acts/3056981" }, M: null, T: null, B: false,
       eSrc: { name: { uz: "BMT Taraqqiyot dasturi (UNDP) loyihasi hisoboti \"Об актуальных проблемах развития свободных экономических зон в Республике Узбекистан\"", en: "UNDP project report \"Challenges of development of free economic zones in Uzbekistan\"" }, year: 2018,
               kind: { uz: "BMT hisoboti", en: "UN report" },
               quote: "налоговые и таможенные льготы, предоставляемые участникам СЭЗ, не привлекают иностранных инвесторов", quoteLang: "ru",
@@ -41,26 +41,26 @@ const DATA = {
     // P4, P8, H1, H2: muallif 2026-12-15 tasdiqlagan kodlar (holatlar/kod_jadvali.csv), manbalar <ID>_dalil_varagi.md dan.
     // Hali "draft": yakuniy tekshiruvdan keyin "done" bo'ladi. eOrEarlier: E yuqori chegara (bundan oldingi hujjatlar o'qilmagan).
     // T va B: null = hali to'liq qidirilmagan (nazoratchi 2026-12-15). quoteUz: o'zbek sahifasida iqtibos ostidagi mazmun, ctxEn: inglizcha sahifadagi izoh.
-    { id: "P4", status: "draft", D: 1992, E: 1997, eOrEarlier: true, R: 2020, Q: null, M: true, T: null, B: null,
+    { id: "P4", status: "draft", D: 1992, E: 1997, eOrEarlier: true, R: 2020, Q: 1993, qAct: { name: { uz: "Vazirlar Mahkamasi qarori 13-son", en: "Cabinet of Ministers Resolution No. 13" }, url: "https://lex.uz/docs/569772" }, M: true, T: true, B: false,
       eSrc: { name: { uz: "Chabot va Kyle, Kornell universiteti ishchi hujjati 97-12", en: "Chabot and Kyle, Cornell University working paper 97-12" }, year: 1997, date: "1997-07",
               kind: { uz: "universitet ishchi hujjati", en: "university working paper" },
               quote: "less than 30% and possibly less than 20% of the true value", ctxEn: "(the price paid to farmers)",
               quoteUz: "paxtaning haqiqiy qiymatining 30 foizidan, ehtimol 20 foizidan ham kam (fermerga to'langan narx haqida)", url: "https://ageconsearch.umn.edu/record/127856/files/Cornell_Dyson_wp9712.pdf" },
       rAct: { name: { uz: "Prezident qarori PQ-4633", en: "Presidential Resolution PQ-4633" }, date: "2020-03-06", url: "https://lex.uz/ru/docs/4756992" } },
-    { id: "P5", status: "draft", D: null, E: 2000, eOrEarlier: true, R: 2018, Q: null, M: true, T: null, B: null,
+    { id: "P5", status: "draft", D: null, E: 2000, eOrEarlier: true, R: 2018, Q: null, M: true, T: true, B: false,
       eSrc: { name: "Central Asia-Caucasus Analyst, Balfour", year: 2000, date: "2000-11-08",
               kind: { uz: "tahliliy nashrdagi joydan xabar", en: "field report in an analytical journal" },
               quote: "The human costs are great.", ctxEn: "(of the cotton harvest that used students and state employees)",
               quoteUz: "Insoniy bahosi katta (talabalar va davlat xodimlari jalb qilingan paxta terimi haqida)", url: "https://www.cacianalyst.org/publications/field-reports/item/7376-field-reports-caci-analyst-2000-11-8-art-7376.html" },
       rAct: { name: { uz: "Vazirlar Mahkamasi qarori 349-son", en: "Cabinet of Ministers Resolution No. 349" }, date: "2018-05-10", url: "https://lex.uz/ru/docs/3730223" } },
     // P6: ikkinchi kodlovchi E 1996 (sanasiz muqova) berdi; muallif 2026-12-15 kartada 1997 ni qoldirdi. D bahsli (1992 yoki 1993), shuning uchun null.
-    { id: "P6", status: "draft", D: null, E: 1997, eOrEarlier: true, R: 2020, Q: null, M: true, T: null, B: null,
+    { id: "P6", status: "draft", D: null, E: 1997, eOrEarlier: true, R: 2020, Q: 1993, qAct: { name: { uz: "Vazirlar Mahkamasi qarori 13-son", en: "Cabinet of Ministers Resolution No. 13" }, url: "https://lex.uz/docs/569772" }, M: true, T: true, B: false,
       eSrc: { name: { uz: "Chabot va Kyle, Kornell universiteti ishchi hujjati 97-12", en: "Chabot and Kyle, Cornell University working paper 97-12" }, year: 1997, date: "1997-07",
               kind: { uz: "universitet ishchi hujjati", en: "university working paper" },
               quote: "Wheat is a losing proposition for farmers in both Karakalpakstan and in Khorezm.",
               quoteUz: "Bug'doy Qoraqalpog'istonda ham, Xorazmda ham fermer uchun zarar keltiradigan ekin", url: "https://ageconsearch.umn.edu/record/127856/files/Cornell_Dyson_wp9712.pdf" },
       rAct: { name: { uz: "Prezident qarori PQ-4634", en: "Presidential Resolution PQ-4634" }, date: "2020-03-06", url: "https://lex.uz/ru/docs/4757015" } },
-    { id: "P8", status: "draft", D: null, E: 1996, R: 2017, Q: null, M: true, T: null, B: null,   // D bahsli (1996-1997), shuning uchun null
+    { id: "P8", status: "draft", D: null, E: 1996, R: 2017, Q: 2000, qAct: { name: { uz: "Vazirlar Mahkamasi qarori 245-son", en: "Cabinet of Ministers Resolution No. 245" }, url: "https://lex.uz/docs/319330" }, M: true, T: false, B: false,   // D bahsli (1996-1997), shuning uchun null
       eSrc: { name: "RFE/RL, Lowell Bezanis", year: 1996, date: "1996-11-09",
               kind: { uz: "yangilik maqolasi, zararni oldindan aytgan", en: "news article; it forecast the harm" },
               quote: "will bring immediate harm to Uzbekistan's new entrepreneurs",
@@ -68,26 +68,26 @@ const DATA = {
       rAct: { name: { uz: "Prezident farmoni PF-5177", en: "Presidential Decree UP-5177" }, date: "2017-09-02", url: "https://lex.uz/ru/acts/3326423" } },
     // P10: lex.uz da ochuvchi akt topilmadi (ikkala kodlovchi), shuning uchun R yo'q va L hisoblanmaydi.
     // noAct: amalda o'zgargan yil (faqat yangilik manbasi). Chiziq bo'sh kataklar bilan chiziladi, yil soni yozilmaydi.
-    { id: "P10", status: "draft", D: null, E: 2002, eOrEarlier: true, R: null, Q: null, M: null, T: null, B: null,
+    { id: "P10", status: "draft", D: null, E: 2002, eOrEarlier: true, R: null, Q: null, M: null, T: null, B: false,
       noAct: { year: 2017, name: "RFE/RL", date: "2017-09-06", url: "https://www.rferl.org/a/kyrgyzstan-uzbekistan-major-border-checkpoint-reopened/28720427.html" },
       eSrc: { name: "RFE/RL, Zamira Eshanova", year: 2002, date: "2002-10-18",
               kind: { uz: "yangilik maqolasi", en: "news article" },
               quote: "The artificial closure of the borders caused a sharp rise in the price",
               quoteUz: "Chegaralarning sun'iy yopilishi narxning keskin oshishiga olib keldi", url: "https://www.rferl.org/a/1101120.html" },
       rAct: null },
-    { id: "H1", status: "draft", D: null, E: 2007, eOrEarlier: true, R: null, Q: null, M: null, T: null, B: null,
+    { id: "H1", status: "draft", D: null, E: 2007, eOrEarlier: true, R: null, Q: 2019, qAct: { name: { uz: "Vazirlar Mahkamasi qarori 633-son", en: "Cabinet of Ministers Resolution No. 633" }, url: "https://lex.uz/acts/4453953" }, M: null, T: null, B: false,
       eSrc: { name: { uz: "BMT Taraqqiyot dasturi (UNDP), siyosat sharhi \"Options for Continuing Energy Reforms in Uzbekistan\"", en: "UNDP policy brief \"Options for Continuing Energy Reforms in Uzbekistan\"" }, year: 2007,
               kind: { uz: "BMT hisoboti", en: "UN report" },
               quote: "This flawed tariff policy led to huge losses in the electricity sector",
               quoteUz: "Bu noto'g'ri tarif siyosati elektr sohasida juda katta yo'qotishlarga olib keldi", url: "https://www.undp.org/sites/g/files/zskgke326/files/migration/uz/uzb_un_eng_Policy_Brief_1_2007_Options_for_Continuing_Energy_Reforms_in_Uzbekistan.pdf" },
       rAct: null },
-    { id: "H2", status: "draft", D: null, E: 2019, eOrEarlier: true, R: null, Q: null, M: null, T: null, B: null,
+    { id: "H2", status: "draft", D: 2018, E: 2019, eOrEarlier: true, R: null, Q: 2023, qAct: { name: { uz: "Prezident farmoni PF-205", en: "Presidential Decree UP-205" }, url: "https://lex.uz/ru/docs/6692968" }, M: null, T: null, B: false,
       eSrc: { name: "RFE/RL", year: 2019, date: "2019-12-16",
               kind: { uz: "yangilik maqolasi", en: "news article" },
               quote: "he should have earned a profit of 40 million soms", ctxEn: "(a cotton farmer)",
               quoteUz: "u 40 million so'm foyda olishi kerak edi (paxta fermeri haqida)", url: "https://www.rferl.org/a/uzbek-farmers-get-cluster-bombed-by-reforms/30328781.html" },
       rAct: null },
-    { id: "H6", status: "draft", D: null, E: 2024, eOrEarlier: true, R: null, Q: null, M: null, T: null, B: null,
+    { id: "H6", status: "draft", D: 2024, E: 2024, eOrEarlier: true, R: null, Q: 2026, qAct: { name: { uz: "Prezident farmoni PF-104", en: "Presidential Decree UP-104" }, url: "https://lex.uz/ru/docs/8245277" }, M: null, T: null, B: false,
       eSrc: { name: "kun.uz, Doniyor Tukhsinov", year: 2024, date: "2024-11-17",
               kind: { uz: "yangilik maqolasi", en: "news article" },
               quote: "surged from 2.6 million to 9.1 million UZS", ctxEn: "(the price of a vehicle compliance certificate)",
@@ -194,7 +194,7 @@ uz: {
   tl_cap: "Har qator bitta qaror. Ko'k chiziq zarari yozilgan yildan qaror bekor qilingan yilgacha boradi. Bir katak bir yil",
   tl_2016: "2016 yil sentabrda mamlakat rahbari almashgan. Chiziq shu sanani ko'rsatadi, sababni emas.",
   tl_not_h: "Bu nimani ko'rsatmaydi",
-  delay_note: "<ul><li>O'nta holat sababni isbotlamaydi, faqat manzarani ko'rsatadi. Ko'p qaror 2016 dan keyin bekor qilingan bo'lsa ham, buni rahbar almashgani qilgan deb bo'lmaydi. O'sha yillarda boshqa narsalar ham o'zgargan.</li><li>Holatlar tasodifiy olinmagan, tanlangan. O'ntasi ham uzoq yashagan qaror sifatida tanlangan. Shuning uchun 2016 dan oldin bekor qilingan qaror bu ro'yxatga tusha olmas edi.</li><li>Zarar yozilgan yil qidirib bo'ladigan arxivlarda topilgan eng erta yil. Undan oldingi manba bo'lishi mumkin. Manba borligi qaror qabul qilganlar zarardan xabardor bo'lganini ko'rsatmaydi.</li><li>Bekor qilingan yil rasmiy hujjat yili. Amalda eski tartib keyin ham davom etgan bo'lishi mumkin.</li><li>Hali bekor qilinmagan qarorning yillari hali tugamagan. Ularni bekor qilingan qarorlar bilan teng solishtirib bo'lmaydi. Chiziqlarni o'rtachalash yoki uzunligi bo'yicha tartiblash ham to'g'ri emas.</li><li>Manbalar bir xil kuchda emas. Ba'zisida o'lchangan raqam bor, ba'zisida muallifning bahosi, oldindan aytilgan taxmin yoki bitta odamning misoli. Manba turi har qarorning ichida yozilgan.</li><li>Paxta va g'alla rejalari bitta manbadan olingan va bir kunda bekor qilingan. Ularni ikkita mustaqil holat deb sanab bo'lmaydi.</li><li>Tashqi bosim bo'lgani yoki bo'lmagani va qarordan kim foyda ko'rgani hali tekshirilmagan.</li></ul><p>Holatlar qanday tanlangani va yillar qanday topilishi oldindan yozib qo'yilgan: <a href=\"https://osf.io/t2hxv/\">osf.io/t2hxv</a>.</p>",
+  delay_note: "<ul><li>O'nta holat sababni isbotlamaydi, faqat manzarani ko'rsatadi. Ko'p qaror 2016 dan keyin bekor qilingan bo'lsa ham, buni rahbar almashgani qilgan deb bo'lmaydi. O'sha yillarda boshqa narsalar ham o'zgargan.</li><li>Holatlar tasodifiy olinmagan, tanlangan. O'ntasi ham uzoq yashagan qaror sifatida tanlangan. Shuning uchun 2016 dan oldin bekor qilingan qaror bu ro'yxatga tusha olmas edi.</li><li>Zarar yozilgan yil qidirib bo'ladigan arxivlarda topilgan eng erta yil. Undan oldingi manba bo'lishi mumkin. Manba borligi qaror qabul qilganlar zarardan xabardor bo'lganini ko'rsatmaydi.</li><li>Bekor qilingan yil rasmiy hujjat yili. Amalda eski tartib keyin ham davom etgan bo'lishi mumkin.</li><li>Hali bekor qilinmagan qarorning yillari hali tugamagan. Ularni bekor qilingan qarorlar bilan teng solishtirib bo'lmaydi. Chiziqlarni o'rtachalash yoki uzunligi bo'yicha tartiblash ham to'g'ri emas.</li><li>Manbalar bir xil kuchda emas. Ba'zisida o'lchangan raqam bor, ba'zisida muallifning bahosi, oldindan aytilgan taxmin yoki bitta odamning misoli. Manba turi har qarorning ichida yozilgan.</li><li>Paxta va g'alla rejalari bitta manbadan olingan va bir kunda bekor qilingan. Ularni ikkita mustaqil holat deb sanab bo'lmaydi.</li><li>Tashqi bosim va foyda oluvchi belgilari faqat topilgan hujjatga tayanadi. \"Topilmadi\" degani \"bo'lmagan\" degani emas.</li></ul><p>Holatlar qanday tanlangani va yillar qanday topilishi oldindan yozib qo'yilgan: <a href=\"https://osf.io/t2hxv/\">osf.io/t2hxv</a>.</p>",
   delay_who: "Dalillarni sun'iy intellekt qidirgan va yil takliflarini bergan. Har qarorning yillarini muallif tasdiqlagan. Qoralama belgisi yakuniy tekshiruv tugamaganini bildiradi. To'rtta qaror (avtosanoat, majburiy mehnat, g'alla, chegara) faqat qoidani ko'rgan alohida sun'iy intellekt agenti tomonidan qayta kodlangan: 12 ta koddan 9 tasi mos chiqdi (bekor qilingan yil 4 tadan 4, zarar yili 4 tadan 1). Oldindan yozilgan rejada ikkinchi kodlovchi mustaqil odam bo'lishi kerak edi. Bu rejadan chetlanish.",
   delay_pred_h: "Oldindan yozilgan bashorat",
   delay_pred: "Hali bekor qilinmagan uchta qaror uchun bashorat natijalarni ko'rishdan oldin yozib qo'yilgan (2026 yil 1 noyabr). Birinchisi: avtosanoat himoyasi, paxta-to'qimachilik klasterlari va mashina importi qoidalarining asosiy qismi 2028 yil 31 dekabrgacha bekor qilinmaydi, agar tashqi majburiyat buni talab qilmasa. Ikkinchisi: agar Jahon savdo tashkilotiga kirish hujjati yoki Xalqaro valyuta jamg'armasi yoxud Jahon banki dasturining sharti shu qarorlardan birini aniq nomlasa, u ikki yil ichida bekor qilinadi yoki kamaytiriladi. Tekshiruv sanalari: 2027 yil 31 dekabr va 2028 yil 31 dekabr. Bashorat noto'g'ri chiqsa ham shu yerda yoziladi.",
@@ -209,6 +209,7 @@ uz: {
     years: (n, e) => n === 0 ? "o'sha yili" : `${e ? "kamida " : ""}${n} yil`, sofar: (n, e) => `hozirgacha ${e ? "kamida " : ""}${n} yil`,
     orEarlier: "yoki oldinroq", earlyNote: "Bundan oldingi hujjatlar hali o'qilmagan, shuning uchun haqiqiy muddat bundan uzun bo'lishi mumkin.",
     guide: "2016: rahbariyat almashuvi", collecting: "yig'ilmoqda", draft: "qoralama",
+    partial: (y, a) => `Birinchi qisman yengillashtirish: ${y} yil, ${a}. Qarorning asosiy qismi shundan keyin ham qolgan.`,
     what: "Qaror nima", introduced: (y) => `Joriy qilingan yil: ${y}`,
     harm: "Zarari birinchi yozilgan", act: "Bekor qilgan hujjat", notYet: "Hali bekor qilinmagan. Amalda qolgan har yil chiziqqa bir katak qo'shadi.",
     quoteNote: "inglizcha asl matndan", quoteNoteRu: "ruscha asl matndan", noLink: "havola yo'q",
@@ -312,7 +313,7 @@ en: {
   tl_cap: "One row per decision. The blue bar runs from the year the cost was first reported to the year of formal repeal. One square is one year",
   tl_2016: "In September 2016 the country's leadership changed. The line marks that date, not a cause.",
   tl_not_h: "What this does not show",
-  delay_note: "<ul><li>Ten cases describe a pattern; they do not prove a cause. If many decisions were repealed after 2016, that alone does not show the change of leadership repealed them. Other things changed in those years too.</li><li>The cases were chosen, not sampled. All ten were chosen as long-lived decisions, so no decision reversed before 2016 could appear here.</li><li>The first-source year is the earliest found in searchable archives. An earlier source may exist. A source existing does not show that decision-makers knew of it.</li><li>The repeal year is the year of the formal act. The practice may have continued after it.</li><li>For decisions still in force the count is not finished, so open and closed cases are not comparable lengths. The bars should not be averaged or ranked.</li><li>The sources are not equally strong. Some give a measured number; others give the writer's judgement, a forecast, or one person's case. The type of source is shown inside each decision.</li><li>The cotton and wheat orders are coded from the same source and were repealed on the same day. They are not two independent cases.</li><li>Whether outside pressure played a part, and who benefited from each decision, has not been checked yet.</li></ul><p>How the cases were chosen and how the years are found was written down in advance: <a href=\"https://osf.io/t2hxv/\">osf.io/t2hxv</a>.</p>",
+  delay_note: "<ul><li>Ten cases describe a pattern; they do not prove a cause. If many decisions were repealed after 2016, that alone does not show the change of leadership repealed them. Other things changed in those years too.</li><li>The cases were chosen, not sampled. All ten were chosen as long-lived decisions, so no decision reversed before 2016 could appear here.</li><li>The first-source year is the earliest found in searchable archives. An earlier source may exist. A source existing does not show that decision-makers knew of it.</li><li>The repeal year is the year of the formal act. The practice may have continued after it.</li><li>For decisions still in force the count is not finished, so open and closed cases are not comparable lengths. The bars should not be averaged or ranked.</li><li>The sources are not equally strong. Some give a measured number; others give the writer's judgement, a forecast, or one person's case. The type of source is shown inside each decision.</li><li>The cotton and wheat orders are coded from the same source and were repealed on the same day. They are not two independent cases.</li><li>The outside-pressure and beneficiary tags rest only on documents that were found. \"None found\" does not mean there was none.</li></ul><p>How the cases were chosen and how the years are found was written down in advance: <a href=\"https://osf.io/t2hxv/\">osf.io/t2hxv</a>.</p>",
   delay_who: "AI searched for the evidence and proposed the years. The author confirmed the years for each decision. The draft label means the final check is not finished. Four decisions (car protection, forced labour, wheat, border) were coded again by a separate AI agent that saw only the rules: 9 of 12 codes matched (repeal year 4 of 4, first-report year 1 of 4). The plan written in advance said the second coder would be an independent person. This is a deviation from the plan.",
   delay_pred_h: "A prediction written down in advance",
   delay_pred: "For three decisions still in force, a prediction was registered before any results were seen (1 November 2026). First: the core of car industry protection, the cotton-textile clusters and the car import rules will not be removed by 31 December 2028, unless an outside commitment requires it. Second: if a WTO accession protocol, or a condition of an IMF or World Bank programme, explicitly names one of these decisions, it will be removed or reduced within two years. Check dates: 31 December 2027 and 31 December 2028. If the prediction fails, that will be reported here too.",
@@ -327,6 +328,7 @@ en: {
     years: (n, e) => n === 0 ? "same year" : `${e ? "at least " : ""}${n} year${n === 1 ? "" : "s"}`, sofar: (n, e) => `${e ? "at least " : ""}${n} year${n === 1 ? "" : "s"} so far`,
     orEarlier: "or earlier", earlyNote: "Earlier documents have not been read yet, so the real span may be longer.",
     guide: "2016: change of leadership", collecting: "collecting", draft: "draft",
+    partial: (y, a) => `First partial easing: ${y}, ${a}. The core of the decision stayed in place after it.`,
     what: "What the decision is", introduced: (y) => `Year introduced: ${y}`,
     harm: "Cost first reported", act: "Act that repealed it", notYet: "Not yet repealed. Each year it stays in force adds a square to the bar.",
     quoteNote: "", quoteNoteRu: "", noLink: "no link",
@@ -538,7 +540,7 @@ function tlCard(r) {
     (s.kind ? `<p class="small kind">${k.kindLbl}: ${esc(loc(s.kind))}</p>` : "") +
     (r.eOrEarlier ? `<p class="muted small">${k.earlyNote}</p>` : "") +
     (s.quote ? `<blockquote lang="${enQuote ? qLang : lang}">${esc(loc(s.quote))}</blockquote>${gloss}` : "") + `</div>`;
-  h += `<div><h4>${k.act}</h4>` + (r.rAct ? `<p class="yr">${r.R}</p><p>${link(loc(r.rAct.name), r.rAct.url)}, ${fmtDate(r.rAct.date)}</p>` : r.noAct ? `<p>${k.noActCard(r.noAct.year, `${link(r.noAct.name, r.noAct.url)}, ${fmtDate(r.noAct.date)}`)}</p>` : `<p>${k.notYet}</p>`) + `</div>`;
+  h += `<div><h4>${k.act}</h4>` + (r.rAct ? `<p class="yr">${r.R}</p><p>${link(loc(r.rAct.name), r.rAct.url)}, ${fmtDate(r.rAct.date)}</p>` : r.noAct ? `<p>${k.noActCard(r.noAct.year, `${link(r.noAct.name, r.noAct.url)}, ${fmtDate(r.noAct.date)}`)}</p>` : `<p>${k.notYet}</p>`) + (r.Q != null && r.qAct ? `<p class="muted small">${k.partial(r.Q, link(loc(r.qAct.name), r.qAct.url))}</p>` : "") + `</div>`;
   // Uch holat: true, false, null (hali tekshirilmagan). M va T faqat bekor qilingan qarorga tegishli (T: R dan oldingi 2 yil).
   const st = (v) => v === true ? "yes" : v === false ? "no" : "na";
   const chip = (cls, text) => `<li class="chip ${cls}">${text}</li>`;
