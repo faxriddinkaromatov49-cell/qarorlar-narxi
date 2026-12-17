@@ -189,6 +189,11 @@ uz: {
     osf: "OSF: tadqiqotchilar rejasini sanasi bilan yozib qo'yadigan bepul sayt. Yozilgan rejadagi har o'zgarish ko'rinib turadi."
   },
   gl_close: "Yopish",
+  // Ikki tadqiqot tasmasi va 10 qaror kartalari (2026-12-17): faqat UI yorliqlari. Teaser: kf1_p boshi va mavjud delay_h2.
+  studies_h: "Ikki tadqiqot", study_car: "Mashina narxi", study_car_p: "Yangi mashina necha oylik daromadga teng",   // kf1_p boshi
+  dc_h: "10 ta qaror bir qarashda",
+  dc_cap: "Har karta bitta qaror. Raqam pul emas, yillar soni: zarari ochiq yozilgandan qaror bekor qilingungacha yoki hozirgacha.",   // delay_p ta'rifi
+  dc_more: "Batafsil",
   title: "Qarorlar narxi", skip: "Asosiy matnga o'tish", nav_label: "Sahifa bo'limlari",
   nav_car: "Mashina tadqiqoti", nav_now: "2026 yil", nav_delay: "10 ta qaror", nav_method: "Usul va manbalar", nav_about: "Loyiha haqida",
   hero_h1: "Nega hamma Chevrolet haydaydi?",
@@ -366,6 +371,11 @@ en: {
     osf: "OSF: a free site where researchers file their plans with a date. Any later change to a filed plan is visible."
   },
   gl_close: "Close",
+  // Two-studies strip and decision cards (2026-12-17): UI labels only. Teasers: start of kf1_p and the existing delay_h2.
+  studies_h: "Two studies", study_car: "Car price", study_car_p: "A new car in months of income",   // start of kf1_p
+  dc_h: "The ten decisions at a glance",
+  dc_cap: "One card per decision. The number is years, not money: from the first public report of the cost to repeal, or to now.",   // delay_p definition
+  dc_more: "Details",
   title: "The Price of Decisions (Qarorlar narxi)", skip: "Skip to main content", nav_label: "Page sections",
   nav_car: "The car study", nav_now: "In 2026", nav_delay: "Ten decisions", nav_method: "Method and sources", nav_about: "About",
   hero_h1: "Why does everyone drive a Chevrolet?",
@@ -659,6 +669,8 @@ const loc = (v) => (v && typeof v === "object") ? v[lang] : v;
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 function delayL(r) { return r.E == null ? null : (r.R != null ? r.R - r.E : DELAY_NOW - r.E); }
 function delayLbl(r) { const k = t().tl, L = delayL(r); return r.R == null ? k.sofar(L, r.eOrEarlier) : k.years(L, r.eOrEarlier); }
+// Vaqt chizig'idagi qator yorlig'i (kartalar ham shuni ishlatadi): akt topilmagan qarorda yil soni yo'q.
+function rowLbl(r) { return r.noAct ? t().tl.noActLbl : delayLbl(r); }
 function fmtDate(iso) {
   const [y, m, d] = iso.split("-").map(Number);   // "YYYY-MM" ham bo'lishi mumkin (kunsiz)
   return t().tl.date(y, t().tl.months[m - 1], d);
@@ -683,11 +695,11 @@ function tlTrack(r) {
     const n = r.noAct.year - r.E;
     return `<span class="rail"><span class="g16" style="--x:${pct(2016)}%"></span>` +
       `<span class="bar soft" style="--a:${pct(r.E)}%;--b:${pct(r.noAct.year)}%;--n:${n}"></span>` +
-      `<span class="lbl" style="--x:${pct(r.E)}%">${k.noActLbl}</span>` +
+      `<span class="lbl" style="--x:${pct(r.E)}%">${rowLbl(r)}</span>` +
       `<span class="mk e" style="--x:${pct(r.E)}%"></span><span class="mk r soft" style="--x:${pct(r.noAct.year)}%"></span></span>`;
   }
   const open = r.R == null, end = open ? TL_TO : r.R;
-  const lbl = delayLbl(r);
+  const lbl = rowLbl(r);
   const far = pct(r.E) > 62;
   let h = `<span class="rail"><span class="g16" style="--x:${pct(2016)}%"></span>`;
   if (r.D != null && r.D < r.E) h += `<span class="pre" style="--a:${pct(r.D)}%;--b:${pct(r.E)}%"></span>`;
@@ -834,6 +846,55 @@ function evidence() {
   }).join("");
   $("#ev-table").innerHTML = `<table><thead><tr>${k.th.map((h) => `<th scope="col">${h}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table>`;
 }
+/* Ikki tadqiqot tasmasi: bosh ekranda sayt ikki ishdan iboratligi ko'rinadi. Matn mavjud yoki faqat yorliq kalitlardan. */
+function studies() {
+  $("#studies").innerHTML = `<p class="studies-h" id="studies-h">${t().studies_h}</p>` +
+    `<a href="#mashina"><span class="st-ic car" aria-hidden="true"><i></i><i></i><i></i></span><b>${t().study_car}</b><span class="st-p">${t().study_car_p}</span></a>` +
+    `<a href="#qarorlar"><span class="st-ic dec" aria-hidden="true"></span><b>${t().nav_delay}</b><span class="st-p">${t().delay_h2}</span></a>`;
+}
+/* 10 qaror kartalari: raqam va chiziq vaqt chizig'i bilan bir xil funksiyalardan (rowLbl, pct). Tartib DATA dagidek. */
+let dcObs = null;
+const dcSeen = new Set();
+function gallery() {
+  const k = t().tl, ev = t().ev, rows = DELAY_ROWS().filter((r) => r.status !== "collecting" && r.E != null);
+  const a = (name, url) => url ? `<a href="${esc(url)}" rel="noopener">${esc(name)}</a>` : esc(name);
+  $("#dc-h").textContent = t().dc_h; $("#dc-cap").textContent = t().dc_cap;
+  $("#dc-key").innerHTML = `<span><i class="mk e"></i>${k.keyE}</span><span><i class="mk r"></i>${k.keyR}</span><span><i class="kbar"></i>${k.keyBar}</span><span><i class="kbar open"></i>${k.keyOpen}</span><span><i class="g16k"></i>${k.guide}</span>`;
+  $("#dc-list").innerHTML = rows.map((r) => {
+    const name = t().cases[r.id][0], open = r.R == null && !r.noAct, end = r.noAct ? r.noAct.year : open ? TL_TO : r.R, n = end - r.E;
+    const big = esc(rowLbl(r)).replace(/(\d+)/, "<b>$1</b>");
+    let bar = `<span class="g16" style="--x:${pct(2016)}%"></span>`;
+    if (n > 0) bar += `<span class="seg${open ? " open" : ""}${r.noAct ? " soft" : ""}" style="--a:${pct(r.E)}%;--b:${pct(end)}%;--n:${n}"></span>`;
+    bar += `<span class="mk e" style="--x:${pct(r.E)}%"></span>` + (open ? "" : `<span class="mk r${r.noAct ? " soft" : ""}" style="--x:${pct(end)}%"></span>`);
+    const s = r.eSrc;
+    const harm = `${s.year}${r.eOrEarlier ? " " + k.orEarlier : ""}, ${a(loc(s.name), s.url)}`;
+    const act = r.rAct ? `${a(loc(r.rAct.name), r.rAct.url)}, ${fmtDate(r.rAct.date)}`
+      : r.noAct ? `${k.keyNoAct}; ${r.noAct.year}, ${a(r.noAct.name, r.noAct.url)}` : ev.open;
+    return `<li class="dc${open ? " is-open" : ""}${r.noAct ? " is-noact" : ""}" data-id="${r.id}">` +
+      `<h4 id="dc-h-${r.id}">${name}</h4>` +
+      `<p class="dc-n">${big}</p>` +
+      `<div class="dc-bar" aria-hidden="true"><div class="dc-rail">${bar}</div>` +
+      `<div class="dc-ax"><span style="--x:0%">${TL_FROM}</span><span style="--x:${pct(2016)}%">2016</span><span style="--x:100%">${TL_TO}</span></div></div>` +
+      `<dl class="dc-meta"><div><dt>${k.harm}</dt><dd>${harm}</dd></div><div><dt>${k.act}</dt><dd>${act}</dd></div></dl>` +
+      `<button type="button" class="dc-go" aria-controls="tl-card-${r.id}" aria-describedby="dc-h-${r.id}">${t().dc_more}</button></li>`;
+  }).join("");
+  $("#dc-list").querySelectorAll(".dc-go").forEach((b) => b.addEventListener("click", () => {
+    const id = b.closest(".dc").dataset.id, li = $(`#tl-rows .tl-row[data-id="${id}"]`); if (!li) return;
+    const btn = li.querySelector(".tl-btn");
+    if (btn.getAttribute("aria-expanded") !== "true") btn.click();
+    li.scrollIntoView({ behavior: RM.matches ? "auto" : "smooth", block: "start" });
+    btn.focus({ preventScroll: true });
+  }));
+  const cards = document.querySelectorAll("#dc-list .dc");
+  if (RM.matches || !window.IntersectionObserver) { cards.forEach((c) => c.classList.add("in")); return; }
+  document.documentElement.classList.add("js-reveal");
+  if (!dcObs) dcObs = new IntersectionObserver((es) => es.forEach((e) => {
+    if (!e.isIntersecting) return;
+    const c = e.target; c.style.setProperty("--d", (Array.from(c.parentNode.children).indexOf(c) % 3) * 70 + "ms");
+    c.classList.add("in"); dcSeen.add(c.dataset.id); dcObs.unobserve(c);
+  }), { threshold: 0.25 });
+  cards.forEach((c) => { if (dcSeen.has(c.dataset.id)) c.classList.add("in"); else dcObs.observe(c); });
+}
 function render() {
   const y = window.scrollY;
   $("#res-live").textContent = "";
@@ -849,7 +910,7 @@ function render() {
   document.querySelectorAll("#chips button").forEach((b) => b.addEventListener("click", () => { noIntro(); setPay(b.dataset.v); }));
   calcMy();
   $("#news").innerHTML = t().news.map((n, i) => `<li><time>${n[0]}</time><div><p>${n[1]}</p>${n[2] ? `<p class="news-note">${n[2]}</p>` : ""}<p class="news-src">${t().src_word}: <a href="${DATA.news[i].url}" rel="noopener">${DATA.news[i].src}</a></p></div></li>`).join("");
-  timeline(); reveal(); limits();
+  timeline(); reveal(); limits(); studies(); gallery();
   alts();
   $("#sources").innerHTML = Object.keys(DATA.sources).map((g) => `<h4>${t().src_groups[g]}</h4><ul>${DATA.sources[g].map((s) => `<li${lang === "uz" ? ' lang="en"' : ""}><a href="${s[1]}" rel="noopener">${s[0]}</a> <span>${new URL(s[1]).hostname.replace("www.", "")}</span></li>`).join("")}</ul>`).join("") +
     `<h4>${t().ill_h}</h4><ul><li>${t().ill_foot}</li></ul>`;
@@ -900,8 +961,8 @@ function headerInit() {
   upd();
   const ids = links.map((a) => a.getAttribute("href").slice(1));
   const setActive = () => {
-    const line = innerHeight * 0.3; let cur = null;
-    ids.forEach((id) => { const s = document.getElementById(id); if (s && s.getBoundingClientRect().top <= line) cur = id; });
+    const line = innerHeight * 0.3; let cur = null, best = -Infinity;
+    ids.forEach((id) => { const s = document.getElementById(id), top = s ? s.getBoundingClientRect().top : Infinity; if (top <= line && top > best) { best = top; cur = id; } });
     links.forEach((a) => {
       const on = a.getAttribute("href") === "#" + cur;
       if (on) { if (a.getAttribute("aria-current") !== "true") { a.setAttribute("aria-current", "true");
