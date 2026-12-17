@@ -823,6 +823,7 @@ document.addEventListener("keydown", (e) => {
 
 function render() {
   const y = window.scrollY;
+  $("#res-live").textContent = "";
   document.documentElement.lang = lang; document.title = t().title;
   document.querySelector('meta[name="description"]').setAttribute("content", t().meta_desc);
   $("#nav").setAttribute("aria-label", t().nav_label);
