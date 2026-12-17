@@ -1,7 +1,7 @@
 /* Qarorlar narxi. Barcha raqamlar shu faylning boshida, manbasi bilan turadi. */
 const DATA = {
   // 2024 yil: narx, kurs va daromad bitta yildan (Jahon banki: 12 652,29 so'm va 4,5764 ringgit = 1 AQSH dollari)
-  cobaltPriceUZS: 133598000,   // Cobalt bazaviy narxi, 2024 yil martdan (UzDaily, 2024-03-12)
+  cobaltPriceUZS: 133598000,   // Cobalt narxi, 2024 yil martda E'LON qilingan (UzDaily, 2024-03-12); sotuvda qo'llanmagan (1-ish, 2026-12-17). Muallif qaroridan keyin yangilanadi.
   gdpPcMonthlyUZS: 3518870,    // jon boshiga YaIM 3 337,45 dollar x 12 652,29 / 12
   officialWage2024: 5357000,   // rasmiy o'rtacha oylik maosh, 2024 (Kun.uz, 2025-01-25)
   sagaYearsMY: 0.640,          // Proton Saga 1.3 Standard: 34 800 ringgit / jon boshiga YaIM (11 874,43 dollar)
@@ -155,7 +155,7 @@ uz: {
   res_my: "<small>O'rtacha malayziyalik uchun</small>8 oy",
   my_fixed: "Bu qator siz yozgan raqamga bog'liq emas. U Malayziyaning namuna raqami (jon boshiga YaIM) bilan hisoblangan.",
   avg_line: "Ikkala davlatda bir xil o'lchov (namuna raqam) bilan solishtirsak: O'zbekistonda 38 oy, Malayziyada 8 oy. Malayziyadagi eng arzon mashina (Perodua Axia) esa 5 oyga teng.",
-  calc_note: "Hisob daromadning hammasi mashinaga ketadi deb oladi. Hayotda odam ovqatga va uyga ham pul sarflaydi, kreditga olsa foiz ham to'laydi. Demak haqiqiy muddat bundan uzun. Cobalt narxi 2024 yil martdan keyingisi olingan; undan oldingi narx bilan 38 emas, 35 oy chiqadi. Yozganingiz hech qayerga yuborilmaydi va saqlanmaydi.",
+  calc_note: "Hisob daromadning hammasi mashinaga ketadi deb oladi. Hayotda odam ovqatga va uyga ham pul sarflaydi, kreditga olsa foiz ham to'laydi. Demak haqiqiy muddat bundan uzun. Bu yerdagi Cobalt narxi (133,6 mln so'm) 2024 yil martda e'lon qilingan narx. Sotuvdagi narxlar boshqacha bo'lgan: 2024 yil iyunda 125,2 mln so'm (mexanik), iyulda 146,5 mln so'm (avtomat). Shu narxlar bilan 36 yoki 42 oy chiqadi. Raqam yangilanmoqda. Yozganingiz hech qayerga yuborilmaydi va saqlanmaydi.",
   aria_grid: (n) => `${n} ta to'ldirilgan katak`,
   why_h: "Bu farq nimadan",
   why1_b: "Malayziya boyroq.", why1_p: "U yerda bir kishiga to'g'ri keladigan ishlab chiqarish 3,6 baravar ko'p. Farqning asosiy qismi shundan.",
@@ -278,7 +278,7 @@ en: {
   res_my: "<small>On output per person (GDP per capita)</small>8 months",
   my_fixed: "This row does not depend on what you type. It uses Malaysia's own sample number (GDP per capita).",
   avg_line: "Measured the same way in both countries (output per person): 38 months in Uzbekistan, 8 months in Malaysia. Malaysia's cheapest car, the Perodua Axia, takes 5 months.",
-  calc_note: "The sum assumes all income goes to the car. In real life people also pay for food and housing, and pay interest if they borrow, so the true wait is longer. The Cobalt price is the one in force from March 2024; at the earlier 2024 price the result is 35 months, not 38. What you type is not sent or saved anywhere.",
+  calc_note: "The sum assumes all income goes to the car. In real life people also pay for food and housing, and pay interest if they borrow, so the true wait is longer. The Cobalt price used here (133.6 million soum) is the price announced in March 2024. Prices at sale were different: 125.2 million soum in June 2024 (manual) and 146.5 million in July (automatic). With those prices the result is 36 or 42 months. The figure is being updated. What you type is not sent or saved anywhere.",
   aria_grid: (n) => `${n} filled squares`,
   why_h: "Where the gap comes from",
   why1_b: "Malaysia is richer.", why1_p: "Output per person there is 3.6 times higher. Most of the gap is that.",
