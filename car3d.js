@@ -14,6 +14,7 @@ const finePointer = matchMedia("(hover: hover) and (pointer: fine)").matches;
 // Atlas cells (px, in the 512x512 colormap) of the painted body: upper body/roof (red in the kit) and the
 // lower body (grey-blue two-tone in the kit). Both are repainted so each car reads as one colour.
 const BODY_CELL = [384, 128, 64, 128], LOWER_CELL = [192, 256, 64, 128];
+const HERO3D = false; // egasi 2026-12-17: tepada illyustratsiyalar qoladi, 3D faqat yo'l rasmida
 const PAINT = { cobalt: "#c9cdd2", saga: "#6e1f2a" };
 
 export async function start() {
@@ -76,7 +77,7 @@ export async function start() {
   // ---------- Hero: two cars facing each other ----------
   const hero = { scene: new THREE.Scene(), cam: new THREE.PerspectiveCamera(16, 2, 1, 200), host: document.createElement("div") };
   hero.host.className = "car3d hero3d";
-  cars.prepend(hero.host);
+  if (HERO3D) cars.prepend(hero.host);
   hero.scene.add(new THREE.HemisphereLight(0xffffff, 0xb9bec4, 2.1));
   const sun = new THREE.DirectionalLight(0xffffff, 1.5); sun.position.set(-3, 6, 5); hero.scene.add(sun);
   const cobalt = makeCar(PAINT.cobalt, 0.85), saga = makeCar(PAINT.saga, 0.85);
@@ -173,7 +174,7 @@ export async function start() {
     for (const e of es) e.isIntersecting ? visible.add(e.target) : visible.delete(e.target);
     wake();
   }, { rootMargin: "100px 0px" });
-  io.observe(hero.host); if (band) io.observe(road);
+  if (HERO3D) io.observe(hero.host); if (band) io.observe(road);
 
   function pick() {
     const want = visible.has(hero.host) ? "hero" : band && visible.has(road) ? "band" : null;
