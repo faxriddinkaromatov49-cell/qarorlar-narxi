@@ -7,175 +7,249 @@
 <meta name="claude:search" content="Qarorlar narxi (The Price of Decisions) is a bilingual Uzbek and English research site about what economic policy decisions cost ordinary people in Uzbekistan. It opens with the question of why everyone drives a Chevrolet and a calculator that turns a monthly income into months of work for a new car, shown as a grid of squares next to Malaysia. It also has charts on car exports and market share, 2026 news, a reversal-delay timeline of ten policy cases, and the method and sources.">
 <meta name="description" content="O'zbekistonning iqtisodiy qarorlari oddiy oilaga qanchaga tushishini o'lchaydigan mustaqil tadqiqot loyihasi.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sofia+Sans:wght@400;600;800&family=Sofia+Sans+Condensed:wght@800&family=Sofia+Sans+Extra+Condensed:wght@800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="preload" as="image" href="img/cobalt-toshkent-480.webp" imagesrcset="img/cobalt-toshkent-480.webp 480w, img/cobalt-toshkent-960.webp 960w, img/cobalt-toshkent-1120.webp 1120w" imagesizes="(max-width: 860px) 46vw, 27vw" fetchpriority="high">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <p class="demo-top" id="demo-top" role="note" hidden></p>
 <a class="skip" href="#main" data-i18n="skip"></a>
 <header class="top">
-  <a class="brand" href="#main"><span class="mark" aria-hidden="true"></span>Qarorlar narxi</a>
-  <nav id="nav">
-    <a href="#mashina" data-i18n="nav_car"></a>
-    <a href="#hozir" data-i18n="nav_now"></a>
-    <a href="#qarorlar" data-i18n="nav_delay"></a>
-    <a href="#usul" data-i18n="nav_method"></a>
-    <a href="#loyiha" data-i18n="nav_about"></a>
-  </nav>
-  <div class="lang" role="group" aria-label="Til / Language">
-    <button type="button" data-lang="uz" aria-pressed="true"><span class="long">O'zbekcha</span><span class="short">UZ</span></button>
-    <button type="button" data-lang="en" aria-pressed="false"><span class="long">English</span><span class="short">EN</span></button>
+  <div class="top-in">
+    <a class="brand" href="#main"><span class="mark" aria-hidden="true"></span>Qarorlar narxi</a>
+    <nav id="nav">
+      <a href="#mashina" data-i18n="nav_car"></a>
+      <a href="#hozir" data-i18n="nav_now"></a>
+      <a href="#qarorlar" data-i18n="nav_delay"></a>
+      <a href="#usul" data-i18n="nav_method"></a>
+      <a href="#loyiha" data-i18n="nav_about"></a>
+    </nav>
+    <div class="lang" role="group" aria-label="Til / Language">
+      <button type="button" data-lang="uz" lang="uz" aria-pressed="true"><span class="long">O'zbekcha</span><span class="short">UZ</span></button>
+      <button type="button" data-lang="en" lang="en" aria-pressed="false"><span class="long">English</span><span class="short">EN</span></button>
+    </div>
   </div>
+  <span class="progress" id="progress" aria-hidden="true"></span>
 </header>
 
 <main id="main">
-<section class="hero">
-  <div class="herohead">
-    <h1 data-i18n="hero_h1"></h1>
-    <p class="lede" data-i18n="hero_lede"></p>
-  </div>
+<section class="hero" aria-labelledby="h1">
+  <h1 id="h1" data-i18n="hero_h1"></h1>
 
-  <div class="panel">
-    <form class="calc" id="calc" novalidate>
-      <label for="pay" data-i18n="calc_label"></label>
-      <div class="payrow">
-        <input id="pay" name="pay" type="text" inputmode="numeric" autocomplete="off" aria-describedby="payhint">
-        <span class="unit" data-i18n="calc_unit"></span>
-      </div>
-      <div class="chips" id="chips" role="group"></div>
-    </form>
-    <p class="hint" id="payhint" data-i18n="calc_hint"></p>
-    <div class="months">
-      <p class="key" data-i18n="grid_key"></p>
-      <div class="mcol">
-        <p class="mhead"><span class="dot uz"></span><span data-i18n="uz_head"></span></p>
-        <p class="mresult" id="res-uz" aria-live="polite"></p>
+  <div class="hero-grid">
+    <div class="hero-l">
+      <p class="lede" data-i18n="hero_lede"></p>
+      <form class="calc" id="calc" novalidate>
+        <label for="pay" data-i18n="calc_label"></label>
+        <div class="payrow">
+          <input id="pay" name="pay" type="text" inputmode="numeric" autocomplete="off" aria-describedby="pay-msg privacy">
+          <span class="unit" data-i18n="calc_unit"></span>
+        </div>
+        <p class="pay-msg" id="pay-msg" hidden></p>
+        <div class="chips" id="chips" role="group"></div>
+        <p class="privacy" id="privacy" data-i18n="privacy"></p>
+      </form>
+    </div>
+
+    <div class="hero-r">
+    <div class="cars">
+      <article class="car uz">
+        <div class="car-photo">
+          <picture>
+            <source type="image/webp" srcset="img/cobalt-toshkent-480.webp 480w, img/cobalt-toshkent-960.webp 960w, img/cobalt-toshkent-1120.webp 1120w" sizes="(max-width: 860px) 46vw, 27vw">
+            <img data-alt="alt_cobalt" src="img/cobalt-toshkent-480.jpg" srcset="img/cobalt-toshkent-480.jpg 480w, img/cobalt-toshkent-960.jpg 960w, img/cobalt-toshkent-1120.jpg 1120w" sizes="(max-width: 860px) 46vw, 27vw" width="480" height="360" loading="eager" fetchpriority="high" decoding="async" alt="">
+          </picture>
+          <p class="plate uz" id="res-uz"></p>
+        </div>
+        <p class="credit" data-credit="cobalt"></p>
+        <h2 class="car-name" data-i18n="uz_head"></h2>
+        <p class="car-who" id="who-uz"></p>
         <div class="grid intro" id="grid-uz" role="img"></div>
-      </div>
-      <div class="mcol">
-        <p class="mhead"><span class="dot my"></span><span data-i18n="my_head"></span></p>
-        <p class="mresult" id="res-my"></p>
+      </article>
+      <article class="car my">
+        <div class="car-photo">
+          <picture>
+            <source type="image/webp" srcset="img/saga-malayziya-480.webp 480w, img/saga-malayziya-960.webp 960w, img/saga-malayziya-1600.webp 1600w" sizes="(max-width: 860px) 46vw, 27vw">
+            <img data-alt="alt_saga" src="img/saga-malayziya-480.jpg" srcset="img/saga-malayziya-480.jpg 480w, img/saga-malayziya-960.jpg 960w, img/saga-malayziya-1600.jpg 1600w" sizes="(max-width: 860px) 46vw, 27vw" width="480" height="360" loading="eager" decoding="async" alt="">
+          </picture>
+          <p class="plate my" id="res-my"></p>
+        </div>
+        <p class="credit" data-credit="saga"></p>
+        <h2 class="car-name" data-i18n="my_head"></h2>
+        <p class="car-who" id="who-my"></p>
         <div class="grid intro" id="grid-my" role="img"></div>
         <p class="fixed" data-i18n="my_fixed"></p>
-      </div>
+      </article>
+      <p class="sr" id="res-live" aria-live="polite"></p>
     </div>
+  <div class="calc-after">
+    <p class="key" data-i18n="grid_key"></p>
     <p class="avg" data-i18n="avg_line"></p>
-    <p class="note" data-i18n="calc_note"></p>
+    <p class="note" id="calc-note"></p>
+    <details class="more">
+      <summary data-i18n="calc_more"></summary>
+      <p data-i18n="calc_hint"></p>
+      <p data-i18n="photo_note"></p>
+    </details>
+    <details class="more t1-more">
+      <summary data-i18n="t1_more_h"></summary>
+      <div data-i18n="t1_more"></div>
+    </details>
   </div>
-  <details class="tl-dev t1-more">
-    <summary data-i18n="t1_more_h"></summary>
-    <div data-i18n="t1_more"></div>
-  </details>
-
-  <div class="why">
-    <div>
-      <h2 class="small" data-i18n="why_h"></h2>
-      <ol class="reasons">
-        <li><b data-i18n="why1_b"></b><span data-i18n="why1_p"></span></li>
-        <li><b data-i18n="why2_b"></b><span data-i18n="why2_p"></span></li>
-      </ol>
     </div>
-    <aside class="limits">
-      <h2 class="small" data-i18n="not_h"></h2>
-      <p data-i18n="not_p"></p>
-    </aside>
   </div>
 </section>
 
-<section id="mashina" class="band">
-  <h2 data-i18n="car_h2"></h2>
-  <p class="wide" data-i18n="car_intro"></p>
-  <p class="wide term"><b data-i18n="boj_h"></b> <span data-i18n="boj_p"></span></p>
+<nav class="kf" id="kf" aria-labelledby="kf-h">
+  <h2 class="sr" id="kf-h" data-i18n="kf_h"></h2>
+  <ul id="kf-list"></ul>
+</nav>
 
-  <article class="finding">
-    <div><h3 data-i18n="f1_h"></h3>
-    <p data-i18n="f1_p"></p></div>
-    <figure class="viz-root">
-      <figcaption data-i18n="c1_cap"></figcaption>
-      <div id="chart-export" class="bars"></div>
-      <p class="src" data-i18n="c1_src"></p>
-    </figure>
-  </article>
+<aside class="how" aria-labelledby="how-h">
+  <div class="how-l">
+    <h2 id="how-h" class="how-h" data-i18n="how_h"></h2>
+    <a class="how-go" href="#usul" data-i18n="nav_method"></a>
+  </div>
+  <ul id="how-list"></ul>
+</aside>
 
-  <article class="finding">
-    <div><h3 data-i18n="f2_h"></h3>
-    <p data-i18n="f2_p"></p></div>
-    <figure class="viz-root">
-      <figcaption data-i18n="c2_cap"></figcaption>
-      <div class="linewrap"><svg id="chart-share" role="group"></svg><div class="tip" id="tip" hidden></div></div>
-      <details><summary data-i18n="table_view"></summary><div id="table-share"></div></details>
-      <p class="src" data-i18n="c2_src"></p>
-    </figure>
-  </article>
-
-  <article class="finding solo">
-    <div><h3 data-i18n="f3_h"></h3>
-    <p data-i18n="f3_p"></p></div>
-  </article>
-
-  <p class="status" data-i18n="car_status"></p>
+<section class="why" id="why" aria-labelledby="why-h">
+  <div>
+    <h2 class="h-small" id="why-h" data-i18n="why_h"></h2>
+    <p class="reason"><b data-i18n="why1_b"></b> <span data-i18n="why1_p"></span></p>
+    <p class="reason"><b data-i18n="why2_b"></b> <span data-i18n="why2_p"></span></p>
+  </div>
+  <aside class="caveat">
+    <h2 class="caveat-h" data-i18n="not_h"></h2>
+    <p data-i18n="not_p"></p>
+  </aside>
 </section>
 
-<section id="hozir" class="band">
-  <h2 data-i18n="now_h2"></h2>
-  <p class="wide" data-i18n="now_intro"></p>
+<section id="mashina" aria-labelledby="car-h">
+  <figure class="street">
+    <picture>
+      <source type="image/webp" media="(max-width: 700px)" srcset="img/chorsu-toshkent-480.webp 480w, img/chorsu-toshkent-960.webp 960w" sizes="100vw">
+      <source type="image/webp" srcset="img/chorsu-toshkent-960.webp 960w, img/chorsu-toshkent-1600.webp 1600w" sizes="100vw">
+      <img data-alt="alt_chorsu" src="img/chorsu-toshkent-960.jpg" srcset="img/chorsu-toshkent-480.jpg 480w, img/chorsu-toshkent-960.jpg 960w, img/chorsu-toshkent-1600.jpg 1600w" sizes="100vw" width="960" height="540" loading="lazy" decoding="async" alt="">
+    </picture>
+    <figcaption><span data-i18n="photo_chorsu"></span><span class="credit" data-credit="chorsu"></span></figcaption>
+  </figure>
+  <div class="wrap">
+    <h2 id="car-h" data-i18n="car_h2"></h2>
+    <p class="intro" data-i18n="car_intro"></p>
+    <p class="term"><b data-i18n="boj_h"></b> <span data-i18n="boj_p"></span></p>
+
+    <article class="finding">
+      <div><h3 data-i18n="f1_h"></h3>
+      <p data-i18n="f1_p"></p></div>
+      <figure class="panel">
+        <figcaption data-i18n="c1_cap"></figcaption>
+        <div id="chart-export" class="bars"></div>
+        <p class="src" data-i18n="c1_src"></p>
+      </figure>
+    </article>
+
+    <article class="finding">
+      <div><h3 data-i18n="f2_h"></h3>
+      <p data-i18n="f2_p"></p></div>
+      <figure class="panel">
+        <figcaption data-i18n="c2_cap"></figcaption>
+        <div class="linewrap"><svg id="chart-share" role="group"></svg><div class="tip" id="tip" hidden></div></div>
+        <details><summary data-i18n="table_view"></summary><div id="table-share"></div></details>
+        <p class="src" data-i18n="c2_src"></p>
+      </figure>
+    </article>
+
+    <article class="finding solo">
+      <h3 data-i18n="f3_h"></h3>
+      <p data-i18n="f3_p"></p>
+    </article>
+
+    <p class="status" data-i18n="car_status"></p>
+  </div>
+</section>
+
+<section id="hozir" class="wrap" aria-labelledby="now-h">
+  <h2 id="now-h" data-i18n="now_h2"></h2>
+  <p class="intro" data-i18n="now_intro"></p>
   <ul class="news" id="news"></ul>
 </section>
 
-<section id="qarorlar" class="band dark">
-  <h2 data-i18n="delay_h2"></h2>
-  <p class="wide tl-lead" id="delay-lead"></p>
-  <p class="wide" data-i18n="delay_p"></p>
-  <p class="demo-banner" id="demo-banner" role="note" hidden></p>
-  <figure class="tl" id="tl">
-    <figcaption data-i18n="tl_cap"></figcaption>
-    <p class="tl-2016" data-i18n="tl_2016"></p>
-    <ul class="tl-key" id="tl-key"></ul>
-    <div class="tl-axis" id="tl-axis" aria-hidden="true"></div>
-    <ol class="tl-rows" id="tl-rows"></ol>
-    <p class="tl-rest" id="tl-rest" hidden></p>
-  </figure>
-  <aside class="limits tl-not tl-find">
-    <h3 data-i18n="delay_find_h"></h3>
-    <p data-i18n="delay_find"></p>
-  </aside>
-  <aside class="limits tl-not">
-    <h3 data-i18n="tl_not_h"></h3>
-    <p data-i18n="delay_note"></p>
-  </aside>
-  <aside class="limits tl-not tl-pred">
-    <h3 data-i18n="delay_pred_h"></h3>
-    <p data-i18n="delay_pred"></p>
-  </aside>
-  <details class="tl-dev">
-    <summary data-i18n="delay_dev_h"></summary>
-    <div data-i18n="delay_dev"></div>
-  </details>
-  <p class="status" id="delay-status"></p>
-  <p class="tl-who" data-i18n="delay_who"></p>
+<section id="qarorlar" class="dark" aria-labelledby="delay-h">
+  <div class="wrap">
+    <h2 id="delay-h" data-i18n="delay_h2"></h2>
+    <p class="tl-lead" id="delay-lead"></p>
+    <p class="intro" data-i18n="delay_p"></p>
+    <p class="demo-banner" id="demo-banner" role="note" hidden></p>
+    <figure class="tl" id="tl">
+      <figcaption data-i18n="tl_cap"></figcaption>
+      <p class="tl-2016" data-i18n="tl_2016"></p>
+      <ul class="tl-key" id="tl-key"></ul>
+      <div class="tl-axis" id="tl-axis" aria-hidden="true"></div>
+      <ol class="tl-rows" id="tl-rows"></ol>
+      <p class="tl-rest" id="tl-rest" hidden></p>
+    </figure>
+    <div class="tl-after">
+      <section class="tl-find" aria-labelledby="find-h">
+        <h3 id="find-h" data-i18n="delay_find_h"></h3>
+        <div data-i18n="delay_find"></div>
+      </section>
+      <aside class="caveat on-dark" aria-labelledby="not2-h">
+        <h3 class="caveat-h" id="not2-h" data-i18n="tl_not_h"></h3>
+        <div id="limits"></div>
+      </aside>
+    </div>
+    <p class="tl-who" data-i18n="delay_who"></p>
+    <p class="status" id="delay-status"></p>
+    <details class="more">
+      <summary data-i18n="delay_pred_h"></summary>
+      <p data-i18n="delay_pred"></p>
+    </details>
+    <details class="more">
+      <summary data-i18n="delay_dev_h"></summary>
+      <div data-i18n="delay_dev"></div>
+    </details>
+  </div>
 </section>
 
-<section id="usul" class="band">
-  <h2 data-i18n="method_h2"></h2>
+<section id="usul" class="wrap" aria-labelledby="method-h">
+  <h2 id="method-h" data-i18n="method_h2"></h2>
+  <ol class="steps" id="steps"></ol>
   <div class="cols">
     <div><h3 data-i18n="m1_h"></h3><p data-i18n="m1_p"></p></div>
     <div><h3 data-i18n="m2_h"></h3><p data-i18n="m2_p"></p></div>
     <div><h3 data-i18n="m3_h"></h3><p data-i18n="m3_p"></p></div>
   </div>
-  <details class="srcbox"><summary data-i18n="src_h"></summary><div id="sources"></div></details>
+  <details class="srcbox" id="srcbox"><summary data-i18n="src_h"></summary><div id="sources"></div></details>
 </section>
 
-<section id="loyiha" class="band">
-  <h2 data-i18n="about_h2"></h2>
-  <p class="wide" data-i18n="about_p"></p>
-  <p class="wide" data-i18n="about_who"></p>
-  <blockquote class="voice"><p data-i18n="voice_q"></p><footer data-i18n="voice_by"></footer></blockquote>
+<section id="loyiha" class="wrap" aria-labelledby="about-h">
+  <div class="about">
+    <div>
+      <h2 id="about-h" data-i18n="about_h2"></h2>
+      <p data-i18n="about_p"></p>
+      <p data-i18n="about_who"></p>
+      <blockquote class="voice"><p data-i18n="voice_q"></p><footer data-i18n="voice_by"></footer></blockquote>
+    </div>
+    <figure class="about-photo">
+      <picture>
+        <source type="image/webp" srcset="img/cobalt-oq-480.webp 480w, img/cobalt-oq-960.webp 960w" sizes="(max-width: 860px) 92vw, 30vw">
+        <img data-alt="alt_cobalt_oq" src="img/cobalt-oq-480.jpg" srcset="img/cobalt-oq-480.jpg 480w, img/cobalt-oq-960.jpg 960w" sizes="(max-width: 860px) 92vw, 30vw" width="480" height="360" loading="lazy" decoding="async" alt="">
+      </picture>
+      <figcaption class="credit" data-credit="cobaltOq"></figcaption>
+    </figure>
+  </div>
   <ol class="path" id="path"></ol>
 </section>
 </main>
 
-<footer>
-  <p data-i18n="foot"></p>
+<footer class="foot">
+  <div class="wrap">
+    <p data-i18n="foot"></p>
+    <h2 class="foot-h" data-i18n="photos_h"></h2>
+    <ul class="photo-list" id="photo-list"></ul>
+  </div>
 </footer>
 <script src="app.js"></script>
 </body>

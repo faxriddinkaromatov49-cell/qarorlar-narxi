@@ -138,6 +138,52 @@ const DATA = {
 
 const T = {
 uz: {
+  // --- Redizayn uchun yangi UI kalitlari (2026-12-17). Faqat saytda bor gaplardan tuzilgan, yangi da'vo yo'q; manba kaliti har qator yonida. ---
+  meta_desc: "O'zbekistonning iqtisodiy qarorlari oddiy oilaga qanchaga tushishini o'lchaydigan mustaqil tadqiqot loyihasi.",   // index.html dagi mavjud meta matni
+  privacy: "Yozganingiz hech qayerga yuborilmaydi va saqlanmaydi.",   // calc_note oxirgi gapi, so'zma-so'z
+  calc_more: "Bu hisob qanday qilingan?",   // ochiladigan blok sarlavhasi (calc_hint shu ichida)
+  photo_note: "Rasmlar shu ikki modelni ko'rsatadi, narxi olingan aynan o'sha versiyani emas. Saga rasmi 2019 yilgi Standard avtomat, narx esa Proton Saga 1.3 Standard uchun.",   // kreditlar.json (Commons tavsifi) va DATA.sagaYearsMY izohi, src price[3]
+  kf_h: "Asosiy topilmalar",
+  kf1_n: (a, b) => `${a} oy va ${b} oy`,   // a, b DATA dan hisoblanadi (avg_line dagi raqamlar bilan bir xil)
+  kf1_p: "Yangi mashina necha oylik daromadga teng, ikkala davlatda bir xil o'lchov (jon boshiga YaIM) bilan: O'zbekistonda Cobalt, Malayziyada Proton Saga.",   // avg_line, uz_head, my_head
+  kf2_n: (u, th) => `${u} foiz va ${th} foiz`,   // DATA.export dan
+  kf2_p: (yu, yt) => `Ishlab chiqarilgan mashinalarning chet elga sotilgan ulushi: O'zbekiston (${yu} yil) va Tailand (${yt} yil).`,   // c1_cap, c1_src
+  kf3_p: "Paxtani davlatga majburiy topshirish rejasining zarari ochiq yozilgandan reja bekor qilingungacha.",   // delay_lead (raqam DATA.delay P4 dan, tl.years orqali)
+  how_h: "Bu ish haqida qisqacha",
+  how: [
+    "Maktab o'quvchisining mustaqil tadqiqoti.",   // about_who, foot
+    "10 ta qaror va narx qismining qoidalari ma'lumot yig'ishdan oldin OSF saytiga sanasi bilan yozilgan.",   // m1_p, path[1]
+    "Har raqamning manbasi bor.",   // m2_h
+    "Kim nima qilgani, sun'iy intellekt nima qilgani ham, ochiq yozilgan.",   // m3_h, m3_p
+    "Mashina tadqiqoti ilmiy jurnalga yuborilgan va hali tekshiruvda."   // car_status, path[0]
+  ],
+  steps_label: "Ish qanday qilingan, qadamma-qadam",
+  steps: [
+    ["Savol", "Savolni, davlatlarni va o'lchov qoidalarini muallif tanlagan.", "#loyiha", "about_h2"],   // m3_p
+    ["Qoida oldin", "Qoidalar ma'lumot yig'ishdan oldin OSF saytiga yozilgan.", "https://osf.io/t2hxv/", "osf.io/t2hxv"],   // m1_h, m1_p
+    ["Manba yig'ish", "Faqat ochiq manbalar ishlatilgan, tasdiqlanmagan raqam yozilmagan.", "#srcbox", "src_h"],   // m2_p
+    ["Ikkinchi tekshiruv", "To'rtta qaror alohida sun'iy intellekt agenti tomonidan qayta kodlangan. Rejada ikkinchi kodlovchi odam bo'lishi kerak edi.", "#qarorlar", "nav_delay"],   // delay_who
+    ["Cheklovlar", "Hisob nimani ko'rsatmasligi har bo'limda ochiq yozilgan.", "#why", "not_h"]   // not_h, tl_not_h
+  ],
+  limits_more: (n) => `Yana ${n} ta cheklov`,
+  photos_h: "Rasmlar",
+  photo_credit: (a, l, c) => `Foto: ${a}, ${l}, ${c}`,   // kreditlar.json credit_format_uz
+  photo_chorsu: "Chorsu bozori oldidagi to'xtash joyi, Toshkent, 2023 yil iyun.",   // Commons: 2023-06-06, Chorsu Bazar, Tashkent
+  photo_taken: "Olingan sana", photo_changed: "O'zgartirilgan",
+  photo_chg: { cobalt: "kesilgan", saga: "kesilgan", chorsu: "kesilgan, raqam belgilari o'chirilgan", cobaltOq: "kichraytirilgan, raqam belgisi o'chirilgan" },
+  photo_chg_full: { cobalt: "4:3 ga kesilgan, kichraytirilgan, raqam belgisi o'chirilgan, qayta siqilgan", saga: "4:3 ga kesilgan, kichraytirilgan, qayta siqilgan", chorsu: "16:9 ga kesilgan, kichraytirilgan, raqam belgilari o'chirilgan, qayta siqilgan", cobaltOq: "kichraytirilgan, raqam belgisi o'chirilgan, qayta siqilgan" },
+  alt_cobalt: "Hovlida turgan kumushrang Chevrolet Cobalt, Toshkent, Chilonzor.",   // kreditlar.json alt_uz
+  alt_saga: "Savdo markazida ko'rgazmaga qo'yilgan to'q qizil Proton Saga, old tomondan. Malayziya, Penang.",
+  alt_chorsu: "Toshkentdagi Chorsu bozori gumbazi oldida qator turgan oq Chevrolet mashinalari, o'rtasida bitta qora yo'ltanlamas.",
+  alt_cobalt_oq: "Ho'l yo'l chetida turgan oq Chevrolet Cobalt, yuqoridan olingan.",
+  gl: {   // matn_audit.md G bo'limi ta'riflari
+    boj: "Boj: chet eldan kelgan molga davlat qo'shadigan to'lov. Mahalliy mashina uni to'lamaydi.",
+    yaim: "Jon boshiga YaIM (yalpi ichki mahsulot): mamlakat bir yilda ishlab chiqargan hamma narsaning qiymati, aholi soniga bo'lingan. Bu maosh emas: davlatlarni bir xil o'lchov bilan solishtirish uchun ishlatiladi.",
+    jst: "Jahon savdo tashkiloti (JST): davlatlar savdo qoidalarini kelishadigan tashkilot.",
+    lexuz: "lex.uz: O'zbekiston qonun va qarorlarining rasmiy bazasi.",
+    osf: "OSF: tadqiqotchilar rejasini sanasi bilan yozib qo'yadigan bepul sayt. Yozilgan rejadagi har o'zgarish ko'rinib turadi."
+  },
+  gl_close: "Yopish",
   title: "Qarorlar narxi", skip: "Asosiy matnga o'tish", nav_label: "Sahifa bo'limlari",
   nav_car: "Mashina tadqiqoti", nav_now: "2026 yil", nav_delay: "10 ta qaror", nav_method: "Usul va manbalar", nav_about: "Loyiha haqida",
   hero_h1: "Nega hamma Chevrolet haydaydi?",
@@ -263,6 +309,52 @@ uz: {
   foot: "Qarorlar narxi. Mustaqil o'quvchi tadqiqoti. Oxirgi yangilanish: 2026 yil 17 dekabr."
 },
 en: {
+  // --- New UI keys for the redesign (2026-12-17). Built only from statements already on the site; source key beside each line. ---
+  meta_desc: "An independent research project that measures what Uzbekistan's economic decisions cost an ordinary family.",   // meta description, EN of the existing UZ text
+  privacy: "What you type is not sent or saved anywhere.",   // last sentence of calc_note, verbatim
+  calc_more: "How is this calculated?",
+  photo_note: "The photos show the two models, not the exact version whose price is used. The Saga in the photo is a 2019 Standard automatic; the price is for the Proton Saga 1.3 Standard.",   // kreditlar.json (Commons description), DATA.sagaYearsMY comment, src price[3]
+  kf_h: "Key findings",
+  kf1_n: (a, b) => `${a} months and ${b}`,   // a, b computed from DATA (same numbers as avg_line)
+  kf1_p: "A new car in months of income, measured the same way in both countries (output per person): the Cobalt in Uzbekistan, the Proton Saga in Malaysia.",   // avg_line, uz_head, my_head
+  kf2_n: (u, th) => `${u}% and ${th}%`,   // from DATA.export
+  kf2_p: (yu, yt) => `Share of the cars built that were sold abroad: Uzbekistan (${yu}) and Thailand (${yt}).`,   // c1_cap, c1_src
+  kf3_p: "From the first public report of the cotton delivery quota's harm to the quota's repeal.",   // delay_lead (number from DATA.delay P4 via tl.years)
+  how_h: "This work in brief",
+  how: [
+    "An independent research project by a high-school student.",   // about_who, foot
+    "For the ten decisions and the price part, the rules were filed on OSF, with a date, before any data was collected.",   // m1_p, path[1]
+    "Every number has a source.",   // m2_h
+    "Who did what, including what AI did, is written down openly.",   // m3_h, m3_p
+    "The car study has been submitted to an academic journal and is still in peer review."   // car_status, path[0]
+  ],
+  steps_label: "How the work was done, step by step",
+  steps: [
+    ["Question", "The author chose the question, the countries and the measurement rules.", "#loyiha", "about_h2"],   // m3_p
+    ["Rules first", "The rules were filed on OSF before any data was collected.", "https://osf.io/t2hxv/", "osf.io/t2hxv"],   // m1_h, m1_p
+    ["Sources", "Only open sources were used; a figure that could not be confirmed was not used.", "#srcbox", "src_h"],   // m2_p
+    ["Second check", "Four decisions were coded again by a separate AI agent. The plan said the second coder would be a person.", "#qarorlar", "nav_delay"],   // delay_who
+    ["Limits", "Each part says openly what its numbers do not show.", "#why", "not_h"]   // not_h, tl_not_h
+  ],
+  limits_more: (n) => `${n} more limits`,
+  photos_h: "Photos",
+  photo_credit: (a, l, c) => `Photo: ${a}, ${l}, ${c}`,   // kreditlar.json credit_format_en
+  photo_chorsu: "The car park outside Chorsu bazaar, Tashkent, June 2023.",   // Commons: 2023-06-06, Chorsu Bazar, Tashkent
+  photo_taken: "Taken", photo_changed: "Changes",
+  photo_chg: { cobalt: "cropped", saga: "cropped", chorsu: "cropped, number plates removed", cobaltOq: "resized, number plate removed" },
+  photo_chg_full: { cobalt: "cropped to 4:3, resized, number plate characters removed, recompressed", saga: "cropped to 4:3, resized, recompressed", chorsu: "cropped to 16:9, resized, number plates removed, recompressed", cobaltOq: "resized, number plate removed, recompressed" },
+  alt_cobalt: "A silver Chevrolet Cobalt parked in a tree-shaded yard in Chilonzor, Tashkent.",   // kreditlar.json alt_en
+  alt_saga: "A maroon Proton Saga on display in a shopping centre in Penang, Malaysia, seen from the front.",
+  alt_chorsu: "A row of white Chevrolets, with one black SUV among them, parked in front of the tiled dome of Chorsu bazaar in Tashkent.",
+  alt_cobalt_oq: "A white Chevrolet Cobalt parked at the edge of a wet road, seen from above.",
+  gl: {   // matn_audit.md section G definitions
+    boj: "Import duty: a tax the state adds to goods from abroad. A locally built car does not pay it.",
+    yaim: "GDP per capita: the value of everything a country produces in a year, divided by its population. It is not a wage: it is used to compare countries on the same measure.",
+    jst: "World Trade Organization (WTO): where countries agree the rules of trade.",
+    lexuz: "lex.uz: the official database of Uzbekistan's laws and decrees.",
+    osf: "OSF: a free site where researchers file their plans with a date. Any later change to a filed plan is visible."
+  },
+  gl_close: "Close",
   title: "The Price of Decisions (Qarorlar narxi)", skip: "Skip to main content", nav_label: "Page sections",
   nav_car: "The car study", nav_now: "In 2026", nav_delay: "Ten decisions", nav_method: "Method and sources", nav_about: "About",
   hero_h1: "Why does everyone drive a Chevrolet?",
@@ -400,26 +492,78 @@ const t = () => T[lang];
 const num = (n, d = 1) => n.toLocaleString(lang === "uz" ? "ru-RU" : "en-US", { maximumFractionDigits: d }).replace(/ /g, " ");
 const CHIPS = [DATA.gdpPcMonthlyUZS, DATA.officialWage2024, 10000000];
 
-function grid(el, months) {
-  const rows = Math.max(1, Math.ceil(months / 12));
-  let h = "";
-  for (let i = 0; i < rows * 12; i++) {
-    const f = Math.max(0, Math.min(1, months - i));
-    h += `<span class="cell" style="--i:${i}">${f > 0 ? `<i style="transform:scaleX(${f.toFixed(2)})"></i>` : ""}</span>`;
+/* Hisob bloki: mashina rasmi, raqam belgisi (natija) va oylar to'ri. Matnlar mavjud kalitlardan olinadi. */
+const RM = window.matchMedia ? matchMedia("(prefers-reduced-motion: reduce)") : { matches: false };
+// Mavjud natija satrlari "<small>kim uchun</small>qiymat" ko'rinishida: ularni o'zgartirmasdan ikkiga ajratamiz.
+function splitRes(html) {
+  const d = document.createElement("div"); d.innerHTML = html;
+  const s = d.querySelector("small"), label = s ? s.textContent.trim() : "";
+  if (s) s.remove();
+  return { label, value: d.textContent.trim() };
+}
+function setPlate(el, code, value) {
+  el.innerHTML = `<span class="pc" aria-hidden="true"><i></i>${code}</span><span class="pv">${value == null ? `<span aria-hidden="true">&mdash;&thinsp;&mdash;</span>` : esc(value)}</span>`;
+}
+// Faqat holati o'zgargan kataklar yangilanadi (CSS o'tishi 180 ms).
+function grid(el, months, empty) {
+  const rows = empty ? 3 : Math.max(1, Math.min(10, Math.ceil(months / 12))), n = rows * 12;
+  while (el.children.length < n) {
+    const c = document.createElement("span"); c.className = "cell"; c.style.setProperty("--i", el.children.length);
+    const i = document.createElement("i"); i.style.transform = "scaleX(0)"; c.appendChild(i); el.appendChild(c);
   }
-  el.innerHTML = h;
-  el.setAttribute("aria-label", t().aria_grid(Math.round(months)));
+  while (el.children.length > n) el.lastChild.remove();
+  Array.from(el.children).forEach((c, k) => {
+    const f = empty ? 0 : Math.max(0, Math.min(1, months - k)), v = f.toFixed(2);
+    if (c.dataset.f !== v) { c.dataset.f = v; c.firstChild.style.transform = `scaleX(${v})`; c.classList.toggle("on", f > 0); }
+  });
+  el.classList.toggle("over", !empty && months > 120);
+  if (!empty) el.setAttribute("aria-label", t().aria_grid(Math.round(Math.min(months, 120))));
 }
 function payValue() { return parseInt($("#pay").value.replace(/\D/g, ""), 10); }
-function calc() {
-  const pay = payValue(), out = $("#res-uz"), g = $("#grid-uz");
+let liveTimer;
+function announce(text, now) {
+  clearTimeout(liveTimer);
+  if (now) $("#res-live").textContent = text;
+  else liveTimer = setTimeout(() => { $("#res-live").textContent = text; }, 700);
+}
+function uzMonths() { const p = payValue(); return p >= 1000 ? DATA.cobaltPriceUZS / p : null; }
+function calc(quiet) {
+  const raw = $("#pay").value.trim(), pay = payValue(), out = $("#res-uz"), g = $("#grid-uz"), msg = $("#pay-msg");
   document.querySelectorAll("#chips button").forEach((b, i) => b.setAttribute("aria-pressed", String(CHIPS[i] === pay)));
-  if (!pay || pay < 1000) { out.textContent = t().res_bad; g.innerHTML = ""; return; }
+  const bad = !pay || pay < 1000;
+  msg.hidden = !bad; msg.textContent = bad ? t().res_bad : "";
+  if (bad && raw !== "") $("#pay").setAttribute("aria-invalid", "true"); else $("#pay").removeAttribute("aria-invalid");
+  out.classList.toggle("bad", bad);
+  $("#who-uz").textContent = splitRes(t().res_uz(0, 0)).label;
+  if (bad) {
+    setPlate(out, "UZ", null); grid(g, 0, true); fitPlates(); g.setAttribute("aria-label", t().res_bad);
+    if (!quiet) announce(t().res_bad);
+    return;
+  }
   const months = DATA.cobaltPriceUZS / pay;
-  if (months > 120) { out.innerHTML = t().res_over; grid(g, 120); return; }
-  const whole = Math.max(1, Math.round(months));
-  out.innerHTML = t().res_uz(Math.floor(whole / 12), whole % 12);
-  grid(g, months);
+  let r;
+  if (months > 120) r = splitRes(t().res_over);
+  else { const whole = Math.max(1, Math.round(months)); r = splitRes(t().res_uz(Math.floor(whole / 12), whole % 12)); }
+  setPlate(out, "UZ", r.value); grid(g, months); fitPlates();
+  if (!quiet) announce(`${r.label}: ${r.value}`);
+}
+function calcMy() {
+  const r = splitRes(t().res_my);
+  setPlate($("#res-my"), "MY", r.value); $("#who-my").textContent = r.label;
+  grid($("#grid-my"), DATA.sagaYearsMY * 12);
+}
+// Ikkala belgi bir xil o'lchamda: matn rasm kengligiga sig'maguncha harf kichrayadi (o'ralmaydi).
+function fitPlates() {
+  const plates = ["#res-uz", "#res-my"].map((s) => $(s));
+  plates.forEach((p) => p.querySelector(".pv").style.removeProperty("--pf"));
+  let fs = Math.min(...plates.map((p) => parseFloat(getComputedStyle(p.querySelector(".pv")).fontSize)));
+  const fits = () => plates.every((p) => p.offsetWidth <= p.parentNode.clientWidth - 28);
+  const apply = () => plates.forEach((p) => p.querySelector(".pv").style.setProperty("--pf", fs + "px"));
+  apply();
+  while (!fits() && fs > 18) { fs -= 1; apply(); }
+  const narrow = plates.some((p) => p.parentNode.clientWidth - p.offsetWidth - 26 < 150);
+  plates.forEach((p) => { const car = p.closest(".car");
+    car.style.setProperty("--pw", p.offsetWidth + "px"); car.style.setProperty("--ph", p.offsetHeight + "px"); car.classList.toggle("narrow", narrow); });
 }
 function fmtInput() {
   const el = $("#pay"), d = el.value.replace(/\D/g, "").slice(0, 12);
@@ -583,7 +727,7 @@ function timeline() {
     const c = t().cases[r.id], L = delayL(r), isOpen = tlOpen.has(r.id);
     const tag = r.status === "draft" ? ` <em class="tag">${k.draft}</em>` : "";
     const sr = (r.status === "collecting" || r.E == null) ? k.srCollecting : r.noAct ? k.srNoAct(r) : k.sr({ ...r, L, lbl: delayLbl(r) });
-    return `<li class="tl-row ${r.status}"><button type="button" class="tl-btn" aria-expanded="${isOpen}" aria-controls="tl-card-${r.id}">` +
+    return `<li class="tl-row ${r.status}" data-id="${r.id}"><button type="button" class="tl-btn" aria-expanded="${isOpen}" aria-controls="tl-card-${r.id}">` +
       `<span class="tl-name"><b>${c[0]}</b>${tag}<span class="sr">. ${sr}</span></span>` +
       `<span class="tl-track" aria-hidden="true">${tlTrack(r)}</span><span class="chev" aria-hidden="true"></span></button>` +
       `<div class="tl-card" id="tl-card-${r.id}"${isOpen ? "" : " hidden"}>${tlCard(r)}</div></li>`;
@@ -598,26 +742,166 @@ function timeline() {
   DATA.delay.forEach((r) => { n[r.status] = (n[r.status] || 0) + 1; });
   $("#delay-status").textContent = t().delay_status(n);
 }
+/* Rasmlar: muallif, litsenziya va havolalar rasmlar/kreditlar.json dan (Wikimedia Commons API, 2026-12-17). */
+const PHOTOS = {
+  cobalt: { title: "File:Chevrolet Cobalt. Chilonzor-5 avenue, Tashkent, Uzbekistan.jpg", page: "https://commons.wikimedia.org/wiki/File:Chevrolet_Cobalt._Chilonzor-5_avenue,_Tashkent,_Uzbekistan.jpg", author: "Jamshid Nurkulov", license: "CC BY-SA 4.0", licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/", taken: "2025-06-13" },
+  saga: { title: "File:2019 Proton Saga Standard AT (1).jpg", page: "https://commons.wikimedia.org/wiki/File:2019_Proton_Saga_Standard_AT_(1).jpg", author: "Bindydad123", license: "CC BY-SA 4.0", licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/", taken: "2019-09-09" },
+  chorsu: { title: "File:20230606 Tashkent165.jpg", page: "https://commons.wikimedia.org/wiki/File:20230606_Tashkent165.jpg", author: "Jean Housen", license: "CC BY-SA 4.0", licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/", taken: "2023-06-06" },
+  cobaltOq: { title: "File:Cobalt avtomobili.jpg", page: "https://commons.wikimedia.org/wiki/File:Cobalt_avtomobili.jpg", author: "Solijon Solayev", license: "CC BY-SA 4.0", licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/", taken: "2024-11-29" }
+};
+const aLink = (url, text) => `<a href="${esc(url)}" rel="noopener">${esc(text)}</a>`;
+function credits() {
+  document.querySelectorAll("[data-credit]").forEach((el) => {
+    const k = el.dataset.credit, p = PHOTOS[k];
+    el.innerHTML = t().photo_credit(aLink(p.page, p.author), aLink(p.licenseUrl, p.license), t().photo_chg[k]);
+  });
+  document.querySelectorAll("[data-alt]").forEach((img) => { img.alt = t()[img.dataset.alt]; });
+  const list = Object.keys(PHOTOS).map((k) => { const p = PHOTOS[k];
+    return `<li>${aLink(p.page, p.title.replace(/^File:/, ""))}, ${esc(p.author)}, ${aLink(p.licenseUrl, p.license)}, Wikimedia Commons. ${t().photo_taken}: ${fmtDate(p.taken)}. ${t().photo_changed}: ${t().photo_chg_full[k]}.</li>`; }).join("");
+  $("#photo-list").innerHTML = list;
+  return list;
+}
+// Asosiy topilmalar: raqamlar faqat DATA dan hisoblanadi, matn mavjud yoki yangi (manbali) kalitlardan.
+function findings() {
+  const ex = Object.fromEntries(DATA.export.map((r) => [r.id, r]));
+  const items = [
+    [t().kf1_n(Math.round(DATA.cobaltPriceUZS / DATA.gdpPcMonthlyUZS), Math.round(DATA.sagaYearsMY * 12)), t().kf1_p, "#why", t().why_h]
+  ];
+  if (ex.uz && ex.th) items.push([t().kf2_n(num(ex.uz.pct, 0), num(ex.th.pct, 0)), t().kf2_p(ex.uz.year, ex.th.year), "#mashina", t().car_h2]);
+  const p4 = DATA.delay.find((r) => r.id === "P4");
+  if (p4 && p4.E != null && p4.R != null) { const s = t().tl.years(p4.R - p4.E, p4.eOrEarlier); items.push([s.charAt(0).toUpperCase() + s.slice(1), t().kf3_p, "#qarorlar", t().nav_delay]); }
+  $("#kf-list").innerHTML = items.map(([n, p, href, go]) => `<li><a href="${href}"><span class="kf-n">${n}</span><span class="kf-p">${p}</span><span class="kf-go">${go}</span></a></li>`).join("");
+}
+function howStrip() {
+  $("#how-list").innerHTML = t().how.map((s) => `<li><span>${s}</span></li>`).join("");
+  const st = $("#steps"); st.setAttribute("aria-label", t().steps_label);
+  st.innerHTML = t().steps.map(([h, p, href, k]) => `<li><b>${h}</b><span>${p}</span><a href="${href}"${href.startsWith("http") ? ' rel="noopener"' : ""}>${t()[k] || k}</a></li>`).join("");
+}
+// "Bu nimani ko'rsatmaydi": birinchi uchta band doim ko'rinadi (S-6), qolganlari ochiladigan blokda. Matn o'zgarmaydi.
+function limits() {
+  const d = document.createElement("div"); d.innerHTML = t().delay_note;
+  const lis = Array.from(d.querySelectorAll("ul > li")).map((l) => l.outerHTML), ps = Array.from(d.children).filter((e) => e.tagName === "P").map((p) => p.outerHTML).join("");
+  $("#limits").innerHTML = `<ul>${lis.slice(0, 3).join("")}</ul>` + (lis.length > 3 ? `<details class="more"><summary>${t().limits_more(lis.length - 3)}</summary><ul>${lis.slice(3).join("")}</ul></details>` : "") + ps;
+}
+/* Atamalar: sahifadagi birinchi uchrashida tugma, bosilganda qisqa ta'rif (matn_audit.md G). */
+const GL = {
+  uz: [["boj", ".lede", /\bboj\b/], ["yaim", ".car.my .fixed", /jon boshiga YaIM/], ["jst", "#news", /Jahon savdo tashkiloti\w*/], ["osf", "#how-list", /\bOSF\b/], ["lexuz", "#tl-rows", /lex\.uz/]],
+  en: [["boj", ".lede", /import duties/], ["yaim", ".car.my .fixed", /GDP per capita/], ["jst", "#news", /World Trade Organization/], ["osf", "#how-list", /\bOSF\b/], ["lexuz", "#tl-rows", /lex\.uz/]]
+};
+function glossary() {
+  GL[lang].forEach(([k, sel, re]) => {
+    const root = $(sel); if (!root) return;
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    let n;
+    while ((n = w.nextNode())) {
+      if (n.parentNode.closest("a,button,.gl-wrap")) continue;
+      const m = n.data.match(re); if (!m) continue;
+      const after = n.splitText(m.index); after.splitText(m[0].length);
+      const wrap = document.createElement("span"); wrap.className = "gl-wrap";
+      wrap.innerHTML = `<button type="button" class="gl" aria-expanded="false" aria-controls="gl-${k}">${esc(m[0])}</button><span class="gl-note" id="gl-${k}" role="note" hidden>${esc(t().gl[k])}</span>`;
+      after.replaceWith(wrap);
+      break;
+    }
+  });
+}
+function glClose(except) {
+  document.querySelectorAll(".gl[aria-expanded='true']").forEach((b) => { if (b !== except) { b.setAttribute("aria-expanded", "false"); $("#" + b.getAttribute("aria-controls")).hidden = true; } });
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest(".gl");
+  if (!b) { if (!e.target.closest(".gl-note")) glClose(); return; }
+  const open = b.getAttribute("aria-expanded") !== "true"; glClose(b);
+  b.setAttribute("aria-expanded", String(open));
+  const note = $("#" + b.getAttribute("aria-controls")); note.hidden = !open;
+  if (open) { note.style.left = "0px"; const r = note.getBoundingClientRect(), over = r.right - (document.documentElement.clientWidth - 12);
+    if (over > 0) note.style.left = -Math.min(over, r.left - 12) + "px"; }
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape") return;
+  const b = document.querySelector(".gl[aria-expanded='true']"); if (b) { glClose(); b.focus(); }
+});
+
 function render() {
+  const y = window.scrollY;
   document.documentElement.lang = lang; document.title = t().title;
+  document.querySelector('meta[name="description"]').setAttribute("content", t().meta_desc);
   $("#nav").setAttribute("aria-label", t().nav_label);
   document.querySelectorAll("[data-i18n]").forEach((el) => { el.innerHTML = t()[el.dataset.i18n]; });
+  // calc_note oxirgi gapi (maxfiylik) kiritish maydoni ostida alohida turadi, shuning uchun bu yerda takrorlanmaydi.
+  $("#calc-note").innerHTML = t().calc_note.replace(" " + t().privacy, "");
   document.querySelectorAll(".lang button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
   $("#chips").setAttribute("aria-label", t().chips_label);
   $("#chips").innerHTML = `<span class="chipintro">${t().chips_intro}</span>` + [1, 2, 3].map((i) => `<button type="button" data-v="${CHIPS[i - 1]}">${t()["chip" + i]}<small>${t()["chip" + i + "s"]}</small></button>`).join("");
   document.querySelectorAll("#chips button").forEach((b) => b.addEventListener("click", () => { noIntro(); setPay(b.dataset.v); }));
-  $("#res-my").innerHTML = t().res_my;
-  grid($("#grid-my"), DATA.sagaYearsMY * 12);
-  $("#news").innerHTML = t().news.map((n, i) => `<li><time>${n[0]}</time><div><p>${n[1]}</p>${n[2] ? `<small>${n[2]}</small>` : ""}<small>${t().src_word}: <a href="${DATA.news[i].url}" rel="noopener">${DATA.news[i].src}</a></small></div></li>`).join("");
-  timeline();
-  $("#sources").innerHTML = Object.keys(DATA.sources).map((g) => `<h4>${t().src_groups[g]}</h4><ul>${DATA.sources[g].map((s) => `<li><a href="${s[1]}" rel="noopener">${s[0]}</a> <span>${new URL(s[1]).hostname.replace("www.", "")}</span></li>`).join("")}</ul>`).join("");
+  calcMy();
+  $("#news").innerHTML = t().news.map((n, i) => `<li><time>${n[0]}</time><div><p>${n[1]}</p>${n[2] ? `<p class="news-note">${n[2]}</p>` : ""}<p class="news-src">${t().src_word}: <a href="${DATA.news[i].url}" rel="noopener">${DATA.news[i].src}</a></p></div></li>`).join("");
+  timeline(); reveal(); limits();
+  const photos = credits();
+  $("#sources").innerHTML = Object.keys(DATA.sources).map((g) => `<h4>${t().src_groups[g]}</h4><ul>${DATA.sources[g].map((s) => `<li${lang === "uz" ? ' lang="en"' : ""}><a href="${s[1]}" rel="noopener">${s[0]}</a> <span>${new URL(s[1]).hostname.replace("www.", "")}</span></li>`).join("")}</ul>`).join("") +
+    `<h4>${t().photos_h}</h4><ul>${photos}</ul>`;
   $("#path").innerHTML = t().path.map((p) => `<li><time>${p[0]}</time><span>${p[1]}</span></li>`).join("");
-  calc(); bars(); line();
+  findings(); howStrip();
+  calc(true); bars(); line(); glossary();
+  window.scrollTo(0, y);
 }
-function noIntro() { document.querySelectorAll(".grid").forEach((g) => g.classList.remove("intro")); }
+/* Bosh sahifa ketma-ketligi: kataklar to'ladi, so'ng raqam belgisi "o'rnatiladi". Bir marta, reduced-motion da yo'q. */
+let introTimers = [];
+function noIntro() {
+  introTimers.forEach(clearTimeout); introTimers = [];
+  document.querySelectorAll(".grid").forEach((g) => g.classList.remove("intro"));
+  document.querySelectorAll(".plate.wait").forEach((p) => p.classList.remove("wait"));
+}
+function intro() {
+  if (RM.matches) { noIntro(); return; }
+  const START = 250, CELL = 320;
+  const plan = [["#grid-my", "#res-my", DATA.sagaYearsMY * 12], ["#grid-uz", "#res-uz", uzMonths()]];
+  plan.forEach(([g, p, m]) => {
+    const n = Math.ceil(Math.min(m || 0, 120)), step = n > 60 ? Math.max(6, (1600 - START - CELL) / n) : 28;
+    $(g).style.setProperty("--step", step + "ms");
+    $(p).classList.add("wait");
+    introTimers.push(setTimeout(() => { $(p).classList.remove("wait"); $(p).classList.add("drop"); }, START + Math.max(0, n - 1) * step + CELL * 0.6));
+  });
+  introTimers.push(setTimeout(() => document.querySelectorAll(".grid").forEach((g) => g.classList.remove("intro")), 2400));
+}
+/* Vaqt chizig'i: qator ko'ringanda chiziq bir marta o'sadi. */
+const revealed = new Set();
+let revealObs = null;
+function reveal() {
+  const rows = document.querySelectorAll("#tl-rows .tl-row");
+  if (RM.matches || !window.IntersectionObserver) { rows.forEach((r) => r.classList.add("in")); return; }
+  document.documentElement.classList.add("js-reveal");
+  if (!revealObs) revealObs = new IntersectionObserver((es) => es.forEach((e) => {
+    if (!e.isIntersecting) return;
+    const li = e.target, i = Array.from(li.parentNode.children).indexOf(li);
+    li.style.setProperty("--d", (i % 10) * 60 + "ms"); li.classList.add("in"); revealed.add(li.dataset.id); revealObs.unobserve(li);
+  }), { threshold: 0.4 });
+  rows.forEach((r) => { if (revealed.has(r.dataset.id)) r.classList.add("in"); else revealObs.observe(r); });
+}
+/* Sarlavha: o'qish chizig'i va faol bo'lim. */
+function headerInit() {
+  const bar = $("#progress"), links = Array.from(document.querySelectorAll("#nav a")), nav = $("#nav");
+  let ticking = false;
+  const upd = () => { ticking = false; const h = document.documentElement, p = h.scrollTop / Math.max(1, h.scrollHeight - innerHeight); bar.style.transform = `scaleX(${Math.min(1, Math.max(0, p))})`; };
+  addEventListener("scroll", () => { if (!ticking) { ticking = true; requestAnimationFrame(upd); } }, { passive: true });
+  upd();
+  const ids = links.map((a) => a.getAttribute("href").slice(1));
+  const setActive = () => {
+    const line = innerHeight * 0.3; let cur = null;
+    ids.forEach((id) => { const s = document.getElementById(id); if (s && s.getBoundingClientRect().top <= line) cur = id; });
+    links.forEach((a) => {
+      const on = a.getAttribute("href") === "#" + cur;
+      if (on) { if (a.getAttribute("aria-current") !== "true") { a.setAttribute("aria-current", "true");
+        if (nav.scrollWidth > nav.clientWidth) nav.scrollTo({ left: a.offsetLeft - (nav.clientWidth - a.offsetWidth) / 2, behavior: RM.matches ? "auto" : "smooth" }); } }
+      else a.removeAttribute("aria-current");
+    });
+  };
+  addEventListener("scroll", () => requestAnimationFrame(setActive), { passive: true }); setActive();
+  const fade = () => nav.classList.toggle("more", nav.scrollLeft + nav.clientWidth < nav.scrollWidth - 4);
+  nav.addEventListener("scroll", fade, { passive: true }); addEventListener("resize", fade); fade();
+}
 let timer;
 $("#pay").value = String(DATA.gdpPcMonthlyUZS); fmtInput();
-$("#pay").addEventListener("input", () => { noIntro(); fmtInput(); clearTimeout(timer); timer = setTimeout(calc, 120); });
+$("#pay").addEventListener("input", () => { noIntro(); fmtInput(); clearTimeout(timer); timer = setTimeout(calc, 150); });
 $("#calc").addEventListener("submit", (e) => e.preventDefault());
 document.addEventListener("pointerdown", () => { $("#tip").hidden = true; });
 document.querySelectorAll(".lang button").forEach((b) => b.addEventListener("click", () => {
@@ -625,4 +909,6 @@ document.querySelectorAll(".lang button").forEach((b) => b.addEventListener("cli
 }));
 if (window.ResizeObserver) { let aw = 0; new ResizeObserver(() => { const n = $("#tl-axis").clientWidth; if (Math.abs(n - aw) > 8) { aw = n; tlAxis(); } }).observe($("#tl-axis")); }
 if (window.ResizeObserver) { let w = 0; new ResizeObserver(() => { const n = $("#chart-share").parentNode.clientWidth; if (Math.abs(n - w) > 8) { w = n; line(); } }).observe($("#chart-share").parentNode); }
-render();
+render(); intro(); headerInit();
+addEventListener("resize", () => requestAnimationFrame(fitPlates));
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitPlates);
