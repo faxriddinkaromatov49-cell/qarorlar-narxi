@@ -192,7 +192,10 @@ uz: {
   // Ikki tadqiqot tasmasi va 10 qaror kartalari (2026-12-17): faqat UI yorliqlari. Teaser: kf1_p boshi va mavjud delay_h2.
   studies_h: "Ikki tadqiqot", study_car: "Mashina narxi", study_car_p: "Yangi mashina necha oylik daromadga teng",   // kf1_p boshi
   dc_h: "10 ta qaror bir qarashda",
-  dc_cap: "Har karta bitta qaror. Raqam pul emas, yillar soni: zarari ochiq yozilgandan qaror bekor qilingungacha yoki hozirgacha.",   // delay_p ta'rifi
+  dc_cap: "Har karta bitta qaror. Raqam pul emas, yillar soni: zarari ochiq yozilgandan qaror bekor qilingungacha yoki hozirgacha. \"Kamida\" degani: zarar bundan oldin ham yozilgan bo'lishi mumkin.",
+  // Diagramma izohlari (17 Dec, sovuq o'quvchi): faqat o'qish yo'riqnomasi, yangi fakt yo'q.
+  axis_y: "Asosiy zavodning o'z bozoridagi ulushi", axis_x0: "0 = zavod ochilgan yil", dot_exact: "aniq qiymat", dot_approx: "taxminiy qiymat",
+  t1_read: "Jadvalni o'qish: narx farqi = O'zbekistondagi mashinaning dollar narxi Malayziyadagidan necha marta yuqori. Daromad farqi = Malayziyada jon boshiga YaIM O'zbekistondagidan necha marta yuqori. Jami = shu ikki sonning ko'paytmasi.",   // delay_p ta'rifi
   dc_more: "Batafsil",
   tl_all: "Hammasini bitta vaqt chizig'ida ko'rish",
   title: "Qarorlar narxi", skip: "Asosiy matnga o'tish", nav_label: "Sahifa bo'limlari",
@@ -375,7 +378,9 @@ en: {
   // Two-studies strip and decision cards (2026-12-17): UI labels only. Teasers: start of kf1_p and the existing delay_h2.
   studies_h: "Two studies", study_car: "Car price", study_car_p: "A new car in months of income",   // start of kf1_p
   dc_h: "The ten decisions at a glance",
-  dc_cap: "One card per decision. The number is years, not money: from the first public report of the cost to repeal, or to now.",   // delay_p definition
+  dc_cap: "One card per decision. The number is years, not money: from the first public report of the cost to repeal, or to now. \"At least\" means the cost may have been reported even earlier.",
+  axis_y: "Main maker's share of its home market", axis_x0: "0 = year the plant opened", dot_exact: "exact value", dot_approx: "approximate value",
+  t1_read: "How to read the table: price gap = how many times the Uzbek car's dollar price is above the Malaysian one. Income gap = how many times GDP per person in Malaysia is above Uzbekistan's. Total = the two numbers multiplied.",   // delay_p definition
   dc_more: "Details",
   tl_all: "See all ten on one timeline",
   title: "The Price of Decisions (Qarorlar narxi)", skip: "Skip to main content", nav_label: "Page sections",
@@ -609,13 +614,14 @@ function bars() {
 function line() {
   const svg = $("#chart-share"), tip = $("#tip");
   const W = Math.max(300, Math.round(svg.parentNode.clientWidth)), small = W < 520;
-  const H = small ? 300 : 380, L = 44, R = 14, Tp = 26, B = 48;
+  const H = small ? 320 : 400, L = 44, R = 14, Tp = 48, B = 48;
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("aria-label", t().c2_cap);
   const x = (a) => L + (a / 40) * (W - L - R), y = (v) => Tp + (1 - v / 100) * (H - Tp - B);
   let s = "";
   for (const v of [0, 25, 50, 75, 100]) s += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-width="1"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${v}%</text>`;
   for (const a of (small ? [0, 20, 40] : [0, 10, 20, 30, 40])) s += `<text x="${x(a)}" y="${H - B + 20}" text-anchor="middle">${a}</text>`;
-  s += `<text x="${(L + W - R) / 2}" y="${H - 6}" text-anchor="middle">${t().axis_x}</text>`;
+  s += `<text x="${(L + W - R) / 2}" y="${H - 6}" text-anchor="middle">${t().axis_x} (${t().axis_x0})</text>`;
+  s += `<text class="ytitle" x="0" y="14">${t().axis_y}, %</text>`;
   s += `<line x1="${x(30)}" x2="${x(30)}" y1="${Tp - 6}" y2="${H - B}" stroke="var(--ink-2)" stroke-width="1" stroke-dasharray="3 4"/><text class="ann" x="${x(30)}" y="${Tp - 12}" text-anchor="middle">${t().an30}</text>`;
   if (!small) {
     s += `<line x1="${x(9)}" x2="${x(9)}" y1="${y(50) + 8}" y2="${y(50) + 26}" stroke="var(--ink-2)"/><text class="ann" x="${x(9) - 4}" y="${y(50) + 40}">${t().an1}</text>`;
@@ -634,6 +640,7 @@ function line() {
   s += `<text class="lbl" x="${x(30) + 10}" y="${y(64) + 5}">${small ? "" : t().approx + " "}64%</text><text class="lbl" x="${x(30) - 8}" y="${y(15.3) + 22}" text-anchor="end">${num(15.3)}%</text>`;
   s += `<text class="lbl" x="${x(27) - 8}" y="${y(81) - 10}" text-anchor="end">${t().ser_uz}</text><text class="lbl" x="${x(40)}" y="${y(19.4) - (small ? 30 : 14)}" text-anchor="end">${t().ser_my}</text>`;
   svg.innerHTML = s + hits;
+  $("#share-key").innerHTML = `<span><i class="dot"></i>${t().dot_exact}</span><span><i class="dot hollow"></i>${t().dot_approx}</span>`;
   const hide = () => { tip.hidden = true; };
   svg.querySelectorAll(".hit").forEach((c) => {
     const show = () => { const b = c.getBoundingClientRect(), w = svg.parentNode.getBoundingClientRect();
@@ -932,6 +939,7 @@ function render() {
   calcMy();
   $("#news").innerHTML = t().news.map((n, i) => `<li><time>${n[0]}</time><div><p>${n[1]}</p>${n[2] ? `<p class="news-note">${n[2]}</p>` : ""}<p class="news-src">${t().src_word}: <a href="${DATA.news[i].url}" rel="noopener">${DATA.news[i].src}</a></p></div></li>`).join("");
   timeline(); reveal(); limits(); studies(); nextStudy(); gallery();
+  { const tb = document.querySelector(".t1-more table"); if (tb) tb.insertAdjacentHTML("afterend", `<p class="tab-read">${t().t1_read}</p>`); }
   alts();
   $("#sources").innerHTML = Object.keys(DATA.sources).map((g) => `<h4>${t().src_groups[g]}</h4><ul>${DATA.sources[g].map((s) => `<li${lang === "uz" ? ' lang="en"' : ""}><a href="${s[1]}" rel="noopener">${s[0]}</a> <span>${new URL(s[1]).hostname.replace("www.", "")}</span></li>`).join("")}</ul>`).join("") +
     `<h4>${t().ill_h}</h4><ul><li>${t().ill_foot}</li></ul>`;

@@ -653,3 +653,15 @@ main>.studies+.hero{padding-top:clamp(.9rem,2vw,1.5rem)}
   .dc-fig{margin-inline:calc(-1*var(--pad))}
   .dc-cap-in{padding-inline:var(--pad)}
 }
+
+/* Diagramma izohlari (17 Dec sovuq o'quvchi) */
+.grid-key{margin:.35rem 0 .45rem;font-size:.875rem;color:var(--ink)}
+.share-key{display:flex;gap:1.25rem;font-family:var(--f-ui);font-size:.875rem;color:var(--ink-2);margin:.25rem 0 .35rem}
+.share-key span{display:flex;align-items:center;gap:.45rem}
+.share-key .dot{width:10px;height:10px;border-radius:50%;background:var(--ink-2);border:2px solid var(--ink-2)}
+.share-key .dot.hollow{background:var(--paint)}
+#chart-share .ytitle{font-family:var(--f-ui);font-size:13px;fill:var(--ink);font-weight:600}
+.tab-read{font-family:var(--f-ui);font-size:.875rem;line-height:1.45;color:var(--ink);margin:.5rem 0 1rem;max-width:68ch}
+/* Belgilar izohi kattaroq va yorqinroq: o'quvchilar uni mayda deb topdi */
+.tl-key,.dc-key{font-size:.9375rem;color:var(--ink)}
+.dark .tl-key,.dark .dc-key{color:#e8eaee}
