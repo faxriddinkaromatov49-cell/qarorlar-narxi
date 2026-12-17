@@ -861,6 +861,11 @@ function studies() {
     // K-4: "qanday qilingan" birinchi ekranda. Faqat mavjud how / steps matnlari (how[0], steps[1][0], how[2]) va nav_method.
     `<p class="st-how">${[t().how[0], t().steps[1][0], t().how[2]].map((x) => `<span>${x.replace(/\.$/, "")}</span>`).join("")}<a href="#usul">${t().nav_method}</a></p>`;
 }
+/* Mashina qismi o'rtasida ikkinchi tadqiqotga yo'l ko'rsatkichi (sovuq o'quvchi 17 Dec: kartalarga yetmay to'xtagan). Faqat mavjud matnlar. */
+function nextStudy() {
+  const n = $("#next-study"); n.setAttribute("aria-label", t().studies_h);
+  n.innerHTML = `<a href="#qarorlar"><span class="st-ic dec" aria-hidden="true"></span><span><small>${t().studies_h}</small><b>${t().nav_delay}</b><span class="ns-p">${t().delay_h2}</span></span><span class="ns-img" aria-hidden="true">${["P5", "P6", "P8", "H1"].map((id) => `<img src="img/qarorlar/${id}-480.jpg" width="480" height="320" loading="lazy" decoding="async" alt="">`).join("")}</span></a>`;
+}
 /* 10 qaror kartalari: raqam va chiziq vaqt chizig'i bilan bir xil funksiyalardan (rowLbl, pct). Tartib DATA dagidek. */
 /* Karta rasmlari: img/qarorlar/{id}-480|960.webp (+ .jpg). Rasm kelganda id shu yerga qo'shiladi (tools/add_card_images.py chiqaradi). */
 const DC_IMG = new Set(["P1", "P2", "P4", "P5", "P6", "P8", "P10", "H1", "H2", "H6"]);
@@ -926,7 +931,7 @@ function render() {
   document.querySelectorAll("#chips button").forEach((b) => b.addEventListener("click", () => { noIntro(); setPay(b.dataset.v); }));
   calcMy();
   $("#news").innerHTML = t().news.map((n, i) => `<li><time>${n[0]}</time><div><p>${n[1]}</p>${n[2] ? `<p class="news-note">${n[2]}</p>` : ""}<p class="news-src">${t().src_word}: <a href="${DATA.news[i].url}" rel="noopener">${DATA.news[i].src}</a></p></div></li>`).join("");
-  timeline(); reveal(); limits(); studies(); gallery();
+  timeline(); reveal(); limits(); studies(); nextStudy(); gallery();
   alts();
   $("#sources").innerHTML = Object.keys(DATA.sources).map((g) => `<h4>${t().src_groups[g]}</h4><ul>${DATA.sources[g].map((s) => `<li${lang === "uz" ? ' lang="en"' : ""}><a href="${s[1]}" rel="noopener">${s[0]}</a> <span>${new URL(s[1]).hostname.replace("www.", "")}</span></li>`).join("")}</ul>`).join("") +
     `<h4>${t().ill_h}</h4><ul><li>${t().ill_foot}</li></ul>`;
