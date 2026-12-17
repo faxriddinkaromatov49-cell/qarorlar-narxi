@@ -195,7 +195,9 @@ uz: {
   tl_2016: "2016 yil sentabrda mamlakat rahbari almashgan. Chiziq shu sanani ko'rsatadi, sababni emas.",
   tl_not_h: "Bu nimani ko'rsatmaydi",
   delay_note: "<ul><li>O'nta holat sababni isbotlamaydi, faqat manzarani ko'rsatadi. Ko'p qaror 2016 dan keyin bekor qilingan bo'lsa ham, buni rahbar almashgani qilgan deb bo'lmaydi. O'sha yillarda boshqa narsalar ham o'zgargan.</li><li>Holatlar tasodifiy olinmagan, tanlangan. O'ntasi ham uzoq yashagan qaror sifatida tanlangan. Shuning uchun 2016 dan oldin bekor qilingan qaror bu ro'yxatga tusha olmas edi.</li><li>Zarar yozilgan yil qidirib bo'ladigan arxivlarda topilgan eng erta yil. Undan oldingi manba bo'lishi mumkin. Manba borligi qaror qabul qilganlar zarardan xabardor bo'lganini ko'rsatmaydi.</li><li>Bekor qilingan yil rasmiy hujjat yili. Amalda eski tartib keyin ham davom etgan bo'lishi mumkin.</li><li>Hali bekor qilinmagan qarorning yillari hali tugamagan. Ularni bekor qilingan qarorlar bilan teng solishtirib bo'lmaydi. Chiziqlarni o'rtachalash yoki uzunligi bo'yicha tartiblash ham to'g'ri emas.</li><li>Manbalar bir xil kuchda emas. Ba'zisida o'lchangan raqam bor, ba'zisida muallifning bahosi, oldindan aytilgan taxmin yoki bitta odamning misoli. Manba turi har qarorning ichida yozilgan.</li><li>Paxta va g'alla rejalari bitta manbadan olingan va bir kunda bekor qilingan. Ularni ikkita mustaqil holat deb sanab bo'lmaydi.</li><li>Tashqi bosim bo'lgani yoki bo'lmagani va qarordan kim foyda ko'rgani hali tekshirilmagan.</li></ul><p>Holatlar qanday tanlangani va yillar qanday topilishi oldindan yozib qo'yilgan: <a href=\"https://osf.io/t2hxv/\">osf.io/t2hxv</a>.</p>",
-  delay_who: "Dalillarni sun'iy intellekt qidirgan va yil takliflarini bergan. Har qarorning yillarini muallif tasdiqlagan. Qoralama belgisi yakuniy tekshiruv tugamaganini bildiradi.",
+  delay_who: "Dalillarni sun'iy intellekt qidirgan va yil takliflarini bergan. Har qarorning yillarini muallif tasdiqlagan. Qoralama belgisi yakuniy tekshiruv tugamaganini bildiradi. To'rtta qaror (avtosanoat, majburiy mehnat, g'alla, chegara) faqat qoidani ko'rgan alohida sun'iy intellekt agenti tomonidan qayta kodlangan: 12 ta koddan 9 tasi mos chiqdi (bekor qilingan yil 4 tadan 4, zarar yili 4 tadan 1). Oldindan yozilgan rejada ikkinchi kodlovchi mustaqil odam bo'lishi kerak edi. Bu rejadan chetlanish.",
+  delay_pred_h: "Oldindan yozilgan bashorat",
+  delay_pred: "Hali bekor qilinmagan uchta qaror uchun bashorat natijalarni ko'rishdan oldin yozib qo'yilgan (2026 yil 1 noyabr). Birinchisi: avtosanoat himoyasi, paxta-to'qimachilik klasterlari va mashina importi qoidalarining asosiy qismi 2028 yil 31 dekabrgacha bekor qilinmaydi, agar tashqi majburiyat buni talab qilmasa. Ikkinchisi: agar Jahon savdo tashkilotiga kirish hujjati yoki Xalqaro valyuta jamg'armasi yoxud Jahon banki dasturining sharti shu qarorlardan birini aniq nomlasa, u ikki yil ichida bekor qilinadi yoki kamaytiriladi. Tekshiruv sanalari: 2027 yil 31 dekabr va 2028 yil 31 dekabr. Bashorat noto'g'ri chiqsa ham shu yerda yoziladi.",
   delay_rest: (n, names) => `Yana ${n} ta qaror ustida ish ketmoqda: ${names}.`,
   delay_status: (c) => `Hozirgi holat: 10 holatdan ${[c.done && `${c.done} tasi tayyor`, c.draft && `${c.draft} tasi qoralama`, c.collecting && `${c.collecting} tasida yillar yig'ilmoqda`].filter(Boolean).join(", ")}. Qoralama degani: yillar topilgan va muallif tasdiqlagan, lekin yakuniy tekshiruv hali tugamagan.`,
   tl: {
@@ -242,7 +244,7 @@ uz: {
   m2_h: "Har raqamning manbasi bor",
   m2_p: "Faqat ochiq manbalar ishlatilgan: statistika idoralari, Jahon banki, ilmiy ishlar, tadqiqot hisobotlari va yangiliklar. Ochiq manbadan tasdiqlanmagan raqam yozilmagan. Taxminiy qiymatlar grafikda alohida belgilangan.",
   m3_h: "Kim nima qilgan",
-  m3_p: "Savolni qo'yish, davlatlarni va o'lchov qoidalarini tanlash, har bir raqamni asl manbasi bilan solishtirish va xulosalar muallifning ishi. Sun'iy intellekt (Claude, Anthropic) manba qidirishda, hisobni qayta tekshirishda, matnni tahrirlashda va shu saytni qurishda yordam bergan.",
+  m3_p: "Savolni qo'yish, davlatlarni va o'lchov qoidalarini tanlash va xulosalar muallifning ishi. Mashina tadqiqotida har bir raqamni asl manbasi bilan muallif solishtirgan. O'nta qaror qismida manbalarni sun'iy intellekt qidirgan va tekshirgan, muallif esa har qarorning yillarini tasdiqlagan. Sun'iy intellekt (Claude, Anthropic) manba qidirishda, hisobni qayta tekshirishda, matnni tahrirlashda va shu saytni qurishda yordam bergan.",
   src_h: "Barcha manbalar ro'yxati",
   src_groups: { price: "Narx va daromad", exp: "Eksport", share: "Bozor ulushi", policy: "Himoya va tarix" },
   about_h2: "Loyiha qanday boshlangan",
@@ -250,7 +252,7 @@ uz: {
   about_who: "Muallif O'zbekistonlik maktab o'quvchisi. Maqola mustaqil olimlar tomonidan muallif ismi ko'rsatilmagan holda tekshirilayotgani uchun ism bu yerda vaqtincha yozilmagan.",
   voice_q: "Manba topish qiyin bo'ldi. To'g'ri xulosa chiqarish ham, uni odamlarga tushuntirish ham qiyin bo'ldi.", voice_by: "Muallif, nima qiyin bo'lgani haqida",
   path: [["2026 yil 31 oktabr", "Mashina tadqiqoti ilmiy jurnalga yuborildi"], ["2026 yil 1 noyabr", "Narx qismining rejasi OSF saytiga yozildi"], ["2026 yil dekabr", "Shu sayt ochildi"]],
-  foot: "Qarorlar narxi. Mustaqil o'quvchi tadqiqoti. Oxirgi yangilanish: 2026 yil 14 dekabr."
+  foot: "Qarorlar narxi. Mustaqil o'quvchi tadqiqoti. Oxirgi yangilanish: 2026 yil 17 dekabr."
 },
 en: {
   title: "The Price of Decisions (Qarorlar narxi)", skip: "Skip to main content", nav_label: "Page sections",
@@ -311,7 +313,9 @@ en: {
   tl_2016: "In September 2016 the country's leadership changed. The line marks that date, not a cause.",
   tl_not_h: "What this does not show",
   delay_note: "<ul><li>Ten cases describe a pattern; they do not prove a cause. If many decisions were repealed after 2016, that alone does not show the change of leadership repealed them. Other things changed in those years too.</li><li>The cases were chosen, not sampled. All ten were chosen as long-lived decisions, so no decision reversed before 2016 could appear here.</li><li>The first-source year is the earliest found in searchable archives. An earlier source may exist. A source existing does not show that decision-makers knew of it.</li><li>The repeal year is the year of the formal act. The practice may have continued after it.</li><li>For decisions still in force the count is not finished, so open and closed cases are not comparable lengths. The bars should not be averaged or ranked.</li><li>The sources are not equally strong. Some give a measured number; others give the writer's judgement, a forecast, or one person's case. The type of source is shown inside each decision.</li><li>The cotton and wheat orders are coded from the same source and were repealed on the same day. They are not two independent cases.</li><li>Whether outside pressure played a part, and who benefited from each decision, has not been checked yet.</li></ul><p>How the cases were chosen and how the years are found was written down in advance: <a href=\"https://osf.io/t2hxv/\">osf.io/t2hxv</a>.</p>",
-  delay_who: "AI searched for the evidence and proposed the years. The author confirmed the years for each decision. The draft label means the final check is not finished.",
+  delay_who: "AI searched for the evidence and proposed the years. The author confirmed the years for each decision. The draft label means the final check is not finished. Four decisions (car protection, forced labour, wheat, border) were coded again by a separate AI agent that saw only the rules: 9 of 12 codes matched (repeal year 4 of 4, first-report year 1 of 4). The plan written in advance said the second coder would be an independent person. This is a deviation from the plan.",
+  delay_pred_h: "A prediction written down in advance",
+  delay_pred: "For three decisions still in force, a prediction was registered before any results were seen (1 November 2026). First: the core of car industry protection, the cotton-textile clusters and the car import rules will not be removed by 31 December 2028, unless an outside commitment requires it. Second: if a WTO accession protocol, or a condition of an IMF or World Bank programme, explicitly names one of these decisions, it will be removed or reduced within two years. Check dates: 31 December 2027 and 31 December 2028. If the prediction fails, that will be reported here too.",
   delay_rest: (n, names) => `${n === 1 ? "One more decision is" : `${["", "", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"][n] || n} more decisions are`} in progress: ${names}.`,
   delay_status: (c) => `Status: of 10 cases, ${[c.done && `${c.done} finished`, c.draft && `${c.draft} in draft`, c.collecting && `${c.collecting} still being collected`].filter(Boolean).join(", ")}. Draft means the years have been found and confirmed by the author, but the final check is not finished.`,
   tl: {
@@ -358,7 +362,7 @@ en: {
   m2_h: "Every number has a source",
   m2_p: "Only open sources are used: statistical agencies, the World Bank, academic studies, research reports and the press. A figure that could not be confirmed in an open source was not used. Approximate values are marked on the chart.",
   m3_h: "Who did what",
-  m3_p: "The author chose the question, the countries and the measurement rules, checked every figure against its original source, and is responsible for the conclusions. AI (Claude, by Anthropic) helped search for sources, recheck the calculations, edit the text and build this site.",
+  m3_p: "The author chose the question, the countries and the measurement rules, and is responsible for the conclusions. In the car study the author checked every figure against its original source. In the ten-decisions part AI searched for and checked the sources, and the author confirmed the years for each decision. AI (Claude, by Anthropic) helped search for sources, recheck the calculations, edit the text and build this site.",
   src_h: "Full list of sources",
   src_groups: { price: "Prices and income", exp: "Exports", share: "Market share", policy: "Protection and history" },
   about_h2: "How the project started",
@@ -366,7 +370,7 @@ en: {
   about_who: "The author is a high-school student in Uzbekistan. The name is withheld here for now because the paper is in anonymous peer review.",
   voice_q: "Finding sources was hard. So was drawing the right conclusion, and then explaining it to people.", voice_by: "The author, on what was hard",
   path: [["31 October 2026", "The car study was submitted to an academic journal"], ["1 November 2026", "The plan for the price part was filed on OSF"], ["December 2026", "This site went up"]],
-  foot: "Qarorlar narxi (The Price of Decisions). An independent student research project. Last updated 14 December 2026."
+  foot: "Qarorlar narxi (The Price of Decisions). An independent student research project. Last updated 17 December 2026."
 }};
 
 function dur(y, m, lang) {
