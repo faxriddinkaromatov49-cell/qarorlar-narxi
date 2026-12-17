@@ -1,0 +1,13 @@
+[package]
+name = "cobalt3d"
+version = "0.1.0"
+edition = "2021"
+description = "Procedural low-poly Chevrolet Cobalt sedan, written as a GLB file"
+publish = false
+
+[dependencies]
+glam = "0.34"
+gltf-json = { version = "1.4", features = ["names"] }
+
+[profile.release]
+opt-level = 3
