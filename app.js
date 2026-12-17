@@ -175,6 +175,8 @@ uz: {
   ill_credit: "Illyustratsiya: sun'iy intellekt yordamida chizilgan",
   ill_note: "Rasmlar ikki modelni umumiy ko'rinishda ko'rsatadi, narxi olingan aniq versiyani emas.",
   ill_h: "Rasmlar",
+  model_credit: "3D mashina modeli: Kenney (kenney.nl), CC0",
+  model_note: "3D mashinalar umumiy sedan modeli, ikki modelni ifodalash uchun bo'yalgan.",
   ill_foot: "Saytdagi rasmlar (ikki mashina, Chorsu oldidagi ko'cha, paxta dalasi orasidagi yo'l) sun'iy intellekt yordamida chizilgan illyustratsiyalar, fotosurat emas.",
   alt_ill_cobalt: "Kumushrang Chevrolet Cobalt rasmi, o'ngga qaragan.",
   alt_ill_saga: "To'q qizil Proton Saga rasmi, chapga qaragan.",
@@ -350,6 +352,8 @@ en: {
   ill_credit: "Illustration: AI-generated",
   ill_note: "The drawings show the two models in general, not the exact versions whose prices are used.",
   ill_h: "Pictures",
+  model_credit: "3D car model: Kenney (kenney.nl), CC0",
+  model_note: "The 3D cars are a generic sedan model, recoloured to stand for the two models.",
   ill_foot: "The pictures on this site (the two cars, the street outside Chorsu, the road through cotton fields) are AI-generated illustrations, not photographs.",
   alt_ill_cobalt: "Drawing of a silver Chevrolet Cobalt, facing right.",
   alt_ill_saga: "Drawing of a maroon Proton Saga, facing left.",
@@ -922,3 +926,20 @@ if (window.ResizeObserver) { let w = 0; new ResizeObserver(() => { const n = $("
 render(); intro(); headerInit();
 addEventListener("resize", () => requestAnimationFrame(fitPlates));
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitPlates);
+/* Bo'lim sarlavhalari ekranga kirganda bir marta, qisqa paydo bo'ladi (harakat kamaytirilmagan bo'lsa). */
+if (!RM.matches && window.IntersectionObserver) {
+  const rvObs = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); rvObs.unobserve(e.target); } }), { threshold: 0.2 });
+  document.querySelectorAll("main > section:not(.hero) h2:not(.sr), main > section:not(.hero) > picture, #mashina figure").forEach((el) => {
+    if (el.getBoundingClientRect().top > innerHeight) { el.classList.add("rv"); rvObs.observe(el); }
+  });
+}
+/* 3D mashinalar: birinchi chizishdan keyin, faqat WebGL ishlasa, Save-Data o'chiq va harakat kamaytirilmagan bo'lsa.
+   Aks holda (yoki yuklash muvaffaqiyatsiz bo'lsa) illyustratsiyalar qoladi. */
+(function car3d() {
+  const c = navigator.connection;
+  if (RM.matches || (c && c.saveData) || !window.IntersectionObserver) return;
+  try { const g = document.createElement("canvas"); if (!(g.getContext("webgl2") || g.getContext("webgl"))) return; } catch (e) { return; }
+  const go = () => import("./car3d.js").then((m) => m.start()).catch((e) => { document.documentElement.classList.remove("has3d"); console.warn("3D off:", e && e.message); });
+  const idle = () => (window.requestIdleCallback ? requestIdleCallback(go, { timeout: 2000 }) : setTimeout(go, 300));
+  if (document.readyState === "complete") idle(); else addEventListener("load", idle, { once: true });
+})();
