@@ -329,6 +329,7 @@ uz: {
   voice_q: "Manba topish qiyin bo'ldi. To'g'ri xulosa chiqarish ham, uni odamlarga tushuntirish ham qiyin bo'ldi.", voice_by: "Muallif, nima qiyin bo'lgani haqida",
   path: [["2026 yil 31 oktabr", "Mashina tadqiqoti ilmiy jurnalga yuborildi"], ["2026 yil 1 noyabr", "Narx qismining rejasi OSF saytiga yozildi"], ["2026 yil dekabr", "Shu sayt ochildi"]],
   foot: "Qarorlar narxi. Mustaqil o'quvchi tadqiqoti. Oxirgi yangilanish: 2026 yil 17 dekabr.",
+  lic_file: "Litsenziya matni (LICENSE.md)",
   lic: "Sayt matni, ma'lumot fayllari va kodi <a href=\"https://creativecommons.org/licenses/by/4.0/\" rel=\"license noopener\">CC BY 4.0</a> litsenziyasi ostida: manbani (Qarorlar narxi va sayt manzili) ko'rsatib, erkin foydalanish mumkin. Rasmlar sun'iy intellekt yordamida chizilgan illyustratsiyalar. Iqtiboslar o'z manbalariga tegishli."
 },
 en: {
@@ -514,6 +515,7 @@ en: {
   voice_q: "Finding sources was hard. So was drawing the right conclusion, and then explaining it to people.", voice_by: "The author, on what was hard",
   path: [["31 October 2026", "The car study was submitted to an academic journal"], ["1 November 2026", "The plan for the price part was filed on OSF"], ["December 2026", "This site went up"]],
   foot: "Qarorlar narxi (The Price of Decisions). An independent student research project. Last updated 17 December 2026.",
+  lic_file: "Licence text (LICENSE.md)",
   lic: "The site's text, data files and code are licensed under <a href=\"https://creativecommons.org/licenses/by/4.0/\" rel=\"license noopener\">CC BY 4.0</a>: free to reuse with credit to Qarorlar narxi and the site address. The pictures are AI-generated illustrations. Quotations belong to their sources."
 }};
 

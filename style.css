@@ -3,8 +3,8 @@
 :root{
   color-scheme:light;
   --beton:#eceeed; --kuzov:#ffffff; --asfalt:#22262c; --asfalt-2:#2b3038; --chiziq:#f4c20d; --plita:#16181b;
-  --ink:var(--asfalt); --ink-2:#535b66; --line-2:#8a929c; --line:#d3d7da; --empty:#ffffff; --empty-ring:#c3c9ce;
-  --uz:#257de0; --my:#6f7c90; --th:#00a383;
+  --ink:var(--asfalt); --ink-2:#535b66; --line-2:#8a929c; --line:#d3d7da; --empty:#ffffff; --empty-ring:#858e98;
+  --uz:#257de0; --my:#6f7c90; --th:#008f74;
   --paint:var(--kuzov);
   --f-xc:"Sofia Sans Extra Condensed","Arial Narrow",system-ui,sans-serif;
   --f-c:"Sofia Sans Condensed","Arial Narrow",system-ui,sans-serif;
@@ -668,7 +668,7 @@ main>.studies+.hero{padding-top:clamp(.9rem,2vw,1.5rem)}
 
 /* Muallif tanlovi 17 Dec: qora tasma o'rniga rasmlardagi oqshom osmoni ranglari. */
 #qarorlar{background:linear-gradient(180deg,#1d2539 0%,#27304b 30%,#2f3756 65%,#3b3a5c 100%);--ink-2:#c3c8d4;--uz:#4d97ee}
-.next-study a{background:linear-gradient(100deg,#1d2539 0%,#2f3756 70%,#3b3a5c 100%)}
+.next-study a{background:linear-gradient(100deg,#1d2539 0%,#2f3756 70%,#3b3a5c 100%);color:#fff}
 .dc-fig{background:#27304b}
 .dc-cap-in{background:linear-gradient(to top,rgba(29,37,57,.92) 0,rgba(29,37,57,.7) 40%,rgba(29,37,57,0) 100%)}
 
@@ -676,7 +676,7 @@ main>.studies+.hero{padding-top:clamp(.9rem,2vw,1.5rem)}
    Qorong'i rejim (Mac/telefon dark mode) butun sahifani shu ranglarga o'tkazadi; yorug' rejimda faqat qora tasmalar. */
 .foot{background:#1d2539}
 @media (prefers-color-scheme:dark){
-  :root{--beton:#1c2338;--kuzov:#26304a;--asfalt-2:#161c2e;--line:#36405c;--line-2:#6c7591;--empty:#26304a;--empty-ring:#4e5878;--ink-2:#b3bad0;--uz:#4d97ee;--my:#97a3bb}
+  :root{--beton:#1c2338;--kuzov:#26304a;--asfalt-2:#161c2e;--line:#36405c;--line-2:#6c7591;--empty:#26304a;--empty-ring:#808aa6;--ink-2:#b3bad0;--uz:#4d97ee;--my:#97a3bb}
   body{background:linear-gradient(180deg,#1c2338 0%,#212944 45%,#272d4b 100%)}
   .top{background:rgba(28,35,56,.94)}
   .foot{background:#161c2e}
