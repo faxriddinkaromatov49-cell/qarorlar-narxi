@@ -975,6 +975,11 @@ function headerInit() {
   const upd = () => { ticking = false; const h = document.documentElement, p = h.scrollTop / Math.max(1, h.scrollHeight - innerHeight); bar.style.transform = `scaleX(${Math.min(1, Math.max(0, p))})`; };
   addEventListener("scroll", () => { if (!ticking) { ticking = true; requestAnimationFrame(upd); } }, { passive: true });
   upd();
+  /* Telefonda: pastga o'qiganda sarlavha yashirinadi, tepaga surilganda qaytadi. */
+  const top = $(".top"), narrow = matchMedia("(max-width:980px)"); let lastY = scrollY;
+  addEventListener("scroll", () => { const y = scrollY, d = y - lastY; if (Math.abs(d) < 6) return;
+    top.classList.toggle("hid", narrow.matches && d > 0 && y > 200 && !top.contains(document.activeElement)); lastY = y; }, { passive: true });
+  top.addEventListener("focusin", () => top.classList.remove("hid"));
   const ids = links.map((a) => a.getAttribute("href").slice(1));
   const setActive = () => {
     const line = innerHeight * 0.3; let cur = null, best = -Infinity;
