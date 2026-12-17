@@ -252,3 +252,8 @@ footer p{max-width:80ch}
 .bar.soft,.kbar.soft{background:linear-gradient(90deg,var(--uz) 0 1.5px,transparent 0 calc(100% - 3.5px),var(--uz) 0 calc(100% - 2px),transparent 0) 0 0/calc(100% / var(--n)) 100%,linear-gradient(var(--uz),var(--uz)) 0 0/100% 1.5px no-repeat,linear-gradient(var(--uz),var(--uz)) 0 100%/100% 1.5px no-repeat}
 .kbar.soft{width:38px;--n:4}
 .mk.r.soft{background:var(--navy);box-shadow:0 0 0 2px var(--ink) inset,0 0 0 2px var(--navy)}
+
+.tl-dev{max-width:48rem;margin-top:1.5rem}
+.tl-dev summary{color:var(--ink);font-weight:600}
+.tl-dev ol{padding-left:2rem;font-size:.95rem}
+.tl-dev li{margin-bottom:.4rem}
