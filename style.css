@@ -438,3 +438,64 @@ th{color:var(--ink-2)}
 .ev-scroll table{min-width:56rem;font-size:.875rem}
 .ev-scroll th,.ev-scroll td{vertical-align:top;padding:.4rem 1rem .4rem 0}
 .ev-scroll thead th{font-weight:600}
+
+/* ---------- Jurnal (editorial) qatlami: oq qog'oz, qora matn, bitta sariq aksent; ingichka bo'lim chiziqlari,
+   asimmetrik 7/5 ochilishlar, bosh harf (drop cap), iqtibos (pull quote), keng ekranda ustunli matn. ---------- */
+:root{--beton:#f7f7f4;--asfalt:#15171a;--ink-2:#4d545e;--rule:var(--asfalt)}
+@media (prefers-color-scheme:dark){:root{--beton:#17191d;--asfalt:#eef0f2;--ink-2:#a9b1bb}}
+/* Bo'lim ochilishi: to'liq ingichka chiziq, chap boshida qisqa sariq belgi. */
+.spread,#usul::before,#loyiha::before{border-top:1px solid var(--ink);background:linear-gradient(var(--chiziq),var(--chiziq)) 0 -1px/4.5rem 6px no-repeat}
+#usul::before,#loyiha::before{content:"";display:block;height:0;padding-top:clamp(1.25rem,2.5vw,2rem)}
+.spread{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);grid-template-areas:"head text";gap:1rem clamp(2rem,5vw,4rem);align-items:end;padding-top:clamp(1.25rem,2.5vw,2rem)}
+.spread>h2{grid-area:head}
+.spread>.intro{grid-area:text;margin:0;align-self:end}
+#mashina .spread h2,#hozir .spread h2,#usul h2,#loyiha h2,#qarorlar h2{font-family:var(--f-xc);font-size:clamp(2.6rem,6vw,4.75rem);line-height:.95;letter-spacing:0;max-width:16ch;margin:0}
+#usul h2,#loyiha h2{margin-bottom:1.75rem}
+#qarorlar h2{max-width:20ch;margin-bottom:1.25rem}
+.spread+.term{margin-top:2rem}
+/* Bosh harf: bo'limning birinchi xatboshisi. */
+.drop::first-letter{float:left;font-family:var(--f-xc);font-weight:800;font-size:4.1em;line-height:.78;margin:.08em .09em 0 0;color:var(--ink)}
+@supports (initial-letter:3){.drop::first-letter{float:none;initial-letter:3;font-size:inherit;line-height:inherit;margin:0 .14em 0 0}}
+#qarorlar .drop::first-letter{color:var(--chiziq)}
+/* Keng ekranda uzun matn ikki ustunda. */
+@media (min-width:1100px){
+  .flow{column-count:2;column-gap:2.5rem;column-rule:1px solid var(--line);max-width:none}
+  #qarorlar .flow{max-width:60rem}
+}
+/* Usul: birinchi (uzun) bo'lim keng, qolgan ikkitasi o'ng ustunda. */
+.cols{grid-template-columns:minmax(0,7fr) minmax(0,5fr);grid-template-areas:"a b" "a c";gap:2rem clamp(2rem,5vw,4rem)}
+.cols>.m-long{grid-area:a}
+.cols>div{border-top:1px solid var(--ink)}
+.cols>.m-long{border-top-width:3px}
+.cols h3{font-family:var(--f-c);font-weight:800;font-size:1.5rem;line-height:1.1}
+/* Iqtibos: matndan olingan jumla, katta serif, ustida sariq, ostida ingichka chiziq. */
+.pull{margin:0;padding:1rem 0 1.1rem;border:0;border-top:6px solid var(--chiziq);border-bottom:1px solid var(--ink);max-width:30rem}
+.pull p{font-family:var(--f-body);font-weight:400;font-size:clamp(1.25rem,2.1vw,1.5rem);line-height:1.32;margin:0;max-width:none}
+.pull p::before{content:"\201C";display:block;font-family:var(--f-body);font-weight:600;font-size:3em;line-height:.6;height:.42em;margin-bottom:.1em}
+.voice.pull{border-left:0;padding-left:0}
+.voice.pull footer{margin-top:.75rem}
+.finding.solo{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:1.5rem clamp(2rem,5vw,4rem);max-width:none;align-items:start}
+.finding.solo>div p{max-width:60ch}
+/* Grafiklar: yumaloq kartochka o'rniga gazeta rasm bloki. */
+.panel{background:none;border-radius:0;border-top:3px solid var(--ink);border-bottom:1px solid var(--line-2);padding:1rem 0 .9rem}
+.finding h3{font-family:var(--f-xc);font-size:clamp(1.75rem,3vw,2.6rem);line-height:1}
+/* Bir xil izoh uslubi: rasm va grafik ostidagi manba va muallif yozuvlari. */
+.src,.street figcaption,.tl-2016,.voice footer{font-family:var(--f-ui);font-size:.8125rem;line-height:1.45;color:var(--ink-2)}
+.street figcaption{border-bottom:1px solid var(--line-2);padding-bottom:.55rem}
+.src{border-top:1px solid var(--line);padding-top:.55rem}
+.news li{border-top-color:var(--ink)}
+.news time{font-family:var(--f-xc);font-size:1.75rem}
+.path time{font-family:var(--f-xc)}
+#mashina>.wrap{padding-top:clamp(2.5rem,6vw,4.5rem)}
+@media (max-width:860px){
+  .spread,.cols,.finding.solo{grid-template-columns:1fr;grid-template-areas:none}
+  .spread>h2,.spread>.intro,.cols>div,.cols>.m-long{grid-area:auto}
+  .spread{gap:1rem}
+  .pull{max-width:none}
+}
+@media (max-width:640px){
+  #mashina .spread h2,#hozir .spread h2,#usul h2,#loyiha h2,#qarorlar h2{font-size:clamp(2.2rem,10vw,2.8rem)}
+}
+/* Bosh harf serif: tor shriftda "I" ustunga o'xshab qolardi. Uzun tasma sarlavhasi kichikroq. */
+.drop::first-letter{font-family:var(--f-body);font-weight:600}
+#qarorlar h2{font-size:clamp(2.2rem,4.6vw,3.6rem);max-width:24ch}
