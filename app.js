@@ -863,7 +863,7 @@ function studies() {
 }
 /* 10 qaror kartalari: raqam va chiziq vaqt chizig'i bilan bir xil funksiyalardan (rowLbl, pct). Tartib DATA dagidek. */
 /* Karta rasmlari: img/qarorlar/{id}-480|960.webp (+ .jpg). Rasm kelganda id shu yerga qo'shiladi (tools/add_card_images.py chiqaradi). */
-const DC_IMG = new Set([]);
+const DC_IMG = new Set(["P1", "P2", "P4", "P5", "P6", "P8", "P10", "H1", "H2", "H6"]);
 let dcObs = null;
 const dcSeen = new Set();
 function gallery() {
