@@ -194,6 +194,7 @@ uz: {
   dc_h: "10 ta qaror bir qarashda",
   dc_cap: "Har karta bitta qaror. Raqam pul emas, yillar soni: zarari ochiq yozilgandan qaror bekor qilingungacha yoki hozirgacha.",   // delay_p ta'rifi
   dc_more: "Batafsil",
+  tl_all: "Hammasini bitta vaqt chizig'ida ko'rish",
   title: "Qarorlar narxi", skip: "Asosiy matnga o'tish", nav_label: "Sahifa bo'limlari",
   nav_car: "Mashina tadqiqoti", nav_now: "2026 yil", nav_delay: "10 ta qaror", nav_method: "Usul va manbalar", nav_about: "Loyiha haqida",
   hero_h1: "Nega hamma Chevrolet haydaydi?",
@@ -376,6 +377,7 @@ en: {
   dc_h: "The ten decisions at a glance",
   dc_cap: "One card per decision. The number is years, not money: from the first public report of the cost to repeal, or to now.",   // delay_p definition
   dc_more: "Details",
+  tl_all: "See all ten on one timeline",
   title: "The Price of Decisions (Qarorlar narxi)", skip: "Skip to main content", nav_label: "Page sections",
   nav_car: "The car study", nav_now: "In 2026", nav_delay: "Ten decisions", nav_method: "Method and sources", nav_about: "About",
   hero_h1: "Why does everyone drive a Chevrolet?",
@@ -813,6 +815,11 @@ function glossary() {
       const wrap = document.createElement("span"); wrap.className = "gl-wrap";
       wrap.innerHTML = `<button type="button" class="gl" aria-expanded="false" aria-controls="gl-${k}">${esc(m[0])}</button><span class="gl-note" id="gl-${k}" role="note" hidden>${esc(t().gl[k])}</span>`;
       after.replaceWith(wrap);
+      const pre = wrap.previousSibling, post = wrap.nextSibling;   // "(atama)" qavsi bilan bitta qatorda qolsin
+      if (pre && post && pre.nodeType === 3 && post.nodeType === 3 && pre.data.endsWith("(") && post.data.startsWith(")")) {
+        pre.data = pre.data.slice(0, -1); post.data = post.data.slice(1);
+        const nb = document.createElement("span"); nb.className = "gl-nb"; wrap.before(nb); nb.append("(", wrap, ")");
+      }
       break;
     }
   });
@@ -850,9 +857,13 @@ function evidence() {
 function studies() {
   $("#studies").innerHTML = `<p class="studies-h" id="studies-h">${t().studies_h}</p>` +
     `<a href="#mashina"><span class="st-ic car" aria-hidden="true"><i></i><i></i><i></i></span><b>${t().study_car}</b><span class="st-p">${t().study_car_p}</span></a>` +
-    `<a href="#qarorlar"><span class="st-ic dec" aria-hidden="true"></span><b>${t().nav_delay}</b><span class="st-p">${t().delay_h2}</span></a>`;
+    `<a href="#qarorlar"><span class="st-ic dec" aria-hidden="true"></span><b>${t().nav_delay}</b><span class="st-p">${t().delay_h2}</span></a>` +
+    // K-4: "qanday qilingan" birinchi ekranda. Faqat mavjud how / steps matnlari (how[0], steps[1][0], how[2]) va nav_method.
+    `<p class="st-how">${[t().how[0], t().steps[1][0], t().how[2]].map((x) => `<span>${x.replace(/\.$/, "")}</span>`).join("")}<a href="#usul">${t().nav_method}</a></p>`;
 }
 /* 10 qaror kartalari: raqam va chiziq vaqt chizig'i bilan bir xil funksiyalardan (rowLbl, pct). Tartib DATA dagidek. */
+/* Karta rasmlari: img/qarorlar/{id}-480|960.webp (+ .jpg). Rasm kelganda id shu yerga qo'shiladi (tools/add_card_images.py chiqaradi). */
+const DC_IMG = new Set([]);
 let dcObs = null;
 const dcSeen = new Set();
 function gallery() {
@@ -867,20 +878,25 @@ function gallery() {
     if (n > 0) bar += `<span class="seg${open ? " open" : ""}${r.noAct ? " soft" : ""}" style="--a:${pct(r.E)}%;--b:${pct(end)}%;--n:${n}"></span>`;
     bar += `<span class="mk e" style="--x:${pct(r.E)}%"></span>` + (open ? "" : `<span class="mk r${r.noAct ? " soft" : ""}" style="--x:${pct(end)}%"></span>`);
     const s = r.eSrc;
-    const harm = `${s.year}${r.eOrEarlier ? " " + k.orEarlier : ""}, ${a(loc(s.name), s.url)}`;
+    const harm = `${s.year}${r.eOrEarlier ? " " + k.orEarlier : ""}, ${a(loc(s.name), s.url).replace("<a ", `<a title="${esc(loc(s.name))}" `)}`;
+    const src = (f) => `img/qarorlar/${r.id}-480.${f} 480w, img/qarorlar/${r.id}-960.${f} 960w`, sz = "(max-width: 640px) 92vw, (max-width: 1000px) 46vw, 31vw";
+    const img = DC_IMG.has(r.id) ? `<picture class="dc-img" aria-hidden="true"><source type="image/webp" srcset="${src("webp")}" sizes="${sz}"><img src="img/qarorlar/${r.id}-480.jpg" srcset="${src("jpg")}" sizes="${sz}" width="480" height="320" loading="lazy" decoding="async" alt=""></picture>` : "";
     const act = r.rAct ? `${a(loc(r.rAct.name), r.rAct.url)}, ${fmtDate(r.rAct.date)}`
       : r.noAct ? `${k.keyNoAct}; ${r.noAct.year}, ${a(r.noAct.name, r.noAct.url)}` : ev.open;
     return `<li class="dc${open ? " is-open" : ""}${r.noAct ? " is-noact" : ""}" data-id="${r.id}">` +
-      `<h4 id="dc-h-${r.id}">${name}</h4>` +
+      img + `<h4 id="dc-h-${r.id}">${name}</h4>` +
       `<p class="dc-n">${big}</p>` +
       `<div class="dc-bar" aria-hidden="true"><div class="dc-rail">${bar}</div>` +
       `<div class="dc-ax"><span style="--x:0%">${TL_FROM}</span><span style="--x:${pct(2016)}%">2016</span><span style="--x:100%">${TL_TO}</span></div></div>` +
-      `<dl class="dc-meta"><div><dt>${k.harm}</dt><dd>${harm}</dd></div><div><dt>${k.act}</dt><dd>${act}</dd></div></dl>` +
+      `<dl class="dc-meta"><div><dt>${k.harm}</dt><dd class="dc-src">${harm}</dd></div><div><dt>${k.act}</dt><dd>${act}</dd></div></dl>` +
       `<button type="button" class="dc-go" aria-controls="tl-card-${r.id}" aria-describedby="dc-h-${r.id}">${t().dc_more}</button></li>`;
   }).join("");
+  document.querySelector(".dc-wrap").classList.toggle("has-img", DC_IMG.size > 0);
+  $("#dc-credit").hidden = !DC_IMG.size; $("#dc-credit").textContent = DC_IMG.size ? t().ill_credit : "";
   $("#dc-list").querySelectorAll(".dc-go").forEach((b) => b.addEventListener("click", () => {
     const id = b.closest(".dc").dataset.id, li = $(`#tl-rows .tl-row[data-id="${id}"]`); if (!li) return;
     const btn = li.querySelector(".tl-btn");
+    $("#tl-more").open = true;   // vaqt chizig'i yopiq blokda: avval u ochiladi
     if (btn.getAttribute("aria-expanded") !== "true") btn.click();
     li.scrollIntoView({ behavior: RM.matches ? "auto" : "smooth", block: "start" });
     btn.focus({ preventScroll: true });
