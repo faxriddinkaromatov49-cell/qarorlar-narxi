@@ -636,3 +636,20 @@ main>.studies+.hero{padding-top:clamp(.9rem,2vw,1.5rem)}
 .next-study a:hover b,.next-study a:focus-visible b{text-decoration:underline;text-underline-offset:.18em}
 .ns-img{display:flex;gap:6px}.ns-img img{width:104px;height:auto;display:block}
 @media (max-width:760px){.next-study a{grid-template-columns:auto 1fr}.ns-img{grid-column:1/-1;gap:4px}.ns-img img{width:calc((100% - 12px)/4)}}
+
+/* Katta rasmli kartalar (muallif so'rovi 17 Dec): 2 ustun, rasm ustida nom va raqam. */
+.dc-wrap.has-img{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:clamp(1.5rem,3.5vw,3rem);row-gap:clamp(2.5rem,5vw,3.75rem)}
+.has-img .dc{border-top:0;padding-top:0;background:none}
+.dc-fig{position:relative;margin:0 0 1rem;overflow:hidden;background:#1b1f27}
+.dc-fig .dc-img{margin:0}
+.dc-fig::before{content:"";position:absolute;left:0;top:0;width:3.5rem;height:5px;background:var(--chiziq);z-index:2}
+.dc-cap-in{position:absolute;inset:auto 0 0 0;padding:2.75rem clamp(1rem,2.5vw,1.5rem) clamp(.8rem,1.8vw,1.1rem);background:linear-gradient(to top,rgba(12,14,19,.9) 0,rgba(12,14,19,.7) 40%,rgba(12,14,19,0) 100%);color:#fff}
+.dc-cap-in h4{margin:0 0 .3rem;font-size:clamp(1.0625rem,1.7vw,1.3rem);line-height:1.2;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.5)}
+.dc-cap-in .dc-n{margin:0;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.5)}
+.dc-cap-in .dc-n b{font-size:clamp(3.4rem,6vw,4.75rem)}
+.has-img .dc.is-noact .dc-n{min-height:0;color:#e6e8ec}
+@media (max-width:760px){
+  .dc-wrap.has-img{grid-template-columns:1fr}
+  .dc-fig{margin-inline:calc(-1*var(--pad))}
+  .dc-cap-in{padding-inline:var(--pad)}
+}

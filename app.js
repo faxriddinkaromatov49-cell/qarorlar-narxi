@@ -884,13 +884,13 @@ function gallery() {
     bar += `<span class="mk e" style="--x:${pct(r.E)}%"></span>` + (open ? "" : `<span class="mk r${r.noAct ? " soft" : ""}" style="--x:${pct(end)}%"></span>`);
     const s = r.eSrc;
     const harm = `${s.year}${r.eOrEarlier ? " " + k.orEarlier : ""}, ${a(loc(s.name), s.url).replace("<a ", `<a title="${esc(loc(s.name))}" `)}`;
-    const src = (f) => `img/qarorlar/${r.id}-480.${f} 480w, img/qarorlar/${r.id}-960.${f} 960w`, sz = "(max-width: 640px) 92vw, (max-width: 1000px) 46vw, 31vw";
+    const src = (f) => `img/qarorlar/${r.id}-480.${f} 480w, img/qarorlar/${r.id}-960.${f} 960w`, sz = "(max-width: 760px) 100vw, 50vw";
     const img = DC_IMG.has(r.id) ? `<picture class="dc-img" aria-hidden="true"><source type="image/webp" srcset="${src("webp")}" sizes="${sz}"><img src="img/qarorlar/${r.id}-480.jpg" srcset="${src("jpg")}" sizes="${sz}" width="480" height="320" loading="lazy" decoding="async" alt=""></picture>` : "";
     const act = r.rAct ? `${a(loc(r.rAct.name), r.rAct.url)}, ${fmtDate(r.rAct.date)}`
       : r.noAct ? `${k.keyNoAct}; ${r.noAct.year}, ${a(r.noAct.name, r.noAct.url)}` : ev.open;
     return `<li class="dc${open ? " is-open" : ""}${r.noAct ? " is-noact" : ""}" data-id="${r.id}">` +
-      img + `<h4 id="dc-h-${r.id}">${name}</h4>` +
-      `<p class="dc-n">${big}</p>` +
+      (img ? `<div class="dc-fig">${img}<div class="dc-cap-in">` : "") + `<h4 id="dc-h-${r.id}">${name}</h4>` +
+      `<p class="dc-n">${big}</p>` + (img ? "</div></div>" : "") +
       `<div class="dc-bar" aria-hidden="true"><div class="dc-rail">${bar}</div>` +
       `<div class="dc-ax"><span style="--x:0%">${TL_FROM}</span><span style="--x:${pct(2016)}%">2016</span><span style="--x:100%">${TL_TO}</span></div></div>` +
       `<dl class="dc-meta"><div><dt>${k.harm}</dt><dd class="dc-src">${harm}</dd></div><div><dt>${k.act}</dt><dd>${act}</dd></div></dl>` +
@@ -911,7 +911,7 @@ function gallery() {
   document.documentElement.classList.add("js-reveal");
   if (!dcObs) dcObs = new IntersectionObserver((es) => es.forEach((e) => {
     if (!e.isIntersecting) return;
-    const c = e.target; c.style.setProperty("--d", (Array.from(c.parentNode.children).indexOf(c) % 3) * 70 + "ms");
+    const c = e.target; c.style.setProperty("--d", (Array.from(c.parentNode.children).indexOf(c) % 2) * 90 + "ms");
     c.classList.add("in"); dcSeen.add(c.dataset.id); dcObs.unobserve(c);
   }), { threshold: 0.25 });
   cards.forEach((c) => { if (dcSeen.has(c.dataset.id)) c.classList.add("in"); else dcObs.observe(c); });
