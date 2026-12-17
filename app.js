@@ -66,7 +66,15 @@ const DATA = {
               quote: "will bring immediate harm to Uzbekistan's new entrepreneurs",
               quoteUz: "O'zbekistonning yangi tadbirkorlariga darhol zarar keltiradi", url: "https://www.rferl.org/a/1082210.html" },
       rAct: { name: { uz: "Prezident farmoni PF-5177", en: "Presidential Decree UP-5177" }, date: "2017-09-02", url: "https://lex.uz/ru/acts/3326423" } },
-    { id: "P10", status: "collecting", D: null, E: null, R: null, Q: null, M: null, T: null, B: null, eSrc: null, rAct: null },
+    // P10: lex.uz da ochuvchi akt topilmadi (ikkala kodlovchi), shuning uchun R yo'q va L hisoblanmaydi.
+    // noAct: amalda o'zgargan yil (faqat yangilik manbasi). Chiziq bo'sh kataklar bilan chiziladi, yil soni yozilmaydi.
+    { id: "P10", status: "draft", D: null, E: 2002, eOrEarlier: true, R: null, Q: null, M: null, T: null, B: null,
+      noAct: { year: 2017, name: "RFE/RL", date: "2017-09-06", url: "https://www.rferl.org/a/kyrgyzstan-uzbekistan-major-border-checkpoint-reopened/28720427.html" },
+      eSrc: { name: "RFE/RL, Zamira Eshanova", year: 2002, date: "2002-10-18",
+              kind: { uz: "yangilik maqolasi", en: "news article" },
+              quote: "The artificial closure of the borders caused a sharp rise in the price",
+              quoteUz: "Chegaralarning sun'iy yopilishi narxning keskin oshishiga olib keldi", url: "https://www.rferl.org/a/1101120.html" },
+      rAct: null },
     { id: "H1", status: "draft", D: null, E: 2007, eOrEarlier: true, R: null, Q: null, M: null, T: null, B: null,
       eSrc: { name: { uz: "BMT Taraqqiyot dasturi (UNDP), siyosat sharhi \"Options for Continuing Energy Reforms in Uzbekistan\"", en: "UNDP policy brief \"Options for Continuing Energy Reforms in Uzbekistan\"" }, year: 2007,
               kind: { uz: "BMT hisoboti", en: "UN report" },
@@ -191,7 +199,11 @@ uz: {
   delay_rest: (n, names) => `Yana ${n} ta qaror ustida ish ketmoqda: ${names}.`,
   delay_status: (c) => `Hozirgi holat: 10 holatdan ${[c.done && `${c.done} tasi tayyor`, c.draft && `${c.draft} tasi qoralama`, c.collecting && `${c.collecting} tasida yillar yig'ilmoqda`].filter(Boolean).join(", ")}. Har holat tayyor bo'lgach chiziqda paydo bo'ladi.`,
   tl: {
-    keyD: "joriy qilingan", keyE: "zarari yozilgan", keyR: "bekor qilingan", keyBar: "bir katak bir yil", keyOpen: "hali bekor qilinmagan",
+    keyD: "joriy qilingan", keyE: "zarari yozilgan", keyR: "bekor qilingan", keyBar: "bir katak bir yil", keyOpen: "hali bekor qilinmagan", keyNoAct: "amalda o'zgargan, rasmiy hujjat topilmadi",
+    noActLbl: "rasmiy hujjat topilmadi",
+    noActCard: (y, src) => `Bekor qiluvchi rasmiy hujjat lex.uz saytida topilmadi. Amalda o'tish punktlari ${y} yildan ochila boshlagan (${src}). Loyiha qoidasi faqat rasmiy hujjat yilini oladi, shuning uchun bu qaror uchun yillar soni hisoblanmaydi.`,
+    chipNoAct: "Rasmiy hujjat topilmagani uchun hisoblanmaydi",
+    srNoAct: (r) => `Zarari ${r.E} yilda${r.eOrEarlier ? " yoki oldinroq" : ""} yozilgan. Amalda ${r.noAct.year} yildan o'zgargan, rasmiy hujjat topilmadi, yillar soni hisoblanmaydi.`,
     years: (n, e) => n === 0 ? "o'sha yili" : `${e ? "kamida " : ""}${n} yil`, sofar: (n, e) => `hozirgacha ${e ? "kamida " : ""}${n} yil`,
     orEarlier: "yoki oldinroq", earlyNote: "Bundan oldingi hujjatlar hali o'qilmagan, shuning uchun haqiqiy muddat bundan uzun bo'lishi mumkin.",
     guide: "2016: rahbariyat almashuvi", collecting: "yig'ilmoqda", draft: "qoralama",
@@ -303,7 +315,11 @@ en: {
   delay_rest: (n, names) => `${n === 1 ? "One more decision is" : `${["", "", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"][n] || n} more decisions are`} in progress: ${names}.`,
   delay_status: (c) => `Status: of 10 cases, ${[c.done && `${c.done} finished`, c.draft && `${c.draft} in draft`, c.collecting && `${c.collecting} still being collected`].filter(Boolean).join(", ")}. Each case appears on the timeline once it is ready.`,
   tl: {
-    keyD: "introduced", keyE: "cost first reported", keyR: "repealed", keyBar: "one square per year", keyOpen: "not yet repealed",
+    keyD: "introduced", keyE: "cost first reported", keyR: "repealed", keyBar: "one square per year", keyOpen: "not yet repealed", keyNoAct: "changed in practice, no formal act found",
+    noActLbl: "no formal act found",
+    noActCard: (y, src) => `No formal repealing act was found on lex.uz, the official legal database. In practice the crossing points began to reopen in ${y} (${src}). The project's rule counts only the year of a formal act, so no number of years is computed for this decision.`,
+    chipNoAct: "Not computed because no formal act was found",
+    srNoAct: (r) => `Harm documented ${r.E}${r.eOrEarlier ? " or earlier" : ""}. Changed in practice from ${r.noAct.year}, no formal act found, no number of years computed.`,
     years: (n, e) => n === 0 ? "same year" : `${e ? "at least " : ""}${n} year${n === 1 ? "" : "s"}`, sofar: (n, e) => `${e ? "at least " : ""}${n} year${n === 1 ? "" : "s"} so far`,
     orEarlier: "or earlier", earlyNote: "Earlier documents have not been read yet, so the real span may be longer.",
     guide: "2016: change of leadership", collecting: "collecting", draft: "draft",
@@ -472,7 +488,7 @@ function tlKey() {
   const k = t().tl;
   $("#tl-key").innerHTML =
     `<li><span><i class="mk d"></i>${k.keyD}</span><span><i class="mk e"></i>${k.keyE}</span><span><i class="mk r"></i>${k.keyR}</span></li>` +
-    `<li><span><i class="kbar"></i>${k.keyBar}</span><span><i class="kbar open"></i>${k.keyOpen}</span></li>`;
+    `<li><span><i class="kbar"></i>${k.keyBar}</span><span><i class="kbar open"></i>${k.keyOpen}</span><span><i class="kbar soft"></i>${k.keyNoAct}</span></li>`;
 }
 function tlAxis() {
   const small = $("#tl-axis").clientWidth < 560;
@@ -484,6 +500,13 @@ function tlAxis() {
 function tlTrack(r) {
   const k = t().tl, L = delayL(r);
   if (r.status === "collecting" || r.E == null) return `<span class="rail empty"><span class="g16" style="--x:${pct(2016)}%"></span><span class="muted">${k.collecting}</span></span>`;
+  if (r.noAct) {   // akt topilmagan: bo'sh kataklar, yil soni yo'q
+    const n = r.noAct.year - r.E;
+    return `<span class="rail"><span class="g16" style="--x:${pct(2016)}%"></span>` +
+      `<span class="bar soft" style="--a:${pct(r.E)}%;--b:${pct(r.noAct.year)}%;--n:${n}"></span>` +
+      `<span class="lbl" style="--x:${pct(r.E)}%">${k.noActLbl}</span>` +
+      `<span class="mk e" style="--x:${pct(r.E)}%"></span><span class="mk r soft" style="--x:${pct(r.noAct.year)}%"></span></span>`;
+  }
   const open = r.R == null, end = open ? TL_TO : r.R;
   const lbl = delayLbl(r);
   const far = pct(r.E) > 62;
@@ -511,15 +534,15 @@ function tlCard(r) {
     (s.kind ? `<p class="small kind">${k.kindLbl}: ${esc(loc(s.kind))}</p>` : "") +
     (r.eOrEarlier ? `<p class="muted small">${k.earlyNote}</p>` : "") +
     (s.quote ? `<blockquote lang="${enQuote ? qLang : lang}">${esc(loc(s.quote))}</blockquote>${gloss}` : "") + `</div>`;
-  h += `<div><h4>${k.act}</h4>` + (r.rAct ? `<p class="yr">${r.R}</p><p>${link(loc(r.rAct.name), r.rAct.url)}, ${fmtDate(r.rAct.date)}</p>` : `<p>${k.notYet}</p>`) + `</div>`;
+  h += `<div><h4>${k.act}</h4>` + (r.rAct ? `<p class="yr">${r.R}</p><p>${link(loc(r.rAct.name), r.rAct.url)}, ${fmtDate(r.rAct.date)}</p>` : r.noAct ? `<p>${k.noActCard(r.noAct.year, `${link(r.noAct.name, r.noAct.url)}, ${fmtDate(r.noAct.date)}`)}</p>` : `<p>${k.notYet}</p>`) + `</div>`;
   // Uch holat: true, false, null (hali tekshirilmagan). M va T faqat bekor qilingan qarorga tegishli (T: R dan oldingi 2 yil).
   const st = (v) => v === true ? "yes" : v === false ? "no" : "na";
   const chip = (cls, text) => `<li class="chip ${cls}">${text}</li>`;
   const two = (c, v) => `<span>${c.lbl}:</span> <b>${c[st(v)]}</b>`;
   const open = r.R == null;
   h += `<ul class="tl-chips">` +
-    (open ? chip("na", `<b>${k.chipM.open}</b>`) : r.M == null ? "" : chip(st(r.M), `<b>${k.chipM[st(r.M)]}</b>`)) +
-    (open ? chip("na", `<span>${k.chipT.lbl}:</span> <b>${k.chipT.open}</b>`) : chip(st(r.T), two(k.chipT, r.T))) +
+    (r.noAct ? chip("na", `<b>${k.chipNoAct}</b>`) : open ? chip("na", `<b>${k.chipM.open}</b>`) : r.M == null ? "" : chip(st(r.M), `<b>${k.chipM[st(r.M)]}</b>`)) +
+    (r.noAct ? "" : open ? chip("na", `<span>${k.chipT.lbl}:</span> <b>${k.chipT.open}</b>`) : chip(st(r.T), two(k.chipT, r.T))) +
     chip(st(r.B), two(k.chipB, r.B)) + `</ul>` +
     `<ul class="tl-wide tl-help muted small">${k.chipHelp.map((x) => `<li>${x}</li>`).join("")}</ul>`;
   if (r.status === "draft") h += `<p class="tl-wide muted small">${k.draftNote}</p>`;
@@ -539,7 +562,7 @@ function timeline() {
   $("#tl-rows").innerHTML = rows.map((r) => {
     const c = t().cases[r.id], L = delayL(r), isOpen = tlOpen.has(r.id);
     const tag = r.status === "draft" ? ` <em class="tag">${k.draft}</em>` : "";
-    const sr = (r.status === "collecting" || r.E == null) ? k.srCollecting : k.sr({ ...r, L, lbl: delayLbl(r) });
+    const sr = (r.status === "collecting" || r.E == null) ? k.srCollecting : r.noAct ? k.srNoAct(r) : k.sr({ ...r, L, lbl: delayLbl(r) });
     return `<li class="tl-row ${r.status}"><button type="button" class="tl-btn" aria-expanded="${isOpen}" aria-controls="tl-card-${r.id}">` +
       `<span class="tl-name"><b>${c[0]}</b>${tag}<span class="sr">. ${sr}</span></span>` +
       `<span class="tl-track" aria-hidden="true">${tlTrack(r)}</span><span class="chev" aria-hidden="true"></span></button>` +

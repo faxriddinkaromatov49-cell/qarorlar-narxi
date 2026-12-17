@@ -247,3 +247,8 @@ footer p{max-width:80ch}
 .voice p{font-size:clamp(1.25rem,2.4vw,1.6rem);line-height:1.35;margin:0 0 .5rem;max-width:none}
 .voice footer{padding:0;border:0;font-family:var(--display);font-size:.9rem;color:var(--ink-2)}
 @media (max-width:640px){.tl-row.collecting .tl-track{min-height:1.5rem}}
+
+/* Akt topilmagan holat (P10): bo'sh kataklar, to'ldirilmagan belgi */
+.bar.soft,.kbar.soft{background:linear-gradient(90deg,var(--uz) 0 1.5px,transparent 0 calc(100% - 3.5px),var(--uz) 0 calc(100% - 2px),transparent 0) 0 0/calc(100% / var(--n)) 100%,linear-gradient(var(--uz),var(--uz)) 0 0/100% 1.5px no-repeat,linear-gradient(var(--uz),var(--uz)) 0 100%/100% 1.5px no-repeat}
+.kbar.soft{width:38px;--n:4}
+.mk.r.soft{background:var(--navy);box-shadow:0 0 0 2px var(--ink) inset,0 0 0 2px var(--navy)}
