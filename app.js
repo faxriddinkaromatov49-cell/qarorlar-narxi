@@ -54,7 +54,7 @@ const DATA = {
               quoteUz: "Insoniy bahosi katta (talabalar va davlat xodimlari jalb qilingan paxta terimi haqida)", url: "https://www.cacianalyst.org/publications/field-reports/item/7376-field-reports-caci-analyst-2000-11-8-art-7376.html" },
       rAct: { name: { uz: "Vazirlar Mahkamasi qarori 349-son", en: "Cabinet of Ministers Resolution No. 349" }, date: "2018-05-10", url: "https://lex.uz/ru/docs/3730223" } },
     // P6: ikkinchi kodlovchi E 1996 (sanasiz muqova) berdi; muallif 2026-12-15 kartada 1997 ni qoldirdi. D bahsli (1992 yoki 1993), shuning uchun null.
-    { id: "P6", status: "draft", D: null, E: 1997, eOrEarlier: true, R: 2020, Q: 1993, qAct: { name: { uz: "Vazirlar Mahkamasi qarori 13-son", en: "Cabinet of Ministers Resolution No. 13" }, url: "https://lex.uz/docs/569772" }, M: true, T: true, B: false,
+    { id: "P6", status: "draft", D: null, E: 1997, eOrEarlier: true, R: 2020, Q: 1993, qAct: { name: { uz: "Vazirlar Mahkamasi qarori 13-son", en: "Cabinet of Ministers Resolution No. 13" }, url: "https://lex.uz/docs/569772" }, M: true, T: true, after: { uz: "2021 yilgi qaror (PQ-10) fermerdan sug'oriladigan har gektardan taxminan 2,5 tonna donni birjada bozor narxida sotishni talab qiladi. Bu davlatga topshirish rejasi emas, lekin majburiyat butunlay yo'qolmagan.", en: "A 2021 resolution (PQ-10) requires farmers to sell about 2.5 tonnes of grain per irrigated hectare on the commodity exchange at the market price. This is not a delivery quota to the state, but an obligation remains.", url: "https://lex.uz/docs/5729391" }, B: false,
       eSrc: { name: { uz: "Chabot va Kyle, Kornell universiteti ishchi hujjati 97-12", en: "Chabot and Kyle, Cornell University working paper 97-12" }, year: 1997, date: "1997-07",
               kind: { uz: "universitet ishchi hujjati", en: "university working paper" },
               quote: "Wheat is a losing proposition for farmers in both Karakalpakstan and in Khorezm.",
@@ -540,7 +540,7 @@ function tlCard(r) {
     (s.kind ? `<p class="small kind">${k.kindLbl}: ${esc(loc(s.kind))}</p>` : "") +
     (r.eOrEarlier ? `<p class="muted small">${k.earlyNote}</p>` : "") +
     (s.quote ? `<blockquote lang="${enQuote ? qLang : lang}">${esc(loc(s.quote))}</blockquote>${gloss}` : "") + `</div>`;
-  h += `<div><h4>${k.act}</h4>` + (r.rAct ? `<p class="yr">${r.R}</p><p>${link(loc(r.rAct.name), r.rAct.url)}, ${fmtDate(r.rAct.date)}</p>` : r.noAct ? `<p>${k.noActCard(r.noAct.year, `${link(r.noAct.name, r.noAct.url)}, ${fmtDate(r.noAct.date)}`)}</p>` : `<p>${k.notYet}</p>`) + (r.Q != null && r.qAct ? `<p class="muted small">${k.partial(r.Q, link(loc(r.qAct.name), r.qAct.url))}</p>` : "") + `</div>`;
+  h += `<div><h4>${k.act}</h4>` + (r.rAct ? `<p class="yr">${r.R}</p><p>${link(loc(r.rAct.name), r.rAct.url)}, ${fmtDate(r.rAct.date)}</p>` : r.noAct ? `<p>${k.noActCard(r.noAct.year, `${link(r.noAct.name, r.noAct.url)}, ${fmtDate(r.noAct.date)}`)}</p>` : `<p>${k.notYet}</p>`) + (r.after ? `<p class="muted small">${esc(loc(r.after))} ${link("lex.uz", r.after.url)}</p>` : "") + (r.Q != null && r.qAct ? `<p class="muted small">${k.partial(r.Q, link(loc(r.qAct.name), r.qAct.url))}</p>` : "") + `</div>`;
   // Uch holat: true, false, null (hali tekshirilmagan). M va T faqat bekor qilingan qarorga tegishli (T: R dan oldingi 2 yil).
   const st = (v) => v === true ? "yes" : v === false ? "no" : "na";
   const chip = (cls, text) => `<li class="chip ${cls}">${text}</li>`;
