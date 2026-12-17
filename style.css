@@ -88,9 +88,8 @@ h1{font-family:var(--f-xc);font-size:clamp(3rem,8.4vw,6.75rem);line-height:.92;l
 .cars{display:grid;grid-template-columns:1fr 1fr;gap:0 clamp(.75rem,2vw,1.5rem);align-items:start}
 .car{min-width:0;container-type:inline-size}
 .car-photo{position:relative}
-.car-photo img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:6px;background:var(--line)}
-.car.uz .car-photo img{object-position:55% 60%}
-.car.my .car-photo img{object-position:50% 55%}
+/* Illyustratsiyalar shaffof fonda: ramka yo'q, ikkalasi bir xil 2:1 maydonda, g'ildiraklar bir chiziqda (rasmda 93,5%). */
+.car-photo img{display:block;width:100%;height:auto;aspect-ratio:2/1;object-fit:contain}
 .plate{position:absolute;left:14px;bottom:0;translate:0 50%;margin:0;display:flex;align-items:stretch;border:2.5px solid var(--plita);border-radius:6px;background:var(--kuzov);color:var(--plita);outline:2px solid var(--beton);font-family:var(--f-ui);line-height:1}
 .plate.my{background:var(--plita);color:#fff}
 .plate .pc{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:0 .35rem;border-right:2.5px solid var(--plita);font-weight:800;font-size:.6875rem;letter-spacing:.03em}
@@ -104,8 +103,9 @@ h1{font-family:var(--f-xc);font-size:clamp(3rem,8.4vw,6.75rem);line-height:.92;l
 @keyframes press{from{opacity:0;transform:translateY(-6px) rotate(-3deg)}to{opacity:1;transform:none}}
 @media (prefers-color-scheme:dark){.plate{color:#16181b;background:#fff}.plate.my{outline-color:#6b7480}.plate.uz{background:#fff}}
 .credit{font-family:var(--f-ui);font-size:.75rem;line-height:1.35;color:var(--ink-2);margin:.3rem 0 0}
-.car .credit{margin-left:calc(var(--pw,7rem) + 26px);text-align:right;min-height:1.6em}
-.car.narrow .credit{margin-left:0;text-align:left;margin-top:calc(var(--ph,2.6rem)/2 + .3rem);min-height:0}
+.ill-credit{grid-column:1/-1;margin-top:.55rem}
+/* Belgi mashina ostida turadi: yuqori qirrasi g'ildiraklar chizig'ida, faqat soya ustiga chiqadi. */
+.car-photo .plate{position:relative;left:auto;bottom:auto;translate:none;width:max-content;margin:-3.4% 0 0}
 .credit a{padding:14px 0;margin:-14px 0}
 .car-name{font-family:var(--f-ui);font-weight:600;font-size:.9375rem;line-height:1.35;margin:.7rem 0 .1rem}
 .car-who{font-family:var(--f-ui);font-size:.8125rem;line-height:1.35;color:var(--ink-2);margin:0 0 .55rem}
@@ -165,9 +165,14 @@ details.more p,details.more li{max-width:66ch}
 /* ---------- Mashina tadqiqoti ---------- */
 #mashina{margin-top:var(--gap-s)}
 .street{margin:0}
-.street img{width:100%;aspect-ratio:21/8;object-fit:cover;object-position:50% 88%;background:var(--line)}
+.street img{display:block;width:100%;height:auto;aspect-ratio:16/7;object-fit:cover;object-position:50% 70%;background:var(--line)}
 .street figcaption{max-width:calc(var(--max) + 2*var(--pad));margin:0 auto;padding:.55rem var(--pad) 0;display:flex;justify-content:space-between;gap:.25rem 2rem;flex-wrap:wrap;font-family:var(--f-ui);font-size:.8125rem;line-height:1.4;color:var(--ink-2)}
 .street figcaption .credit{margin:0;font-size:.75rem}
+/* 10 ta qaror: yo'l illyustratsiyasi tasmaning ochilishi, pastki qismi tasma rangiga singib ketadi. */
+.road{position:relative;margin:calc(-1*var(--gap-s)) 0 clamp(1.5rem,4vw,2.75rem);overflow:hidden}
+.road img{display:block;width:100%;height:auto;aspect-ratio:3/1;object-fit:cover;object-position:50% 58%}
+.road::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(to bottom,color-mix(in srgb,var(--navy) 12%,transparent) 0%,color-mix(in srgb,var(--navy) 22%,transparent) 50%,var(--navy) 100%)}
 #mashina h2,#hozir h2,#qarorlar h2,#usul h2,#loyiha h2{font-family:var(--f-c);font-size:clamp(2rem,4.6vw,3.25rem);line-height:1;max-width:22ch;margin:0 0 1rem}
 #mashina>.wrap{padding-top:clamp(2rem,5vw,3.5rem)}
 .intro{max-width:66ch}
@@ -330,8 +335,7 @@ th{color:var(--ink-2)}
 /* ---------- Loyiha haqida ---------- */
 #loyiha{padding-top:var(--gap-s);padding-bottom:var(--gap-s)}
 .about{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:2rem clamp(2rem,5vw,4rem);align-items:start}
-.about-photo img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:6px;background:var(--line)}
-.about-photo .credit{margin-top:.45rem}
+.about>.voice{margin:0;align-self:center}
 .voice{margin:1.75rem 0 0;padding:0 0 0 1.25rem;border-left:4px solid var(--uz);max-width:46rem}
 .voice p{font-size:clamp(1.25rem,2.4vw,1.625rem);line-height:1.35;margin:0 0 .5rem;max-width:none}
 .voice footer{font-family:var(--f-ui);font-size:.9375rem;color:var(--ink-2)}
@@ -346,8 +350,7 @@ th{color:var(--ink-2)}
 .foot :focus-visible{outline-color:var(--chiziq)}
 .foot p{max-width:80ch}
 .foot-h{font-family:var(--f-ui);font-weight:600;font-size:1rem;margin:1.5rem 0 .5rem}
-.photo-list{margin:0;padding-left:1.1rem;max-width:90ch;color:#dfe3e8}
-.photo-list li{margin-bottom:.4rem}
+.ill-foot{margin:0;color:#dfe3e8}
 
 /* ---------- Atamalar ---------- */
 .gl-wrap{position:relative;display:inline}
@@ -368,7 +371,8 @@ th{color:var(--ink-2)}
   .how-l{display:contents}
   .how-go{order:2}
   .why,.tl-after,.about,.finding{grid-template-columns:1fr}
-  .street img{aspect-ratio:4/3;object-position:42% 80%}
+  .street img{aspect-ratio:3/2;object-position:40% 70%}
+  .about>.voice{margin-top:.5rem}
   .street figcaption{flex-direction:column}
   .steps{grid-template-columns:1fr;gap:1rem}
   .steps li{padding:0 0 0 1.75rem}
@@ -393,6 +397,7 @@ th{color:var(--ink-2)}
   .car-name{font-size:.8125rem;margin-top:.5rem}
   .car-who{font-size:.75rem}
   .grid{gap:2.5px}
+  .road img{aspect-ratio:2/1}
   .tl{--namew:0px;--gap:.75rem;--inset:16px}
   .tl-axis{margin-left:0;margin-right:0}
   .tl-btn{grid-template-columns:minmax(0,1fr) var(--chevw);row-gap:.35rem;padding:.75rem 0 .6rem}

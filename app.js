@@ -148,7 +148,6 @@ uz: {
   meta_desc: "O'zbekistonning iqtisodiy qarorlari oddiy oilaga qanchaga tushishini o'lchaydigan mustaqil tadqiqot loyihasi.",   // index.html dagi mavjud meta matni
   privacy: "Yozganingiz hech qayerga yuborilmaydi va saqlanmaydi.",   // calc_note oxirgi gapi, so'zma-so'z
   calc_more: "Bu hisob qanday qilingan?",   // ochiladigan blok sarlavhasi (calc_hint shu ichida)
-  photo_note: "Rasmlar shu ikki modelni ko'rsatadi, narxi olingan aynan o'sha versiyani emas. Saga rasmi 2019 yilgi Standard avtomat, narx esa Proton Saga 1.3 Standard uchun.",   // kreditlar.json (Commons tavsifi) va DATA.sagaYearsMY izohi, src price[3]
   kf_h: "Asosiy topilmalar",
   kf1_n: (a, b) => `${a} oy va ${b} oy`,   // a, b DATA dan hisoblanadi (avg_line dagi raqamlar bilan bir xil)
   kf1_p: "Yangi mashina necha oylik daromadga teng, ikkala davlatda bir xil o'lchov (jon boshiga YaIM) bilan: O'zbekistonda Cobalt, Malayziyada Proton Saga.",   // avg_line, uz_head, my_head
@@ -172,16 +171,14 @@ uz: {
     ["Cheklovlar", "Hisob nimani ko'rsatmasligi har bo'limda ochiq yozilgan.", "#why", "not_h"]   // not_h, tl_not_h
   ],
   limits_more: (n) => `Yana ${n} ta cheklov`,
-  photos_h: "Rasmlar",
-  photo_credit: (a, l, c) => `Foto: ${a}, ${l}, ${c}`,   // kreditlar.json credit_format_uz
-  photo_chorsu: "Chorsu bozori oldidagi to'xtash joyi, Toshkent, 2023 yil iyun.",   // Commons: 2023-06-06, Chorsu Bazar, Tashkent
-  photo_taken: "Olingan sana", photo_changed: "O'zgartirilgan",
-  photo_chg: { cobalt: "kesilgan", saga: "kesilgan", chorsu: "kesilgan, raqam belgilari o'chirilgan", cobaltOq: "kichraytirilgan, raqam belgisi o'chirilgan" },
-  photo_chg_full: { cobalt: "4:3 ga kesilgan, kichraytirilgan, raqam belgisi o'chirilgan, qayta siqilgan", saga: "4:3 ga kesilgan, kichraytirilgan, qayta siqilgan", chorsu: "16:9 ga kesilgan, kichraytirilgan, raqam belgilari o'chirilgan, qayta siqilgan", cobaltOq: "kichraytirilgan, raqam belgisi o'chirilgan, qayta siqilgan" },
-  alt_cobalt: "Hovlida turgan kumushrang Chevrolet Cobalt, Toshkent, Chilonzor.",   // kreditlar.json alt_uz
-  alt_saga: "Savdo markazida ko'rgazmaga qo'yilgan to'q qizil Proton Saga, old tomondan. Malayziya, Penang.",
-  alt_chorsu: "Toshkentdagi Chorsu bozori gumbazi oldida qator turgan oq Chevrolet mashinalari, o'rtasida bitta qora yo'ltanlamas.",
-  alt_cobalt_oq: "Ho'l yo'l chetida turgan oq Chevrolet Cobalt, yuqoridan olingan.",
+  // Rasmlar: sayt egasi ChatGPT bilan chizdirgan illyustratsiyalar (2026-12-17), haqiqiy fotosurat emas.
+  ill_credit: "Illyustratsiya: sun'iy intellekt yordamida chizilgan",
+  ill_note: "Rasmlar ikki modelni umumiy ko'rinishda ko'rsatadi, narxi olingan aniq versiyani emas.",
+  ill_h: "Rasmlar",
+  ill_foot: "Saytdagi rasmlar (ikki mashina, Chorsu oldidagi ko'cha, paxta dalasi orasidagi yo'l) sun'iy intellekt yordamida chizilgan illyustratsiyalar, fotosurat emas.",
+  alt_ill_cobalt: "Kumushrang Chevrolet Cobalt rasmi, o'ngga qaragan.",
+  alt_ill_saga: "To'q qizil Proton Saga rasmi, chapga qaragan.",
+  alt_ill_kocha: "Toshkentdagi Chorsu bozoriga o'xshash naqshli gumbaz oldida qator turgan oq sedanlar rasmi.",
   gl: {   // matn_audit.md G bo'limi ta'riflari
     boj: "Boj: chet eldan kelgan molga davlat qo'shadigan to'lov. Mahalliy mashina uni to'lamaydi.",
     yaim: "Jon boshiga YaIM (yalpi ichki mahsulot): mamlakat bir yilda ishlab chiqargan hamma narsaning qiymati, aholi soniga bo'lingan. Bu maosh emas: davlatlarni bir xil o'lchov bilan solishtirish uchun ishlatiladi.",
@@ -326,7 +323,6 @@ en: {
   meta_desc: "An independent research project that measures what Uzbekistan's economic decisions cost an ordinary family.",   // meta description, EN of the existing UZ text
   privacy: "What you type is not sent or saved anywhere.",   // last sentence of calc_note, verbatim
   calc_more: "How is this calculated?",
-  photo_note: "The photos show the two models, not the exact version whose price is used. The Saga in the photo is a 2019 Standard automatic; the price is for the Proton Saga 1.3 Standard.",   // kreditlar.json (Commons description), DATA.sagaYearsMY comment, src price[3]
   kf_h: "Key findings",
   kf1_n: (a, b) => `${a} months and ${b}`,   // a, b computed from DATA (same numbers as avg_line)
   kf1_p: "A new car in months of income, measured the same way in both countries (output per person): the Cobalt in Uzbekistan, the Proton Saga in Malaysia.",   // avg_line, uz_head, my_head
@@ -350,16 +346,14 @@ en: {
     ["Limits", "Each part says openly what its numbers do not show.", "#why", "not_h"]   // not_h, tl_not_h
   ],
   limits_more: (n) => `${n} more limits`,
-  photos_h: "Photos",
-  photo_credit: (a, l, c) => `Photo: ${a}, ${l}, ${c}`,   // kreditlar.json credit_format_en
-  photo_chorsu: "The car park outside Chorsu bazaar, Tashkent, June 2023.",   // Commons: 2023-06-06, Chorsu Bazar, Tashkent
-  photo_taken: "Taken", photo_changed: "Changes",
-  photo_chg: { cobalt: "cropped", saga: "cropped", chorsu: "cropped, number plates removed", cobaltOq: "resized, number plate removed" },
-  photo_chg_full: { cobalt: "cropped to 4:3, resized, number plate characters removed, recompressed", saga: "cropped to 4:3, resized, recompressed", chorsu: "cropped to 16:9, resized, number plates removed, recompressed", cobaltOq: "resized, number plate removed, recompressed" },
-  alt_cobalt: "A silver Chevrolet Cobalt parked in a tree-shaded yard in Chilonzor, Tashkent.",   // kreditlar.json alt_en
-  alt_saga: "A maroon Proton Saga on display in a shopping centre in Penang, Malaysia, seen from the front.",
-  alt_chorsu: "A row of white Chevrolets, with one black SUV among them, parked in front of the tiled dome of Chorsu bazaar in Tashkent.",
-  alt_cobalt_oq: "A white Chevrolet Cobalt parked at the edge of a wet road, seen from above.",
+  // Pictures: illustrations the site owner generated with ChatGPT (2026-12-17), not photographs.
+  ill_credit: "Illustration: AI-generated",
+  ill_note: "The drawings show the two models in general, not the exact versions whose prices are used.",
+  ill_h: "Pictures",
+  ill_foot: "The pictures on this site (the two cars, the street outside Chorsu, the road through cotton fields) are AI-generated illustrations, not photographs.",
+  alt_ill_cobalt: "Drawing of a silver Chevrolet Cobalt, facing right.",
+  alt_ill_saga: "Drawing of a maroon Proton Saga, facing left.",
+  alt_ill_kocha: "Drawing of white sedans parked in a row in front of a tiled dome like that of Chorsu bazaar in Tashkent.",
   gl: {   // matn_audit.md section G definitions
     boj: "Import duty: a tax the state adds to goods from abroad. A locally built car does not pay it.",
     yaim: "GDP per capita: the value of everything a country produces in a year, divided by its population. It is not a wage: it is used to compare countries on the same measure.",
@@ -581,9 +575,7 @@ function fitPlates() {
   const apply = () => plates.forEach((p) => p.querySelector(".pv").style.setProperty("--pf", fs + "px"));
   apply();
   while (!fits() && fs > 18) { fs -= 1; apply(); }
-  const narrow = plates.some((p) => p.parentNode.clientWidth - p.offsetWidth - 26 < 150);
-  plates.forEach((p) => { const car = p.closest(".car");
-    car.style.setProperty("--pw", p.offsetWidth + "px"); car.style.setProperty("--ph", p.offsetHeight + "px"); car.classList.toggle("narrow", narrow); });
+  plates.forEach((p) => p.closest(".car").style.setProperty("--ph", p.offsetHeight + "px"));
 }
 function fmtInput() {
   const el = $("#pay"), d = el.value.replace(/\D/g, "").slice(0, 12);
@@ -762,24 +754,9 @@ function timeline() {
   DATA.delay.forEach((r) => { n[r.status] = (n[r.status] || 0) + 1; });
   $("#delay-status").textContent = t().delay_status(n);
 }
-/* Rasmlar: muallif, litsenziya va havolalar rasmlar/kreditlar.json dan (Wikimedia Commons API, 2026-12-17). */
-const PHOTOS = {
-  cobalt: { title: "File:Chevrolet Cobalt. Chilonzor-5 avenue, Tashkent, Uzbekistan.jpg", page: "https://commons.wikimedia.org/wiki/File:Chevrolet_Cobalt._Chilonzor-5_avenue,_Tashkent,_Uzbekistan.jpg", author: "Jamshid Nurkulov", license: "CC BY-SA 4.0", licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/", taken: "2025-06-13" },
-  saga: { title: "File:2019 Proton Saga Standard AT (1).jpg", page: "https://commons.wikimedia.org/wiki/File:2019_Proton_Saga_Standard_AT_(1).jpg", author: "Bindydad123", license: "CC BY-SA 4.0", licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/", taken: "2019-09-09" },
-  chorsu: { title: "File:20230606 Tashkent165.jpg", page: "https://commons.wikimedia.org/wiki/File:20230606_Tashkent165.jpg", author: "Jean Housen", license: "CC BY-SA 4.0", licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/", taken: "2023-06-06" },
-  cobaltOq: { title: "File:Cobalt avtomobili.jpg", page: "https://commons.wikimedia.org/wiki/File:Cobalt_avtomobili.jpg", author: "Solijon Solayev", license: "CC BY-SA 4.0", licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/", taken: "2024-11-29" }
-};
-const aLink = (url, text) => `<a href="${esc(url)}" rel="noopener">${esc(text)}</a>`;
-function credits() {
-  document.querySelectorAll("[data-credit]").forEach((el) => {
-    const k = el.dataset.credit, p = PHOTOS[k];
-    el.innerHTML = t().photo_credit(aLink(p.page, p.author), aLink(p.licenseUrl, p.license), t().photo_chg[k]);
-  });
+/* Rasmlar: sun'iy intellekt chizgan illyustratsiyalar. Alt matni tanlangan tilda. */
+function alts() {
   document.querySelectorAll("[data-alt]").forEach((img) => { img.alt = t()[img.dataset.alt]; });
-  const list = Object.keys(PHOTOS).map((k) => { const p = PHOTOS[k];
-    return `<li>${aLink(p.page, p.title.replace(/^File:/, ""))}, ${esc(p.author)}, ${aLink(p.licenseUrl, p.license)}, Wikimedia Commons. ${t().photo_taken}: ${fmtDate(p.taken)}. ${t().photo_changed}: ${t().photo_chg_full[k]}.</li>`; }).join("");
-  $("#photo-list").innerHTML = list;
-  return list;
 }
 // Asosiy topilmalar: raqamlar faqat DATA dan hisoblanadi, matn mavjud yoki yangi (manbali) kalitlardan.
 function findings() {
@@ -869,9 +846,9 @@ function render() {
   calcMy();
   $("#news").innerHTML = t().news.map((n, i) => `<li><time>${n[0]}</time><div><p>${n[1]}</p>${n[2] ? `<p class="news-note">${n[2]}</p>` : ""}<p class="news-src">${t().src_word}: <a href="${DATA.news[i].url}" rel="noopener">${DATA.news[i].src}</a></p></div></li>`).join("");
   timeline(); reveal(); limits();
-  const photos = credits();
+  alts();
   $("#sources").innerHTML = Object.keys(DATA.sources).map((g) => `<h4>${t().src_groups[g]}</h4><ul>${DATA.sources[g].map((s) => `<li${lang === "uz" ? ' lang="en"' : ""}><a href="${s[1]}" rel="noopener">${s[0]}</a> <span>${new URL(s[1]).hostname.replace("www.", "")}</span></li>`).join("")}</ul>`).join("") +
-    `<h4>${t().photos_h}</h4><ul>${photos}</ul>`;
+    `<h4>${t().ill_h}</h4><ul><li>${t().ill_foot}</li></ul>`;
   $("#path").innerHTML = t().path.map((p) => `<li><time>${p[0]}</time><span>${p[1]}</span></li>`).join("");
   findings(); howStrip(); evidence();
   calc(true); bars(); line(); glossary();
