@@ -19,6 +19,12 @@ const DATA = {
   // Qaytish kechikishi (OSF t2hxv). D: joriy qilingan yil, E: zarari birinchi ochiq manbada yozilgan yil,
   // R: rasman bekor qilingan yil (null = hali amalda). L saqlanmaydi: R - E yoki DELAY_NOW - E deb hisoblanadi.
   // status: "collecting" (yig'ilmoqda), "draft" (qoralama, o'zgarishi mumkin), "done" (tekshirilgan).
+  // Ikkinchi kodlovchi (mustaqil AI agent) kodlari: holatlar/ikkinchi_kodlovchi/kelishuv_2026-12-15.md. r: yil, null = ochiq, "noact" = akt topilmadi.
+  // eAcad: zarar yili faqat xalqaro tashkilot va ilmiy hujjat bilan (ro'yxatdagi b tekshiruvi; tasdiqlash_paketi_2026-12-17.md 4-bo'lim). null = hisoblanmadi.
+  delayCheck: {
+    second: { P1: { e: 2004, r: null }, P5: { e: 2005, r: 2018 }, P6: { e: 1996, r: 2020 }, P10: { e: 2002, r: "noact" } },
+    eAcad: { P8: "2000-2001", P4: "1997", P6: "1997", P10: "2002", H1: "2007", P2: "2018", P5: null, P1: null, H2: null, H6: null }
+  },
   delay: [
     // P1, P5: ikkinchi kodlovchi (mustaqil AI subagent) 2026-12-15 tugadi: R va M mos, E farqi qoida bo'yicha hal qilindi
     // (holatlar/ikkinchi_kodlovchi/kelishuv_2026-12-15.md). P6 muallif qarorini, P10 "akt topilmadi" ko'rinishini kutadi.
@@ -247,6 +253,12 @@ uz: {
   delay_who: "Dalillarni sun'iy intellekt qidirgan va yil takliflarini bergan. Har qarorning yillarini muallif tasdiqlagan. To'rtta qaror (avtosanoat, majburiy mehnat, g'alla, chegara) faqat qoidani ko'rgan alohida sun'iy intellekt agenti tomonidan qayta kodlangan: 12 ta koddan 9 tasi mos chiqdi (bekor qilingan yil 4 tadan 4, 2016 yil sentabrdan keyin bekor qilinganmi degan belgi 4 tadan 4, zarar yili 4 tadan 1). Demak zarar yili eng noaniq son: farqlar qoida bo'yicha hal qilingan, ya'ni shartlarga javob beradigan eng erta hujjat olingan. Oldindan yozilgan rejada ikkinchi kodlovchi mustaqil odam bo'lishi kerak edi. Bu rejadan chetlanish.",
   delay_find_h: "Nima ko'rindi",
   delay_find: "<ul><li>Rasman bekor qilingan to'rtta qarorning (valyuta cheklovi, paxta rejasi, g'alla rejasi, paxtada majburiy mehnat) har birida zarar haqidagi ochiq manba bekor qilishdan kamida 18 yil oldin mavjud edi.</li><li>To'rttalasi 2016 yil sentabrdan keyin bekor qilingan. Uchtasida bekor qilishdan oldingi ikki yilda Jahon bankining sharti ham topildi (paxta va g'alla uchun bu 2018 yilgi bitta dastur hujjati; majburiy mehnatdagi shart 2014 yilda qo'yilgan). Valyuta cheklovida bunday shart topilmadi. Shuning uchun rahbariyat almashuvi va tashqi bosimni bir-biridan ajratib bo'lmaydi.</li><li>Beshta qaror hali amalda. To'rttasi zarari yozilgandan keyin qisman yengillashtirilgan, lekin asosiy qismi qolgan. Navoiy zonasida 2016 yilgi o'zgarish zarar yozilishidan oldin bo'lgan.</li><li>Qirg'iziston chegarasi amalda 2017 yildan ochila boshlagan, lekin rasmiy hujjat topilmadi. Faqat rasmiy hujjatga tayanadigan o'lchov bunday o'zgarishni ko'ra olmaydi.</li><li>Nomi aytilgan asosiy foyda oluvchi faqat bitta qarorda topildi (avtosanoat himoyasi).</li></ul>",
+  ev_h: "Ochiq dalillar jadvali va ma'lumot fayli",
+  ev_p: "Har qaror uchun asosiy manba va hujjat shu jadvalda, havolasi bilan. To'liq jadvalni (iqtiboslar, sahifalar va izohlar bilan) fayl qilib yuklab olish mumkin: <a href=\"data/qarorlar.csv\" download>qarorlar.csv</a>. Ikkinchi tekshiruvchi kodlari alohida faylda: <a href=\"data/ikkinchi_kodlovchi.csv\" download>ikkinchi_kodlovchi.csv</a>. Fayllar o'zbek tilida.",
+  ev_note: "Oxirgi ikki ustun oldindan yozilgan rejadagi ikki qo'shimcha tekshiruv. Birinchisi: zarar yili yangilik maqolalarisiz, faqat xalqaro tashkilot va ilmiy hujjatlar bilan qanday chiqadi. Valyuta cheklovida u 2000 yoki 2001 yil bo'ladi va kechikish 21 yil emas, 16 yoki 17 yil chiqadi; to'rt qarorda hisoblanmadi. Ikkinchisi: zarar yilidan birinchi yengillashtirishgacha necha yil o'tgan. Manfiy son qaror zarari ochiq yozilishidan oldin ham bir marta yengillashtirilganini bildiradi.",
+  ev: { th: ["Qaror", "Zarar yozilgan yil va manba", "Bekor qilgan hujjat", "Birinchi yengillashtirish", "Ikkinchi tekshiruvchi", "Yangiliksiz zarar yili", "Yengillashtirishgacha, yil"],
+        open: "hali amalda", noact: "rasmiy hujjat topilmadi", none: "topilmadi", notdone: "hisoblanmadi", notsecond: "qayta kodlanmagan",
+        second: (e, r) => `zarar yili ${e}, bekor qilish ${r}`, earlier: "yoki oldinroq" },
   delay_dev_h: "Oldindan yozilgan rejadan chetlanishlar (to'liq ro'yxat)",
   delay_dev: "<ol><li>Dalillarni sun'iy intellekt agentlari qidirdi va kod takliflarini berdi. Har qarorni uchta mustaqil agent kodladi, farq bo'lganda muallif variantni tanladi. Rejada kodlovchi muallifning o'zi edi.</li><li>Yillarni muallif qarorma-qaror tasdiqladi. Qolgan belgilarni (qisman yengillashtirish, tashqi bosim, foyda oluvchi, joriy qilingan yil) bitta paket qilib tasdiqladi.</li><li>Ikkinchi kodlovchi mustaqil odam emas, har qaror uchun alohida sun'iy intellekt agenti bo'ldi.</li><li>Chegara qarori ikkinchi tekshiruvda ikki marta kodlandi, hisobga birinchisi olindi.</li><li>Rejadagi manba tartibiga to'liq amal qilinmadi: qidiruv umumiy internet qidiruvidan boshlandi, ayrim bazalar bir necha qarorda qidirilmadi, o'zbekcha kalit so'zlar kam ishlatildi.</li><li>Faqat ilmiy va xalqaro tashkilot manbalari bilan qayta hisob 10 qarordan 4 tasida bajarilmadi.</li><li>Asosiy qidiruvdan keyin topilgan hujjatlar bor (chegara, g'alla, avtosanoat, klasterlar bo'yicha).</li><li>Zarar yili manbalarining bir qismi rejada nomlangan nashrlardan emas (RFE/RL, anhor.uz, Central Asia-Caucasus Analyst). Valyuta cheklovidagi manba zararni o'lchamagan, oldindan aytgan.</li><li>Majburiy mehnatda tashqi bosim belgisi talqin bilan qo'yildi: shart ikki yillik oynadan oldin qo'yilgan, lekin oynada amalda bo'lgan.</li><li>Energiya tariflarida joriy qilingan yil qidirilmadi. Joriy qilingan yillar alohida tahlil qilinmadi, rejadagi qo'shimcha tahlillar qilinmadi.</li><li>Rasmiy hujjat topilmagan chegara qarori uchun alohida ko'rinish rejada yo'q edi.</li></ol><p>Har chetlanishning sababini muallif yakuniy hisobotda yozadi.</p>",
   delay_pred_h: "Oldindan yozilgan bashorat",
@@ -418,6 +430,12 @@ en: {
   delay_who: "AI searched for the evidence and proposed the years. The author confirmed the years for each decision. Four decisions (car protection, forced labour, wheat, border) were coded again by a separate AI agent that saw only the rules: 9 of 12 codes matched (repeal year 4 of 4, the repealed-after-September-2016 mark 4 of 4, first-report year 1 of 4). So the first-report year is the least certain number: disagreements were settled by the rule, taking the earliest document that meets the criteria. The plan written in advance said the second coder would be an independent person. This is a deviation from the plan.",
   delay_find_h: "What was found",
   delay_find: "<ul><li>For each of the four formally repealed decisions (currency controls, the cotton order, the wheat order, forced labour in cotton), a public source reporting the cost existed at least 18 years before repeal.</li><li>All four were repealed after September 2016. For three of them a World Bank condition was also found in the two years before repeal (one shared 2018 programme document for cotton and wheat; the forced-labour condition dates from 2014). None was found for currency controls. So the change of leadership and outside pressure cannot be told apart.</li><li>Five decisions are still in force. Four were partly eased after the cost was reported, but the core remains. For the Navoi zone the 2016 change came before the cost report.</li><li>The Kyrgyzstan border began to reopen in practice in 2017, but no formal act was found. A measure that relies only on formal acts cannot see a change like this.</li><li>A named main beneficiary was found for only one decision (car industry protection).</li></ul>",
+  ev_h: "Open evidence table and data file",
+  ev_p: "The main source and act for each decision are in this table, with links. The full table (quotes, page numbers and notes) can be downloaded as a file: <a href=\"data/qarorlar.csv\" download>qarorlar.csv</a>. The second coder's codes are in a separate file: <a href=\"data/ikkinchi_kodlovchi.csv\" download>ikkinchi_kodlovchi.csv</a>. The files are in Uzbek.",
+  ev_note: "The last two columns are the two extra checks named in the plan written in advance. First: the first-report year using only international-organisation and academic documents, without news articles. For the currency restriction it becomes 2000 or 2001, and the span is 16 or 17 years, not 21; for four decisions it was not computed. Second: years from the first-report year to the first partial easing. A negative number means the decision had already been eased once before its harm was publicly reported.",
+  ev: { th: ["Decision", "First-report year and source", "Repealing act", "First partial easing", "Second coder", "First-report year without news", "Years to first easing"],
+        open: "still in force", noact: "no formal act found", none: "not found", notdone: "not computed", notsecond: "not coded again",
+        second: (e, r) => `first report ${e}, repeal ${r}`, earlier: "or earlier" },
   delay_dev_h: "Deviations from the plan written in advance (full list)",
   delay_dev: "<ol><li>AI agents searched for the evidence and proposed the codes. Three independent agents coded each decision, and where they differed the author chose. The plan named the author as the coder.</li><li>The author confirmed the years decision by decision. The other tags (partial easing, outside pressure, beneficiary, year introduced) were confirmed as one package.</li><li>The second coder was not an independent person but a separate AI agent for each decision.</li><li>The border decision was coded twice in the second check; the first coding counts.</li><li>The registered order of sources was not fully followed: searches began with general web search, some databases were not searched for several decisions, and Uzbek keywords were rarely used.</li><li>The recount using only academic and international-organisation sources was not done for 4 of the 10 decisions.</li><li>Some documents were found after the main search (border, wheat, car protection, clusters).</li><li>Some first-report sources come from outlets not named in the plan (RFE/RL, anhor.uz, Central Asia-Caucasus Analyst). The currency-controls source forecast the harm instead of measuring it.</li><li>For forced labour the outside-pressure tag rests on an interpretation: the condition was set before the two-year window but was in force during it.</li><li>The year introduced was not searched for energy tariffs. Years introduced were not analysed separately, and the extra analyses mentioned in the plan were not done.</li><li>The plan had no separate treatment for the border decision, where no formal act was found.</li></ol><p>The author will give the reason for each deviation in the final report.</p>",
   delay_pred_h: "A prediction written down in advance",
@@ -821,6 +839,18 @@ document.addEventListener("keydown", (e) => {
   const b = document.querySelector(".gl[aria-expanded='true']"); if (b) { glClose(); b.focus(); }
 });
 
+function evidence() {
+  const k = t().ev, tl = t().tl, L = (v) => (v && typeof v === "object" ? v[lang] : v);
+  const a = (txt, url) => (url ? `<a href="${url}" rel="noopener">${txt}</a>` : txt);
+  const rows = DATA.delay.map((r) => {
+    const sec = DATA.delayCheck.second[r.id], ac = DATA.delayCheck.eAcad[r.id];
+    const rep = r.noAct ? k.noact : r.R == null ? k.open : `${r.R}, ${a(L(r.rAct.name), r.rAct.url)}`;
+    const q = r.Q == null ? k.none : `${r.Q}${r.qAct ? ", " + a(L(r.qAct.name), r.qAct.url) : ""}`;
+    const s2 = sec ? k.second(sec.e, sec.r === "noact" ? k.noact : sec.r == null ? k.open : sec.r) : k.notsecond;
+    return `<tr><th scope="row">${t().cases[r.id][0]}</th><td>${r.E}${r.eOrEarlier ? " " + k.earlier : ""}, ${a(L(r.eSrc.name), r.eSrc.url)}</td><td>${rep}</td><td>${q}</td><td>${s2}</td><td>${ac == null ? k.notdone : ac}</td><td>${r.Q == null ? k.notdone : String(r.Q - r.E).replace("-", "\u2212")}</td></tr>`;
+  }).join("");
+  $("#ev-table").innerHTML = `<table><thead><tr>${k.th.map((h) => `<th scope="col">${h}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table>`;
+}
 function render() {
   const y = window.scrollY;
   $("#res-live").textContent = "";
@@ -841,7 +871,7 @@ function render() {
   $("#sources").innerHTML = Object.keys(DATA.sources).map((g) => `<h4>${t().src_groups[g]}</h4><ul>${DATA.sources[g].map((s) => `<li${lang === "uz" ? ' lang="en"' : ""}><a href="${s[1]}" rel="noopener">${s[0]}</a> <span>${new URL(s[1]).hostname.replace("www.", "")}</span></li>`).join("")}</ul>`).join("") +
     `<h4>${t().photos_h}</h4><ul>${photos}</ul>`;
   $("#path").innerHTML = t().path.map((p) => `<li><time>${p[0]}</time><span>${p[1]}</span></li>`).join("");
-  findings(); howStrip();
+  findings(); howStrip(); evidence();
   calc(true); bars(); line(); glossary();
   window.scrollTo(0, y);
 }

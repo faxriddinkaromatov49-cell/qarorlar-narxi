@@ -411,3 +411,10 @@ th{color:var(--ink-2)}
   .plate.wait{opacity:1}
 }
 @media print{.top{position:static}.js-reveal .tl-row .bar{transform:none}}
+
+/* Ochiq dalillar jadvali */
+#qarorlar details.more.ev{max-width:none}
+.ev-scroll{overflow-x:auto;margin:.5rem 0 1rem}
+.ev-scroll table{min-width:56rem;font-size:.875rem}
+.ev-scroll th,.ev-scroll td{vertical-align:top;padding:.4rem 1rem .4rem 0}
+.ev-scroll thead th{font-weight:600}

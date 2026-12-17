@@ -1,0 +1,13 @@
+case,code,main_author_confirmed,second_coder,match
+P1,E,2017 (anhor.uz 2017-11-13),"2004 (USTR NTE 2004, s.481)",no
+P1,R,ochiq,ochiq,yes
+P1,M,qo'llanmaydi,qo'llanmaydi,yes
+P5,E,2000 (CACI 2000-11-08),"2005 (ICG 93, 2005-02-28)",no
+P5,R,"2018 (VM 349, 2018-05-10)",2018 (VM 349),yes
+P5,M,ha,ha,yes
+P6,E,"1997 (Chabot va Kyle, WP 97-12)","1996 (Lerman va b., WP 9608, s.21)",no
+P6,R,"2020 (PQ-4634, 2020-03-06)",2020 (PQ-4634),yes
+P6,M,ha,ha,yes
+P10,E,2002 (ICG 33; RFE/RL 2002-10-18),"2002 (Megoran dissertatsiyasi, 2002-09)",yes (year; different document)
+P10,R,akt topilmadi,akt topilmadi,yes
+P10,M,qo'llanmaydi,qo'llanmaydi,yes
