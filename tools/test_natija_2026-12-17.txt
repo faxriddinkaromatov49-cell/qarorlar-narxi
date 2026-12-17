@@ -1,0 +1,51 @@
+# Tekshiruv natijalari, 2026-12-18 (Toshkent), sayt commit b46b24c (main = gh-pages)
+
+## node tools/check_delay.js data/qarorlar.csv P8,P4,H1,H2,P2,H6,P1,P5,P6,P10
+OK   P8: E csv=1996 data=1996 | R csv=2017 data=2017 | L=21 | status=done
+OK   P4: E csv=1996 data=1996 | R csv=2020 data=2020 | L=24 | status=done
+OK   H1: E csv=2007 data=2007 | R csv=null data=null | L=ochiq | status=done
+OK   H2: E csv=2019 data=2019 | R csv=null data=null | L=ochiq | status=done
+OK   P2: E csv=2018 data=2018 | R csv=null data=null | L=ochiq | status=done
+OK   H6: E csv=2024 data=2024 | R csv=null data=null | L=ochiq | status=done
+OK   P1: E csv=2017 data=2017 | R csv=null data=null | L=ochiq | status=done
+OK   P5: E csv=2000 data=2000 | R csv=2018 data=2018 | L=18 | status=done
+OK   P6: E csv=1997 data=1997 | R csv=2020 data=2020 | L=23 | status=done
+OK   P10: E csv=2002 data=2002 | R csv=null data=null | L=ochiq | status=done
+Hammasi mos: 10 ta holat
+
+## node tools/check_facts.js origin/main (o'zgarish yo'qligi: jonli main bilan solishtirish)
+Tekshirilgan qiymatlar: 955. Yangi kalitlar uz: 0, en: 0.
+DATA va barcha eski matnlar o'zgarmagan (ikkala tilda).
+
+## python3 -I kod/test_hisob.py
+PASS  RB 2020: skript 5.4620, kutilgan 5.46
+PASS  RB 2022: skript 6.5950, kutilgan 6.59
+PASS  RB 2023: skript 7.2990, kutilgan 7.3
+PASS  RB 2024: skript 7.5030, kutilgan 7.5
+PASS  RB 2025: skript 6.5940, kutilgan 6.59
+PASS  RB yillar soni: skript 5.0000, kutilgan 5
+PASS  RB median: skript 6.5947, kutilgan 6.59
+PASS  H2 tasdiqlandi: skript 1.0000, kutilgan 1
+PASS  B(UZ) min: skript 2.5770, kutilgan 2.58
+PASS  B(UZ) max: skript 3.0900, kutilgan 3.09
+PASS  B(UZ) 2024: skript 3.0360, kutilgan 3.04
+PASS  A1 2025: skript 0.8400, kutilgan 0.84
+PASS  narx farqi 2020: skript 1.3108, kutilgan 1.31
+PASS  daromad farqi 2020: skript 4.1668, kutilgan 4.17
+PASS  narx x daromad = RB 2020: skript 5.4618, kutilgan 5.462
+PASS  narx farqi 2022: skript 1.7210, kutilgan 1.72
+PASS  daromad farqi 2022: skript 3.8319, kutilgan 3.83
+PASS  narx x daromad = RB 2022: skript 6.5947, kutilgan 6.595
+PASS  narx farqi 2023: skript 2.1957, kutilgan 2.2
+PASS  daromad farqi 2023: skript 3.3243, kutilgan 3.32
+PASS  narx x daromad = RB 2023: skript 7.2994, kutilgan 7.299
+PASS  narx farqi 2024: skript 2.4086, kutilgan 2.41
+PASS  daromad farqi 2024: skript 3.1149, kutilgan 3.11
+PASS  narx x daromad = RB 2024: skript 7.5026, kutilgan 7.503
+PASS  narx farqi 2025: skript 2.2899, kutilgan 2.29
+PASS  daromad farqi 2025: skript 2.8796, kutilgan 2.88
+PASS  narx x daromad = RB 2025: skript 6.5942, kutilgan 6.594
+PASS  qo'lda B(UZ) 2023: skript 3.0900, kutilgan 3.09029190561946
+PASS  qo'lda RB 2023: skript 7.2990, kutilgan 7.2994
+
+Jami: 29 PASS, 0 FAIL
