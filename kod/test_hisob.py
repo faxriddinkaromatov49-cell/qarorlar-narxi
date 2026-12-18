@@ -32,5 +32,12 @@ for y, (pu, pm, pg, ig) in split.items():
 # Qo'lda: 2023 Cobalt 124 295 000 / 40 221 119,49 = 3,0903; Axia 22 000 / 51 964,63 = 0,42337; RB = 7,2994
 check('qo\'lda B(UZ) 2023', bu[2023], 124295000 / 40221119.4916503, 0.0005)
 check('qo\'lda RB 2023', rb[2023], 7.2994, 0.0005)
+# Sezgirlik raqamlari (saytda 7,2; 3,7-4,6; 7,57)
+check('2018 Spark RB', float(re.search(r'UZ 2018 Spark.*?RB ([\d.]+)', out, re.S).group(1)), 7.185, 0.001)
+sb, _ = block('RB sezgirlik (b)'); sc, _ = block('RB sezgirlik (c)')
+check('sezgirlik min', min(list(sb.values()) + list(sc.values())), 3.684, 0.001)
+check('sezgirlik max', max(list(sb.values()) + list(sc.values())), 4.565, 0.001)
+_, oldtxt = block('RB eski WDI')
+check('eski WDI median', float(re.search(r'median ([\d.]+)', oldtxt).group(1)), 7.574, 0.001)
 print(f"\nJami: {ok} PASS, {fail} FAIL")
 sys.exit(1 if fail else 0)

@@ -1,6 +1,6 @@
 """1-ish (mashina narxi) hisob skripti: oldindan ro'yxatga olingan qoidalar bo'yicha B, RB, A1 va sezgirlik.
-Kirish: data/narxlar_1ish.csv (saytdagi narx fayli), data/wdi_2026-12-17.csv (Jahon banki WDI, 2026-12-16 versiyasi),
-bahs/sezgirlik_malumot.csv (ixtiyoriy, repoda yo'q; bo'lmasa sezgirlik qismi o'tkazib yuboriladi).
+Kirish (hammasi data/ da): narxlar_1ish.csv (saytdagi narx fayli), wdi_2026-12-17.csv (Jahon banki WDI, 2026-12-16 versiyasi),
+sezgirlik_1ish.csv (boshqa modellar bilan sezgirlik), wdi_2026-11-11.csv (WDI ning oldingi versiyasi, eski median 7,57 uchun).
 Ishga tushirish: python3 -I kod/hisob.py  (repo papkasidan)
 """
 import csv, statistics, sys, os
@@ -8,9 +8,9 @@ D = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'd
 def num(x):
     try: return float(x)
     except: return None
-wdi = {}
-for r in csv.DictReader(open(os.path.join(D, 'wdi_2026-12-17.csv'))):
-    wdi[(r['country'], r['indicator'], int(r['year']))] = float(r['value'])
+def load_wdi(name):
+    return {(r['country'], r['indicator'], int(r['year'])): float(r['value']) for r in csv.DictReader(open(os.path.join(D, name)))}
+wdi = load_wdi('wdi_2026-12-17.csv')
 ISO = {'UZ': 'UZB', 'KZ': 'KAZ', 'Malaysia': 'MYS', 'MY': 'MYS'}
 def gdp(c, y): return wdi.get((ISO[c], 'NY.GDP.PCAP.CN', y))
 def fx(c, y): return wdi.get((ISO[c], 'PA.NUS.FCRF', y))
@@ -61,7 +61,7 @@ summary('A1 (gipoteza yo\'q)', a1); missing('A1', a1)
 a1d = {y: v for y, v in a1.items() if stype.get(('UZ', 'A1', y)) == '1' and stype.get(('KZ', 'A1', y)) == '1'}
 summary('(d) A1 faqat rasmiy ro\'yxatlar (source_type 1)', a1d)
 # Sezgirlik (b), (c)
-sp = os.path.join(D, 'bahs', 'sezgirlik_malumot.csv')
+sp = os.path.join(D, 'sezgirlik_1ish.csv')
 if os.path.exists(sp):
     s = {}
     for r in csv.DictReader(open(sp)):
@@ -76,3 +76,21 @@ if os.path.exists(sp):
             u, m = B('UZ', pu, y), B('Malaysia', pm, y)
             if u and m: out[y] = u / m
         summary('RB sezgirlik ' + label, out, 'H2'); missing('RB ' + an, out)
+# Qo'shimcha sezgirlik qatorlari (narx fayli izohlarida talab qilingan, 2026-12-18)
+alt = {"UZ 2018 Spark LS M/T 64 616 255 (B 2018 asosiy qiymati yo'q, Matiz)": (2018, 64616255),
+       "UZ 2024 mexanik Cobalt 125 210 000 (2024-06-21, -10 kun)": (2024, 125210000)}
+for label, (y, pu) in alt.items():
+    u, m = B('UZ', pu, y), B('Malaysia', price.get(('Malaysia', 'B', y)), y)
+    print(f"\n== Sezgirlik: {label} ==\n  B(UZ) {u:.3f}, RB {u / m:.3f}")
+for label, pu, pk in [("A1 2025, KZ 2 iyul aksiya narxi 6 490 000", 147916000, 6490000),
+                      ("A1 2025, UZ Optima 146 400 000 (W2 yumshoq o'qilsa)", 146400000, 7290000)]:
+    print(f"\n== Sezgirlik: {label} ==\n  A1 {(pu / fx('UZ', 2025)) / (pk / fx('KZ', 2025)):.3f}")
+# Eski WDI versiyasi (2026-11-11) bilan RB: saytda "eski median 7,57" deb ko'rsatilgan qiymat
+op = os.path.join(D, 'wdi_2026-11-11.csv')
+if os.path.exists(op):
+    wdi = load_wdi('wdi_2026-11-11.csv')
+    old = {}
+    for y in range(2018, 2027):
+        u = B('UZ', price.get(('UZ', 'B', y)), y); m = B('Malaysia', price.get(('Malaysia', 'B', y)), y)
+        if u and m: old[y] = u / m
+    summary('RB eski WDI versiyasi (2026-11-11) bilan', old)

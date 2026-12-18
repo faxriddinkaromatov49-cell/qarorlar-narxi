@@ -29,3 +29,8 @@ AI agents collected and checked the prices. The author also opened the sources a
 
 ## Licence
 CC BY 4.0. Credit: "Qarorlar narxi" and the site address.
+
+## Correction, 18 December 2026
+- Malaysia 2018 (Perodua Axia E MT, RM22,622) was blanked by mistake on 17 December when the Uzbek 2018 value was removed. It is restored. The Uzbekistan-Malaysia ratio (RB) is unchanged, because Uzbekistan 2018 still has no value.
+- The years when the cheapest Uzbek model changes are flagged in the flags column: 2019 (Matiz to Spark) and 2023 (Spark to Cobalt).
+- Extra-check prices (other cars) are in `sezgirlik_1ish.csv`; the World Bank's older version (last updated 11 November 2026) is in `wdi_2026-11-11.csv`. See `kod/README.md`.
