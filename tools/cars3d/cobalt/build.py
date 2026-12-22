@@ -15,14 +15,14 @@ under = lambda z: np.interp(z, S.zs, S._under)
 # ───────────────────────── painted skin ─────────────────────────
 class Edges:
     """What kind of edge a border point has: the nearest marked curve decides. radius, depth and dark floor of the rolled edge."""
-    KIND = dict(shut=(LIP, .013, GAP + .0016, 1), window=(.0030, .010, 0, 1), arch=(.0060, .034, 0, 0), low=(.0080, .060, 0, 1), lamp=(LIP, .020, 0, 1), hole=(.0035, .030, 0, 1), pocket=(.0045, .008, 0, 0), recess=(.0040, .018, 0, 0), flap=(LIP, .009, GAP + .0016, 1))
+    KIND = dict(shut=(LIP, .013, GAP + .0016, 1), window=(.0030, .010, 0, 1), arch=(.0060, .034, 0, 0), low=(.0080, .060, 0, 1), lamp=(LIP, .020, 0, 1), hole=(.0035, .030, 0, 1), mouth=(.0035, .0075, 0, 1), pocket=(.0045, .008, 0, 0), recess=(.0040, .018, 0, 0), flap=(LIP, .009, GAP + .0016, 1))
     def __init__(self): self.P, self.K = [], []
     def mark(self, kind, P): self.P.append(np.asarray(P)); self.K += [kind] * len(P); return P
     def __call__(self, p):
         d, i = cKDTree(np.concatenate(self.P)).query(p); k = [self.K[j] if e < .02 else "shut" for e, j in zip(d, i)]; return np.array([self.KIND[q] for q in k]).T
 EDGE = Edges(); face3 = lambda pts, step=.008: FACE.to3d(smooth(pts, step) * [1, 1])
 holes3 = {}
-for name in ("GRILLE_UP", "GRILLE_LOW", "INTAKE"): holes3[name] = EDGE.mark("hole", face3(getattr(L, name)))
+for name in ("GRILLE_UP", "GRILLE_LOW", "INTAKE"): holes3[name] = EDGE.mark("mouth" if name == "INTAKE" else "hole", face3(getattr(L, name)))
 EDGE.mark("lamp", L.HEAD); EDGE.mark("lamp", L.TAIL_L); arches = {c: EDGE.mark("arch", SIDE.to3d(L.arch(c)[1:-1])) for c in (S.AXLE_F, S.AXLE_R)}
 for c in (L.SCREEN_SIDE, L.SCREEN_TOP, L.REAR_TOP, L.REAR_SIDE, L.REAR_LOW[8:], SIDE.to3d(L.WINDOWS)): EDGE.mark("window", c)
 z = np.arange(-2.2, 2.2, .01); low = np.stack([np.full(len(z), .80), under(z) + .010, z], 1); EDGE.mark("low", low)

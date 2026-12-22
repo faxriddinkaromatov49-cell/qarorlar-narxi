@@ -12,7 +12,7 @@ def mirrored(chart, *curves): q = np.concatenate([chart.to2d(c) for c in curves]
 SCREEN = mirrored(TOP, L.BONNET_REAR[::-1] - [0, 0, .030], L.SCREEN_SIDE, L.SCREEN_TOP); screen_clear = glazed(TOP, SCREEN, .030)
 REAR = mirrored(TOP, L.REAR_TOP[::-1], L.REAR_SIDE, L.REAR_LOW); rear_clear = glazed(TOP, REAR, .026)
 w_all = Polygon(L.WINDOWS); clear_f = w_all.intersection(box(-.055, .5, 2, 2)).buffer(-.013).buffer(-.012).buffer(.012); clear_r = w_all.intersection(box(-.985, .5, -.240, 2)).buffer(-.013).buffer(-.012).buffer(.012)
-pane(SIDE, w_all.buffer(.010, join_style="mitre").difference(clear_f).difference(clear_r), "trim", .0045, .02); pane(SIDE, clear_f, "glass", .0045); pane(SIDE, clear_r, "glass", .0045)
+pane(SIDE, w_all.buffer(.010, join_style="mitre").difference(clear_f).difference(clear_r), "rubber", .0045, .02); pane(SIDE, clear_f, "glass", .0045); pane(SIDE, clear_r, "glass", .0045)
 rear2 = L.BONNET_REAR[:, [2, 0]]; band = np.vstack([rear2 + [.003, 0], [[rear2[-1, 0] + .003, -.02], [rear2[-1, 0] - .048, -.02]], (rear2 - [.048, 0])[::-1]]); pane(TOP, shapely.make_valid(Polygon(band)).intersection(half["top"]), "trim", .0150, .02, .0012, .15)      # cowl under the bonnet edge
 rec = Polygon(PLATE).buffer(.0035).intersection(box(0, 0, 1, 1)); pane(STERN, rec, "paint", .0165, .03, .001, .05)
 say("glass", car.triangles())
@@ -74,7 +74,7 @@ def waves(outline, rows_y, pitch, amp, sink, thick=.0035, deep=.016, material="t
         r = [P + [0, thick * 1.2, -deep], P + [0, thick, -.0035], P + [0, -thick, 0]]; car.add("mesh", material, *toward(grid(r), (0, .5, 1)), angle=20)
 k0 = len(car.parts); b = chrome_frame(L.GRILLE_UP, L.GRILLE_UP_IN); back(b, .06, first=.015); waves(b, [.8035], .062, .0050, .010, .0036, material="gloss-black")
 b = chrome_frame(L.GRILLE_LOW, L.GRILLE_LOW_IN); back(b, .075, first=.015); waves(b, [.7085, .6855, .6625, .6395, .6165], .074, .0058, .011, .0044, material="gloss-black")
-b = np.array(smooth(L.INTAKE, .02)); w_ = np.array(Polygon(np.vstack([[[-.3, b[0, 1]]], b, [[-.3, b[-1, 1]]]])).buffer(.009, join_style="mitre").exterior.coords); back(w_, .07, first=.013); waves(b, [.4455, .4235, .4015, .3795, .3575], .064, .0054, .009, .0034, material="gloss-black", hidden=.21)
+b = np.array(smooth(L.INTAKE, .02)); w_ = np.array(Polygon(np.vstack([[[-.3, b[0, 1]]], b, [[-.3, b[-1, 1]]]])).buffer(.009, join_style="mitre").exterior.coords); back(w_, .07, first=.0055); waves(b, [.4455, .4235, .4015, .3795, .3575], .064, .0054, .009, .0034, material="gloss-black", hidden=.21)
 clip_half(k0); say("grille", car.triangles())
 
 # ───────────────────────── head lamps ─────────────────────────
