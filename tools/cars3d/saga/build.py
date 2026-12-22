@@ -117,11 +117,11 @@ topl = smooth(np.concatenate([fl(FRONT, C["lampTop"])[0], fl(FRONT, C["lampRear"
 if not lamp.contains(Point(topl[len(topl) // 2] + nn[len(topl) // 2] * .01)): nn = -nn
 band = Polygon(np.concatenate([topl - nn * .01, rev(topl + nn * wd[:, None])])).buffer(0); frame_zone = lamp.buffer(-.002); well = rounded(lamp.buffer(-.0062).difference(band), .006)
 skin(FRONT, frame_zone.difference(well), "chrome", "lamprim", lipped=dict(r=.003, depth=.052, mat="lamp-dark", tol=.0010, one=True), off=lambda q, d: -.006 - .006 * np.exp(-(shapely.distance(well, shapely.points(q)) / .012) ** 2), err=.0007, nw=.005)
-wx0, wy0, wx1, wy1 = well.bounds; xm = wx0 + (wx1 - wx0) * .44; bowls = [rounded(g, .010) for g in polys(well.buffer(-.0035).difference(LineString([(xm + .022, wy1 + .02), (xm - .016, wy0 - .02)]).buffer(.0055))) if g.area > 4e-4]
-skin(FRONT, well.buffer(.004).difference(unary_union(bowls)), "lamp-dark", "lampmask", lipped=None, off=-.034, err=.001, nw=.003)
+wx0, wy0, wx1, wy1 = well.bounds; xm = wx0 + (wx1 - wx0) * .44; bowls = [rounded(g, .010) for g in polys(well.buffer(-.0080).difference(LineString([(xm + .022, wy1 + .02), (xm - .016, wy0 - .02)]).buffer(.0085))) if g.area > 4e-4]
+skin(FRONT, well.buffer(.004).difference(unary_union(bowls)), "gap", "lampmask", lipped=None, off=-.034, err=.001, nw=.003)
 for i, g in enumerate(bowls):
-    core = rounded(g.buffer(-.0125), .012); dish = lambda q, d=0, g=g: -.030 - .050 * (1 - np.exp(-(shapely.distance(g.exterior, shapely.points(q)) / .024) ** 1.3))
-    skin(FRONT, g.buffer(.001).difference(core), "lamp-dark", "bowlrim", lipped=None, off=dish, err=.0018, nw=.002); skin(FRONT, core, "lamp-bowl", "bowl", lipped=None, off=dish, err=.0014, nw=.003)
+    core = rounded(g.buffer(-.0100), .012); dish = lambda q, d=0, g=g: -.030 - .050 * (1 - np.exp(-(shapely.distance(g.exterior, shapely.points(q)) / .024) ** 1.3))
+    skin(FRONT, g.buffer(.001).difference(core), "gap", "bowlrim", lipped=None, off=dish, err=.0018, nw=.002); skin(FRONT, core, "lamp-bowl", "bowl", lipped=None, off=dish, err=.0014, nw=.003)
 
 # grille: satin frame, dark back, two rows of S links
 wv = outline(*fl(FRONT, [[0, .683, 2.083], *rev(C["weave"])[1:]], C["weaveSide"], [*C["weaveLow"], [0, .587, 2.133]], [[0, .587, 2.133], [0, .683, 2.083]]), s=.0006)
@@ -164,7 +164,7 @@ skin(REAR, unary_union([LineString(boot_side).buffer(.009), LineString(boot_low)
 # ───────── reduce, then roll the edges ─────────
 print("sampled", round(time.time() - T0, 1), "s", len(skins), "panels"); reduce_all()
 for s, l in skins:
-    car.add(s.name, s.material, s.V, s.F, N=s.N, mirror=True, ao=np.ones(len(s.V)) if s.material in carkit.SEE_THROUGH else None)
+    car.add(s.name, s.material, s.V, s.F, N=s.N, mirror=True, ao=np.full(len(s.V), .36 if s.material == "lamp-cover" else 1.) if s.material in carkit.SEE_THROUGH else None)      # the clear lamp cover is baked darker, else its sky reflection hides the reflectors
     if s.name in ("screenedge", "rearedge"): car.add(s.name + "in", "interior", s.V - s.N * .0006, s.F[:, ::-1], N=-s.N, mirror=True)      # the black band seen from inside
     if l is not None:
         l = dict(l); m = l.pop("mat", s.material)
@@ -202,7 +202,7 @@ q = np.array(sh.simplify(.0012).exterior.coords)[:-1]; q = q[::-1] if Polygon(q)
 import trimesh
 def ball(name, mat, c, r, sub=1): m = trimesh.creation.icosphere(sub, r); car.add(name, mat, m.vertices + c, m.faces, mirror=True, angle=80)
 def inlamp(u, v, off): return on(FRONT, np.array([[wx0 + (wx1 - wx0) * u, wy0 + (wy1 - wy0) * v]]), off)[0][0]
-ball("bulb", "lamp-led", inlamp(.68, .46, -.044), .013, 0); ball("bulb", "lamp-led", inlamp(.24, .42, -.046), .009, 0); ball("bulb", "amber", inlamp(.30, .62, -.040), .010, 0)
+ball("bulb", "lamp-led", inlamp(.68, .46, -.044), .013, 1); ball("bulb", "lamp-led", inlamp(.24, .42, -.046), .009, 1); ball("bulb", "amber", inlamp(.30, .62, -.040), .010, 0)
 q = np.array([[xm + .017, wy1 - .012], [xm + .003, (wy0 + wy1) / 2], [xm - .011, wy0 + .008]]); bar("lampdivider", "chrome", FRONT, q, -.022, .0032, .010, 0, prof=[(1, -1), (.5, 1), (-.5, 1), (-1, -1)])
 q = REAR.flat(np.array([[x, .908 + .010 * (x / .36) ** 2, -2.10] for x in (0, .10, .20, .29, .345, .362)])); q[0, 0] = 0; sc = np.array([1, 1, 1, 1, .85, .45]); bar("garnish", "paint", REAR, q, .0005, .0215, .0085, 0, prof=[(1, -1), (1, -.1), (.86, .62), (-.70, 1), (-.95, .82), (-1, .4), (-1, -1)], scale=np.stack([sc, sc], 1))
 for k in range(4): q = REAR.flat(np.array([[.385 + .005 * k, .404 + .013 * k, -2.14], [.50, .404 + .0135 * k, -2.11], [.625 - .012 * k, .404 + .012 * k, -2.04]])); bar(f"vent{k}", "trim", REAR, q, -.008, .0022, .006, 0, prof=[(1, -1), (0, 1), (-1, -1)], caps=False)
