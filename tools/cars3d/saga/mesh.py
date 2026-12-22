@@ -71,8 +71,8 @@ def polys(p): return [g for g in (p.geoms if hasattr(p, "geoms") else [p]) if g.
 JOBS = []                                                # every panel waits here, one meshoptimizer run reduces them all
 class Skin:
     """A panel: poly in a chart, moved by `off` metres along the normal (a number, or a function of flat points and their distance to the border)."""
-    def __init__(self, chart, poly, material, name, off=0., grid=(.012, .012), err=.0005, nw=.010, rows=None, edge=.007, f=shape.body, flip=False, ang=None):
-        """rows(u) -> v of every row at station u: keeps the vertices in lines along a crease; ang: hard limit for the angle of the normals (radians)"""
+    def __init__(self, chart, poly, material, name, off=0., grid=(.012, .012), err=.0005, nw=.010, rows=None, edge=.007, f=shape.body, flip=False, ang=None, keep=False):
+        """rows(u) -> v of every row at station u: keeps the vertices in lines along a crease; ang: hard limit for the angle of the normals (radians); keep: the grid is final, for patches whose shade changes inside"""
         self.name, self.material, self.err, self.nw, self.ang = name, material, err, nw, ang
         poly = poly.segmentize(edge); B = np.concatenate([np.array(r.coords)[:-1] for r in [poly.exterior, *poly.interiors]])
         B = B[np.unique(np.round(B * 2e4), axis=0, return_index=True)[1]]
@@ -88,7 +88,7 @@ class Skin:
             fn = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]); N = np.zeros_like(P)
             for k in range(3): np.add.at(N, T[:, k], fn)
             N /= np.linalg.norm(N, axis=1, keepdims=True) + 1e-20
-        self.V, self.N, self.F = (P, -N, T[:, ::-1]) if flip else (P, N, T); JOBS.append(self)      # flip: a lining, seen from inside
+        self.V, self.N, self.F = (P, -N, T[:, ::-1]) if flip else (P, N, T); keep or JOBS.append(self)      # flip: a lining, seen from inside
 
     def loops(self):
         e = np.concatenate([self.F[:, [0, 1]], self.F[:, [1, 2]], self.F[:, [2, 0]]]); rev = {(b, a) for a, b in e.tolist()}; nxt = {}
