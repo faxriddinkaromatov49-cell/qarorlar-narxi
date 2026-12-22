@@ -18,6 +18,8 @@
   --f-c:"Sofia Sans Condensed","Arial Narrow",system-ui,sans-serif;
   --f-ui:"Sofia Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
   --f-body:"Source Serif 4",Georgia,serif;
+  /* matn o'lchamlari: oltita pog'ona. Bosh ekran sarlavhasi va raqam belgilari bunga kirmaydi. */
+  --t-note:.875rem; --t-ui:1rem; --t-body:1.125rem; --t-lead:1.3125rem; --t-h3:clamp(1.5rem,2.3vw,2rem); --t-h2:clamp(1.9rem,3.6vw,3rem);
   --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px; --s7:48px; --s8:72px; --s9:112px;
   --pad:clamp(1rem,5vw,4rem); --max:76rem;
   --r-plate:6px; --r-panel:12px; --r-input:8px; --bw:1.5px;

@@ -735,69 +735,74 @@ function fmtDate(iso) {
   return t().tl.date(y, t().tl.months[m - 1], d);
 }
 function tlKey() {
-  const k = t().tl;
-  $("#tl-key").innerHTML =
-    `<li><span><i class="mk d"></i>${k.keyD}</span><span><i class="mk e"></i>${k.keyE}</span><span><i class="mk r"></i>${k.keyR}</span></li>` +
-    `<li><span><i class="kbar"></i>${k.keyBar}</span><span><i class="kbar open"></i>${k.keyOpen}</span><span><i class="kbar soft"></i>${k.keyNoAct}</span></li>`;
+  const k = t().tl, i = (cls, text) => `<li><i class="${cls}"></i>${text}</li>`;
+  $("#tl-key").innerHTML = i("kbar", k.keyBar) + i("mk e", k.keyE) + i("mk r", k.keyR) + i("kbar open", k.keyOpen) + i("kbar soft", k.keyNoAct) + i("mk d", k.keyD);
 }
 function tlAxis() {
-  const small = $("#tl-axis").clientWidth < 560;
-  const ticks = small ? [1990, 2000, 2010, 2026] : [1990, 1995, 2000, 2005, 2010, 2015, 2020, 2026];
+  const ticks = [1990, 2000, 2010, 2026];      // 2016 ni sariq chiziqning o'z yozuvi aytadi; boshlanish va tugash yillari har qatorning o'zida
   $("#tl-axis").innerHTML = `<div class="rail">` +
     ticks.map((y) => `<span class="tick" style="--x:${pct(y)}%">${y}</span>`).join("") +
     `<span class="guide-lbl" style="--x:${pct(2016)}%">${t().tl.guide}</span></div>`;
 }
+/* Qatordagi yo'l: bitta katak bitta yil. Doira birinchi katakdan oldin, kvadrat oxirgi katakdan keyin turadi, shuning uchun
+   hech bir yil belgi ostida qolmaydi va kataklarni sanab chiqish mumkin. Ustidagi yillar DATA dagi E va R ning o'zi. */
 function tlTrack(r) {
-  const k = t().tl, L = delayL(r);
-  if (r.status === "collecting" || r.E == null) return `<span class="rail empty"><span class="g16" style="--x:${pct(2016)}%"></span><span class="muted">${k.collecting}</span></span>`;
-  if (r.noAct) {   // akt topilmagan: bo'sh kataklar, yil soni yo'q
-    const n = r.noAct.year - r.E;
-    return `<span class="rail"><span class="g16" style="--x:${pct(2016)}%"></span>` +
-      `<span class="bar soft" style="--a:${pct(r.E)}%;--b:${pct(r.noAct.year)}%;--n:${n}"></span>` +
-      `<span class="lbl" style="--x:${pct(r.E)}%">${rowLbl(r)}</span>` +
-      `<span class="mk e" style="--x:${pct(r.E)}%"></span><span class="mk r soft" style="--x:${pct(r.noAct.year)}%"></span></span>`;
-  }
-  const open = r.R == null, end = open ? TL_TO : r.R;
-  const lbl = rowLbl(r);
-  const far = pct(r.E) > 62;
-  let h = `<span class="rail"><span class="g16" style="--x:${pct(2016)}%"></span>`;
+  if (r.status === "collecting" || r.E == null) return `<span class="rail empty"><span class="muted">${t().tl.collecting}</span></span>`;
+  const open = r.R == null && !r.noAct, end = r.noAct ? r.noAct.year : open ? TL_TO : r.R, n = end - r.E, at = (y) => `--x:${pct(y)}%`;
+  let h = `<span class="rail">`;
   if (r.D != null && r.D < r.E) h += `<span class="pre" style="--a:${pct(r.D)}%;--b:${pct(r.E)}%"></span>`;
-  if (L > 0) h += `<span class="bar${open ? " open" : ""}" style="--a:${pct(r.E)}%;--b:${pct(end)}%;--n:${L}"></span>`;
-  h += `<span class="lbl${far ? " end" : ""}" style="--x:${pct(far ? end : r.E)}%">${lbl}</span>`;
-  // D va E bir yilda yoki yonma-yon bo'lsa, D belgisi E nuqtasi ortida qolmasin: chapga suriladi.
-  if (r.D != null) h += `<span class="mk d${Math.abs(r.E - r.D) <= 1 ? " near" : ""}" style="--x:${pct(r.D)}%"></span>`;
-  h += `<span class="mk e" style="--x:${pct(r.E)}%"></span>`;
-  if (!open) h += `<span class="mk r" style="--x:${pct(r.R)}%"></span>`;
-  return h + `</span>`;
+  if (r.D != null) h += `<span class="mk d${r.E - r.D <= 1 ? " near" : ""}" style="${at(r.D)}"></span>`;
+  if (n > 0) h += `<span class="bar${open ? " open" : ""}${r.noAct ? " soft" : ""}" style="--a:${pct(r.E)}%;--b:${pct(end)}%;--n:${n}"></span>`;
+  h += `<span class="mk e" style="${at(r.E)}"></span>` + (open ? "" : `<span class="mk r${r.noAct ? " soft" : ""}" style="${at(end)}"></span>`);
+  return h + `<span class="yl" style="${at(r.E)}">${r.E}</span>` + (open ? "" : `<span class="yl to" style="${at(end)}">${end}</span>`) + `</span>`;
 }
+/* Ochilgan qator: egasining rasmi katta, yonida qaror nima, zarari qachon yozilgan, qaysi hujjat bekor qilgan. Belgi va uning izohi yonma-yon. */
 function tlCard(r) {
   const k = t().tl, c = t().cases[r.id];
   const link = (name, url) => url ? `<a href="${esc(url)}" rel="noopener">${esc(name)}</a>` : `${esc(name)} <span class="muted">(${k.noLink})</span>`;
-  let h = `<div class="tl-what"><h4>${k.what}</h4><p>${c[1]}.</p>${r.D != null ? `<p class="muted">${k.introduced(r.D)}</p>` : ""}</div>`;
-  if (r.status === "collecting" || r.E == null) return h + `<div class="tl-wide"><p class="muted">${k.collectingNote}</p></div>`;
-  const s = r.eSrc;
+  const src = (f) => `img/qarorlar/${r.id}-480.${f} 480w, img/qarorlar/${r.id}-960.${f} 960w`, sz = "(max-width: 899px) 100vw, 30rem";
+  const what = `<div class="tl-what"><h5>${k.what}</h5><p>${c[1]}.</p>${r.D != null ? `<p class="small">${k.introduced(r.D)}</p>` : ""}</div>`;
+  const pic = DC_IMG.has(r.id) ? `<picture class="tl-pic" aria-hidden="true"><source type="image/webp" srcset="${src("webp")}" sizes="${sz}"><img src="img/qarorlar/${r.id}-960.jpg" srcset="${src("jpg")}" sizes="${sz}" width="960" height="640" loading="lazy" decoding="async" alt=""></picture>` : "";
+  if (r.status === "collecting" || r.E == null) return pic + what + `<div class="tl-notes"><p>${k.collectingNote}</p></div>`;
+  const s = r.eSrc, note = (x) => x ? `<p class="small">${x}</p>` : "";
   const enQuote = typeof s.quote === "string", qLang = s.quoteLang || "en";   // satr iqtibos = asl tildagi (odatda inglizcha) matn
-  const qNote = qLang === "ru" ? k.quoteNoteRu : k.quoteNote;
-  const gloss = !enQuote ? "" : lang === "uz" ? (s.quoteUz ? `<p class="gloss" lang="uz"><span class="muted">${k.glossLbl}:</span> ${esc(s.quoteUz)}</p>` : "") + (qNote ? `<p class="muted small">${qNote}</p>` : "")
-    : (s.ctxEn ? `<p class="muted small">${esc(s.ctxEn)}</p>` : "");
-  h += `<div><h4>${k.harm}</h4><p class="yr">${s.year}${r.eOrEarlier ? ` <span class="yr-q">${k.orEarlier}</span>` : ""}</p><p>${link(loc(s.name), s.url)}${s.date ? `, ${fmtDate(s.date)}` : ""}</p>` +
-    (s.kind ? `<p class="small kind">${k.kindLbl}: ${esc(loc(s.kind))}</p>` : "") +
-    (r.eOrEarlier ? `<p class="muted small">${k.earlyNote}</p>` : "") +
-    (s.quote ? `<blockquote lang="${enQuote ? qLang : lang}">${esc(loc(s.quote))}</blockquote>${gloss}` : "") + `</div>`;
-  h += `<div><h4>${k.act}</h4>` + (r.rAct ? `<p class="yr">${r.R}</p><p>${link(loc(r.rAct.name), r.rAct.url)}, ${fmtDate(r.rAct.date)}</p>` : r.noAct ? `<p>${k.noActCard(r.noAct.year, `${link(r.noAct.name, r.noAct.url)}, ${fmtDate(r.noAct.date)}`)}</p>` : `<p>${k.notYet}</p>`) + (r.after ? `<p class="muted small">${esc(loc(r.after))}${r.after.url ? " " + link("lex.uz", r.after.url) : ""}</p>` : "") + (r.Q != null && r.qAct ? `<p class="muted small">${k.partial(r.Q, link(loc(r.qAct.name), r.qAct.url))}</p>` : "") + `</div>`;
+  const gloss = !enQuote ? "" : lang === "uz" ? (s.quoteUz ? `<p class="gloss" lang="uz"><span class="muted">${k.glossLbl}:</span> ${esc(s.quoteUz)}</p>` : "") + note(qLang === "ru" ? k.quoteNoteRu : k.quoteNote)
+    : note(s.ctxEn && esc(s.ctxEn));
+  const harm = `<div class="tl-harm"><h5>${k.harm}</h5><p class="yr">${s.year}${r.eOrEarlier ? ` <span class="yr-q">${k.orEarlier}</span>` : ""}</p><p>${link(loc(s.name), s.url)}${s.date ? `, ${fmtDate(s.date)}` : ""}</p>` +
+    note(s.kind && `${k.kindLbl}: ${esc(loc(s.kind))}`) + `</div>` + (s.quote ? `<div class="tl-say"><blockquote lang="${enQuote ? qLang : lang}">${esc(loc(s.quote))}</blockquote>${gloss}</div>` : "");
+  const act = `<div class="tl-act"><h5>${k.act}</h5>` + (r.rAct ? `<p class="yr">${r.R}</p><p>${link(loc(r.rAct.name), r.rAct.url)}, ${fmtDate(r.rAct.date)}</p>`
+    : r.noAct ? `<p class="yr w">${k.keyNoAct}</p><p>${k.noActCard(r.noAct.year, `${link(r.noAct.name, r.noAct.url)}, ${fmtDate(r.noAct.date)}`)}</p>`
+    : `<p class="yr w">${t().ev.open}</p><p>${k.notYet}</p>`) +
+    note(r.Q != null && r.qAct && k.partial(r.Q, link(loc(r.qAct.name), r.qAct.url))) + `</div>`;
+  const notes = note(r.after && esc(loc(r.after)) + (r.after.url ? " " + link("lex.uz", r.after.url) : "")) + note(r.eOrEarlier && k.earlyNote) + note(r.status === "draft" && k.draftNote);
   // Uch holat: true, false, null (hali tekshirilmagan). M va T faqat bekor qilingan qarorga tegishli (T: R dan oldingi 2 yil).
-  const st = (v) => v === true ? "yes" : v === false ? "no" : "na";
-  const chip = (cls, text) => `<li class="chip ${cls}">${text}</li>`;
-  const two = (c, v) => `<span>${c.lbl}:</span> <b>${c[st(v)]}</b>`;
-  const open = r.R == null;
-  h += `<ul class="tl-chips">` +
-    (r.noAct ? chip("na", `<b>${k.chipNoAct}</b>`) : open ? chip("na", `<b>${k.chipM.open}</b>`) : r.M == null ? "" : chip(st(r.M), `<b>${k.chipM[st(r.M)]}</b>`)) +
-    (open || r.T == null ? "" : chip(st(r.T), two(k.chipT, r.T))) +   // tekshirilmagan belgi ko'rsatilmaydi (o'quvchi sinovi 2026-12-17)
-    (r.B == null ? "" : chip(st(r.B), two(k.chipB, r.B))) + `</ul>`;
-  const help = [!open && r.M != null, !open && r.T != null, r.B != null].map((on, i) => on ? `<li>${k.chipHelp[i]}</li>` : "").join("");
-  if (help) h += `<ul class="tl-wide tl-help muted small">${help}</ul>`;
-  if (r.status === "draft") h += `<p class="tl-wide muted small">${k.draftNote}</p>`;
-  return h;
+  const st = (v) => v === true ? "yes" : v === false ? "no" : "na", open = r.R == null;
+  const two = (x, v) => `<span>${x.lbl}:</span> <b>${x[st(v)]}</b>`;
+  const tags = [[r.noAct ? ["na", `<b>${k.chipNoAct}</b>`] : open ? ["na", `<b>${k.chipM.open}</b>`] : r.M == null ? null : [st(r.M), `<b>${k.chipM[st(r.M)]}</b>`, k.chipHelp[0]]],
+    [open || r.T == null ? null : [st(r.T), two(k.chipT, r.T), k.chipHelp[1]]],   // tekshirilmagan belgi ko'rsatilmaydi (o'quvchi sinovi 2026-12-17)
+    [r.B == null ? null : [st(r.B), two(k.chipB, r.B), k.chipHelp[2]]]].flat().filter(Boolean);
+  const chips = `<ul class="tl-chips">${tags.map((x) => `<li class="chip ${x[0]}">${x[1]}</li>`).join("")}</ul>`;
+  const help = tags.some((x) => x[2]) ? `<ul class="tl-help">${tags.filter((x) => x[2]).map((x) => `<li>${x[2]}</li>`).join(" ")}</ul>` : "";
+  return pic + what + harm + act + (notes ? `<div class="tl-notes">${notes}</div>` : "") + chips + help;
+}
+/* Qator boshi: bitta tugma. Yil soni raqam belgisida, son atrofidagi so'zlar kichik. */
+function rowPlate(r) {
+  const m = rowLbl(r).match(/^(.*?)\s*(\d+)\s*(.*)$/), w = (x) => x ? `<span>${esc(x)}</span>` : "";
+  return `<span class="dc-n${r.noAct ? " soft" : ""}">${m ? [w(m[1]), `<b>${m[2]}</b>`, w(m[3])].filter(Boolean).join(" ") : esc(rowLbl(r))}</span>`;
+}
+/* Sahifa ochilganda bitta qator ochiq: kechikishi eng uzun bekor qilingan qaror (yuqoridagi yo'l ham shundan boshlaydi).
+   O'quvchi boshqa qatorni ochsa, sahifa o'zi ochgan qatorni o'zi yopadi; o'quvchi ochganlari ochiq qoladi. */
+let tlAuto = null, tlFirst = true;
+function setRow(id, open) {
+  const li = $(`#tl-rows .tl-row[data-id="${id}"]`); if (!li) return;
+  li.querySelector(".tl-btn").setAttribute("aria-expanded", String(open)); $("#tl-card-" + id).hidden = !open; li.classList.toggle("is-on", open);
+  open ? tlOpen.add(id) : tlOpen.delete(id);
+}
+function toggleRow(id, open) {
+  const b = $(`#tl-rows .tl-row[data-id="${id}"] .tl-btn`), y = b.getBoundingClientRect().top;
+  if (tlAuto && tlAuto !== id && open) setRow(tlAuto, false);
+  tlAuto = null; setRow(id, open);
+  window.scrollBy({ top: b.getBoundingClientRect().top - y, behavior: "instant" });      // yuqorida nima yopilsa ham, bosilgan qator joyidan siljimaydi
 }
 function timeline() {
   const k = t().tl, all = DELAY_ROWS(), has = (r) => r.status !== "collecting" && r.E != null;
@@ -809,22 +814,18 @@ function timeline() {
   $("#delay-lead").textContent = $("#delay-lead").hidden ? "" : t().delay_lead(p4);
   $("#demo-top").hidden = !DEMO; $("#demo-banner").hidden = !DEMO;
   if (DEMO) { $("#demo-top").textContent = k.demoTop; $("#demo-banner").innerHTML = k.demoBanner; }
+  if (tlFirst) { tlFirst = false; const done = rows.filter((r) => r.R != null).sort((x, y) => delayL(y) - delayL(x))[0]; if (done) { tlAuto = done.id; tlOpen.add(done.id); } }
   tlKey(); tlAxis();
   $("#tl-rows").innerHTML = rows.map((r) => {
-    const c = t().cases[r.id], L = delayL(r), isOpen = tlOpen.has(r.id);
-    const tag = r.status === "draft" ? ` <em class="tag">${k.draft}</em>` : "";
-    const sr = (r.status === "collecting" || r.E == null) ? k.srCollecting : r.noAct ? k.srNoAct(r) : k.sr({ ...r, L, lbl: delayLbl(r) });
-    return `<li class="tl-row ${r.status}" data-id="${r.id}"><button type="button" class="tl-btn" aria-expanded="${isOpen}" aria-controls="tl-card-${r.id}">` +
-      `<span class="tl-name"><b>${c[0]}</b>${tag}<span class="sr">. ${sr}</span></span>` +
-      `<span class="tl-track" aria-hidden="true">${tlTrack(r)}</span><span class="chev" aria-hidden="true"></span></button>` +
-      `<div class="tl-card" id="tl-card-${r.id}"${isOpen ? "" : " hidden"}>${tlCard(r)}</div></li>`;
+    const L = delayL(r), on = tlOpen.has(r.id), sr = r.noAct ? k.srNoAct(r) : k.sr({ ...r, L, lbl: delayLbl(r) });
+    const thumb = DC_IMG.has(r.id) ? `<picture class="tl-th" aria-hidden="true"><source type="image/webp" srcset="img/qarorlar/${r.id}-480.webp"><img src="img/qarorlar/${r.id}-480.jpg" width="480" height="320" loading="lazy" decoding="async" alt=""></picture>` : "";
+    return `<li class="tl-row dc ${r.status}${on ? " is-on" : ""}" data-id="${r.id}"><div class="tl-top">${thumb}` +
+      `<h4 class="tl-name" id="dc-h-${r.id}"><button type="button" class="tl-btn" aria-expanded="${on}" aria-controls="tl-card-${r.id}" aria-describedby="tl-sr-${r.id}">${t().cases[r.id][0]}</button></h4>` +
+      (r.status === "draft" ? `<em class="tag">${k.draft}</em>` : "") + `<span class="sr" id="tl-sr-${r.id}">${sr}</span>` +
+      `<span class="tl-track" aria-hidden="true">${tlTrack(r)}</span><span class="tl-n" aria-hidden="true">${rowPlate(r)}</span><i class="chev" aria-hidden="true"></i></div>` +
+      `<div class="tl-card" id="tl-card-${r.id}"${on ? "" : " hidden"}>${tlCard(r)}</div></li>`;
   }).join("");
-  $("#tl-rows").querySelectorAll(".tl-btn").forEach((b) => b.addEventListener("click", () => {
-    const id = b.getAttribute("aria-controls").slice(8), card = $("#" + b.getAttribute("aria-controls"));
-    const open = b.getAttribute("aria-expanded") !== "true";
-    b.setAttribute("aria-expanded", String(open)); card.hidden = !open;
-    open ? tlOpen.add(id) : tlOpen.delete(id);
-  }));
+  $("#tl-rows").querySelectorAll(".tl-btn").forEach((b) => b.addEventListener("click", () => toggleRow(b.closest(".tl-row").dataset.id, b.getAttribute("aria-expanded") !== "true")));
   const n = { done: 0, draft: 0, collecting: 0 };
   DATA.delay.forEach((r) => { n[r.status] = (n[r.status] || 0) + 1; });
   $("#delay-status").textContent = t().delay_status(n);
@@ -923,56 +924,24 @@ function nextStudy() {
   const n = $("#next-study"); n.setAttribute("aria-label", t().studies_h);
   n.innerHTML = `<a href="#qarorlar"><span class="st-ic dec" aria-hidden="true"></span><span><small>${t().studies_h}</small><b>${t().nav_delay}</b><span class="ns-p">${t().delay_h2}</span></span><span class="ns-img" aria-hidden="true">${["P5", "P6", "P8", "H1"].map((id) => `<img src="img/qarorlar/${id}-480.jpg" width="480" height="320" loading="lazy" decoding="async" alt="">`).join("")}</span></a>`;
 }
-/* 10 qaror kartalari: raqam va chiziq vaqt chizig'i bilan bir xil funksiyalardan (rowLbl, pct). Tartib DATA dagidek. */
-/* Karta rasmlari: img/qarorlar/{id}-480|960.webp (+ .jpg). Rasm kelganda id shu yerga qo'shiladi (tools/add_card_images.py chiqaradi). */
+/* Qaror rasmlari: img/qarorlar/{id}-480|960.webp (+ .jpg): qatorda kichik, ochilgan qatorda katta. Rasm kelganda id shu yerga qo'shiladi (tools/add_card_images.py chiqaradi). */
 const DC_IMG = new Set(["P1", "P2", "P4", "P5", "P6", "P8", "P10", "H1", "H2", "H6"]);
-let dcObs = null;
-const dcSeen = new Set();
+/* Panel boshi: sarlavha, o'qish yo'riqnomasi va rasm izohi. dc_cap ning birinchi gapi ("Har karta bitta qaror") endi to'g'ri emas:
+   uning o'rnida tl_cap ("Har qator bitta qaror") turadi, qolgan gaplari so'zma-so'z ko'rsatiladi. */
 function gallery() {
-  const k = t().tl, ev = t().ev, rows = DELAY_ROWS().filter((r) => r.status !== "collecting" && r.E != null);
-  const a = (name, url) => url ? `<a href="${esc(url)}" rel="noopener">${esc(name)}</a>` : esc(name);
-  $("#dc-h").textContent = t().dc_h; $("#dc-cap").textContent = t().dc_cap;
-  $("#dc-key").innerHTML = `<span><i class="mk e"></i>${k.keyE}</span><span><i class="mk r"></i>${k.keyR}</span><span><i class="kbar"></i>${k.keyBar}</span><span><i class="kbar open"></i>${k.keyOpen}</span><span><i class="g16k"></i>${k.guide}</span>`;
-  $("#dc-list").innerHTML = rows.map((r) => {
-    const name = t().cases[r.id][0], open = r.R == null && !r.noAct, end = r.noAct ? r.noAct.year : open ? TL_TO : r.R, n = end - r.E;
-    const big = esc(rowLbl(r)).replace(/(\d+)/, "<b>$1</b>");
-    let bar = `<span class="g16" style="--x:${pct(2016)}%"></span>`;
-    if (n > 0) bar += `<span class="seg${open ? " open" : ""}${r.noAct ? " soft" : ""}" style="--a:${pct(r.E)}%;--b:${pct(end)}%;--n:${n}"></span>`;
-    bar += `<span class="mk e" style="--x:${pct(r.E)}%"></span>` + (open ? "" : `<span class="mk r${r.noAct ? " soft" : ""}" style="--x:${pct(end)}%"></span>`);
-    const s = r.eSrc;
-    const harm = `${s.year}${r.eOrEarlier ? " " + k.orEarlier : ""}, ${a(loc(s.name), s.url).replace("<a ", `<a title="${esc(loc(s.name))}" `)}`;
-    const src = (f) => `img/qarorlar/${r.id}-480.${f} 480w, img/qarorlar/${r.id}-960.${f} 960w`, sz = "(max-width: 760px) 100vw, 50vw";
-    const img = DC_IMG.has(r.id) ? `<picture class="dc-img" aria-hidden="true"><source type="image/webp" srcset="${src("webp")}" sizes="${sz}"><img src="img/qarorlar/${r.id}-480.jpg" srcset="${src("jpg")}" sizes="${sz}" width="480" height="320" loading="lazy" decoding="async" alt=""></picture>` : "";
-    const act = r.rAct ? `${a(loc(r.rAct.name), r.rAct.url)}, ${fmtDate(r.rAct.date)}`
-      : r.noAct ? `${k.keyNoAct}; ${r.noAct.year}, ${a(r.noAct.name, r.noAct.url)}` : ev.open;
-    return `<li class="dc${open ? " is-open" : ""}${r.noAct ? " is-noact" : ""}" data-id="${r.id}">` +
-      (img ? `<div class="dc-fig">${img}<div class="dc-cap-in">` : "") + `<h4 id="dc-h-${r.id}">${name}</h4>` +
-      `<p class="dc-n">${big}</p>` + (img ? "</div></div>" : "") +
-      `<div class="dc-bar" aria-hidden="true"><div class="dc-rail">${bar}</div>` +
-      `<div class="dc-ax"><span style="--x:0%">${TL_FROM}</span><span style="--x:${pct(2016)}%">2016</span><span style="--x:100%">${TL_TO}</span></div></div>` +
-      `<dl class="dc-meta"><div><dt>${k.harm}</dt><dd class="dc-src">${harm}</dd></div><div><dt>${k.act}</dt><dd>${act}</dd></div></dl>` +
-      `<button type="button" class="dc-go" aria-controls="tl-card-${r.id}" aria-describedby="dc-h-${r.id}">${t().dc_more}</button></li>`;
-  }).join("");
-  document.querySelector(".dc-wrap").classList.toggle("has-img", DC_IMG.size > 0);
+  $("#dc-h").textContent = t().dc_h;
+  $("#dc-lead").textContent = t().tl_cap + ".";
+  $("#dc-cap").textContent = t().dc_cap.replace(/^[^.]*\.\s*/, "");
   $("#dc-credit").hidden = !DC_IMG.size; $("#dc-credit").textContent = DC_IMG.size ? t().ill_credit : "";
-  $("#dc-list").querySelectorAll(".dc-go").forEach((b) => b.addEventListener("click", () => {
-    const id = b.closest(".dc").dataset.id, li = $(`#tl-rows .tl-row[data-id="${id}"]`); if (!li) return;
-    const btn = li.querySelector(".tl-btn");
-    $("#tl-more").open = true;   // vaqt chizig'i yopiq blokda: avval u ochiladi
-    if (btn.getAttribute("aria-expanded") !== "true") btn.click();
-    li.scrollIntoView({ behavior: RM.matches ? "auto" : "smooth", block: "start" });
-    btn.focus({ preventScroll: true });
-  }));
-  const cards = document.querySelectorAll("#dc-list .dc");
-  if (RM.matches || !window.IntersectionObserver) { cards.forEach((c) => c.classList.add("in")); return; }
-  document.documentElement.classList.add("js-reveal");
-  if (!dcObs) dcObs = new IntersectionObserver((es) => es.forEach((e) => {
-    if (!e.isIntersecting) return;
-    const c = e.target; c.style.setProperty("--d", (Array.from(c.parentNode.children).indexOf(c) % 2) * 90 + "ms");
-    c.classList.add("in"); dcSeen.add(c.dataset.id); dcObs.unobserve(c);
-  }), { threshold: 0.25 });
-  cards.forEach((c) => { if (dcSeen.has(c.dataset.id)) c.classList.add("in"); else dcObs.observe(c); });
 }
+/* Yuqoridagi yo'l sahnasi shu bilan qatorni ochadi: qator ochiladi, sarlavha ostiga keladi, fokus uning tugmasiga o'tadi. */
+window.QN.openRow = (id) => {
+  const li = $(`#tl-rows .tl-row[data-id="${id}"]`); if (!li) return false;
+  toggleRow(id, true);
+  li.scrollIntoView({ behavior: RM.matches || document.documentElement.classList.contains("motion-off") ? "auto" : "smooth", block: "start" });
+  li.querySelector(".tl-btn").focus({ preventScroll: true });
+  return true;
+};
 function render() {
   const y = window.scrollY;
   $("#res-live").textContent = "";
@@ -1074,7 +1043,6 @@ document.addEventListener("pointerdown", () => { $("#tip").hidden = true; });
 document.querySelectorAll(".lang button").forEach((b) => b.addEventListener("click", () => {
   lang = b.dataset.lang; try { localStorage.setItem("qn-lang", lang); } catch (e) {} noIntro(); render();
 }));
-if (window.ResizeObserver) { let aw = 0; new ResizeObserver(() => { const n = $("#tl-axis").clientWidth; if (Math.abs(n - aw) > 8) { aw = n; tlAxis(); } }).observe($("#tl-axis")); }
 if (window.ResizeObserver) { let w = 0; new ResizeObserver(() => { const n = $("#chart-share").parentNode.clientWidth; if (Math.abs(n - w) > 8) { w = n; line(); } }).observe($("#chart-share").parentNode); }
 render(); intro(); headerInit();
 addEventListener("resize", () => requestAnimationFrame(fitPlates));
