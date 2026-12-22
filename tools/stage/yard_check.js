@@ -3,7 +3,7 @@
  * Qarorlar narxi · tools/stage/yard_check.js · checks of the export scene ("100 cars").
  *
  *   python3 -m http.server 8305 &                      (in the repo root)
- *   node tools/stage/yard_check.js                     (options: --port 8305  --only counts,widths,drive,poster,mount,still,off,idle  --w 641,1440)
+ *   node tools/stage/yard_check.js                     (options: --port 8305  --only counts,widths,drive,poster,mount,still,off,idle  --w 641,1366x650)
  *
  * counts  the scene's state and the cars in the picture against QN.exports(), in both languages. The cars are counted
  *         from the pixels: every car is drawn once in its own flat colour, then the colours beyond the line are counted.
@@ -96,7 +96,7 @@ function contrast() {
       say(r.s.lang === lang && !page.logs.length, `${lang} language and console`, page.logs.join(" | ")); await shut(page);
     }
 
-    if (want("widths")) for (const [w, h] of arg("w", "") ? arg("w", "").split(",").map((v) => [+v, 900]) : [[320, 640], [360, 740], [390, 844], [430, 932], [560, 800], [640, 900], [641, 900], [768, 1024], [1024, 768], [1280, 800], [1440, 900], [1920, 1080]]) {
+    if (want("widths")) for (const [w, h] of arg("w", "") ? arg("w", "").split(",").map((v) => { const [w, h] = v.split("x"); return [+w, +(h || 900)]; }) : [[320, 640], [360, 740], [390, 844], [430, 932], [560, 800], [640, 900], [641, 900], [768, 1024], [1024, 768], [1280, 800], [1366, 650], [844, 390], [1440, 900], [1920, 1080]]) {
       const page = await open("?3d=force&clock=manual", w, h);
       const r = await page.evaluate(`(() => { const y = window.__qnStage.yard; y.show("rest"); const rest = (${census})(), con = (${contrast})(); y.show("home"); const home = (${census})(); y.show("rest"); return { rest, home, con, over: document.documentElement.scrollWidth - innerWidth }; })()`);
       const least = Math.min(...r.rest.lots.map((l) => l.least)), L = r.rest.labels, hits = [];
