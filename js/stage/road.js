@@ -324,13 +324,14 @@ export async function mount({ el, QN, mode, first = true }) {
     if (built && (!settled || drawn !== stage.size.w + "x" + stage.size.h)) { if (drawn && drawn.split("x")[0] !== String(stage.size.w)) steady(); drawn = stage.size.w + "x" + stage.size.h; arrange(); }
   }
   stage.onUpdate(sync);
+  stage.onResize(() => { if (built) sync(); });      // the words are part of the page: they move at once, also while the picture is out of sight
 
   /* ── moves ── */
-  function drive() {
+  function drive(turn = true) {
     const r = row(), from = r.E, to = r.end;
     carYear = from; lastZ = null;
     const face = (k) => { signE.turn(k); signR.turn(k); words.style.opacity = String(clamp(k * 2 - 1)); };
-    stage.tween({ key: "face", dur: 420, ease: ease.out, update: face });       // the two signs turn their new faces to the reader
+    if (turn) stage.tween({ key: "face", dur: 420, ease: ease.out, update: face });       // the two signs turn their new faces to the reader
     stage.tween({ key: "drive", dur: clamp(900 + (to - from) * 62, 1200, 2400), ease: ease.inOutSine, update: (k) => { carYear = lerp(from, to, k); } });
   }
 
@@ -457,7 +458,7 @@ export async function mount({ el, QN, mode, first = true }) {
   /* the first time the picture is on the screen, the car drives the first stretch once */
   let io = null;
   if (waiting) {
-    io = new IntersectionObserver((es) => { if (!es.some((e) => e.isIntersecting)) return; io.disconnect(); io = null; if (waiting) { waiting = false; drive(); } }, { threshold: 0.55 });
+    io = new IntersectionObserver((es) => { if (!es.some((e) => e.isIntersecting)) return; io.disconnect(); io = null; if (waiting) { waiting = false; drive(false); } }, { threshold: 0.55 });
     io.observe(el);
   }
 
