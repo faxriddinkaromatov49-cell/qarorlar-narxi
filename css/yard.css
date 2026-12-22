@@ -20,8 +20,10 @@
 /* ───────── yozuvlar ───────── */
 .yard-labels { position: absolute; inset: 0; pointer-events: none; font-family: var(--f-ui); line-height: 1.2; color: var(--ink); }
 .yard-side, .yard-tag { position: absolute; white-space: nowrap; }
-.yard-side { translate: 0 -50%; font-weight: 600; font-size: clamp(.8125rem, 1.3cqi, 1.125rem); }
-.yard-labels.beside .yard-side { translate: -100% -50%; }
+.yard-side { translate: 0 calc(-100% - 4px); font-weight: 600; font-size: clamp(.8125rem, 1.3cqi, 1.125rem); }
+.yard-side.home { translate: 0 5px; }
+.yard-labels.beside .yard-side { translate: -100% calc(-100% - 4px); }
+.yard-labels.beside .yard-side.home { translate: -100% 6px; }
 .yard-tag { display: grid; justify-items: center; gap: clamp(4px, .55cqi, 8px); padding-bottom: 5px; translate: -50% -100%; }
 .yard-who { font-weight: 800; font-size: clamp(.875rem, 1.35cqi, 1.1875rem); }
 .yard-who small { margin-left: .35em; font-weight: 400; font-size: .9em; color: var(--ink-2); }

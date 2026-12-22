@@ -32,6 +32,7 @@ export const SCENES = {
 };
 const PACE = { hold: 0.35, col: 0.22, base: 0.75 };      // seconds: everybody waits, spread inside a row, the shortest drive
 const REST_LAMP = 0.42;                          // parked abroad, lamps left on at this strength
+const ASLEEP = 0.66;                             // paint of a car that stays: the eye should go to the ones that left
 
 const rnd = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };   // the same on every machine: the poster must match
 const lin = (css) => { const c = new THREE.Color(css); return [c.r, c.g, c.b]; };                     // working (linear) values
@@ -120,7 +121,9 @@ export async function mount({ el, QN, mode, first = true }) {
   /* light, haze and sky colours come from the shared evening; its ground and dome are made for a low camera and stay hidden */
   const world = createDuskWorld(stage, { silhouettes: false });
   world.ground.visible = false; world.dome.visible = false;
-  world.lights.rim.position.set(5, 5.2, -10); world.lights.rim.intensity = 2.1;
+  /* seen from above, roofs must keep the country's colour: the warm rim only grazes, the light from above is the cool one */
+  world.lights.rim.position.set(6, 1.5, -10); world.lights.rim.intensity = 1.5;
+  world.lights.hemi.color.set(0xd9dfee); world.lights.hemi.intensity = 1.1; world.lights.fill.intensity = 0.75;
 
   const clock = new THREE.Vector3(-1, -1, -1);
   const U = { uClock: { value: clock }, uRest: { value: REST_LAMP } };
@@ -139,7 +142,7 @@ export async function mount({ el, QN, mode, first = true }) {
     let longest = lots.map(() => 0);
     const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), P = new THREE.Vector3(), ONE = new THREE.Vector3(1, 1, 1);
     lots.forEach((lot, li) => {
-      const colour = lin(token("--" + lot.id, "#aab4c8")), n = lot.cars.length;
+      const n = lot.cars.length, colour = lin(token("--" + lot.id, "#aab4c8")).map((v, i) => v * [1.02, 1.06, 0.90][i]);     // the evening light is blue: evened out, so that a car has the colour of its bar
       /* which bay beyond the line is whose: the first row at the line fills from the left */
       const deep = Array.from({ length: S.cols }, (_, c) => Math.floor(n / S.cols) + (c < n % S.cols ? 1 : 0));   // cars that leave from column c
       for (let r = 0; r < homeRows; r++) for (let c = 0; c < S.cols; c++) {
@@ -178,15 +181,15 @@ export async function mount({ el, QN, mode, first = true }) {
     carMat.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, U, { uLamp });
       s.vertexShader = s.vertexShader
-        .replace("#include <common>", `#include <common>\n${DRIVE}\nattribute vec3 aPart; attribute vec4 aLook; attribute vec3 aTint;\nvarying vec3 vPart; varying vec4 vLook; varying vec3 vTint; varying vec3 vBody; varying float vLamps; varying float vDoubt; varying vec2 vGround;`)
+        .replace("#include <common>", `#include <common>\n${DRIVE}\nattribute vec3 aPart; attribute vec4 aLook; attribute vec3 aTint;\nvarying vec3 vPart; varying vec4 vLook; varying vec3 vTint; varying vec3 vBody; varying float vLamps; varying float vDoubt; varying float vAwake; varying vec2 vGround;`)
         .replace("#include <begin_vertex>", `#include <begin_vertex>
           vec4 drive = qnDrive();
           transformed.y += clamp( drive.y, - 1.0, 1.0 ) * transformed.z * 0.016;
           transformed.z += drive.x;
-          vPart = aPart; vLook = aLook; vTint = aTint; vBody = position; vLamps = drive.z; vDoubt = aLook.x > 0.999 ? 0.0 : qnDoubt();
+          vPart = aPart; vLook = aLook; vTint = aTint; vBody = position; vLamps = drive.z; vAwake = clamp( drive.z / uRest, 0.0, 1.0 ); vDoubt = aLook.x > 0.999 ? 0.0 : qnDoubt();
           vGround = ( modelMatrix * instanceMatrix * vec4( transformed, 1.0 ) ).xz;`);
       s.fragmentShader = s.fragmentShader
-        .replace("#include <common>", `#include <common>\n${LAMPS}\nvarying vec3 vPart; varying vec4 vLook; varying vec3 vTint; varying vec3 vBody; varying float vLamps; varying float vDoubt; varying vec2 vGround;`)
+        .replace("#include <common>", `#include <common>\n${LAMPS}\nvarying vec3 vPart; varying vec4 vLook; varying vec3 vTint; varying vec3 vBody; varying float vLamps; varying float vDoubt; varying float vAwake; varying vec2 vGround;`)
         .replace("#include <color_fragment>", `
           float paint = smoothstep( 0.35, 0.65, vPart.x ), glassy = ( 1.0 - paint ) * smoothstep( 0.80, 0.95, vBody.y );
           /* a car that is only partly certain: bare dark body, painted from the tail (the side of the line) forward as far as the number goes */
@@ -194,7 +197,7 @@ export async function mount({ el, QN, mode, first = true }) {
           float sure = vLook.x > 0.999 ? 1.0 : smoothstep( - fa, fa, vLook.x - along );
           float maybe = vLook.y > 0.001 ? smoothstep( - fa, fa, vLook.x + vLook.y - along ) * ( 1.0 - sure ) : 0.0;
           float hp = ( vBody.x + vBody.z ) / 0.86, hw = fwidth( hp ) + 1e-4, hatch = smoothstep( - hw, hw, abs( fract( hp ) - 0.5 ) - 0.25 );
-          vec3 body = mix( vec3( 0.022, 0.028, 0.052 ), vTint * vLook.z, max( max( sure, maybe * hatch ), 1.0 - vDoubt ) );
+          vec3 body = mix( vec3( 0.022, 0.028, 0.052 ), vTint * vLook.z * mix( ${ASLEEP.toFixed(2)}, 1.06, vAwake ), max( max( sure, maybe * hatch ), 1.0 - vDoubt ) );
           diffuseColor.rgb = mix( mix( vec3( 0.010, 0.011, 0.014 ), vec3( 0.006, 0.008, 0.013 ), glassy ), body, paint );`)
         .replace("#include <roughnessmap_fragment>", "float roughnessFactor = mix( mix( 0.85, 0.34, glassy ), 0.42, paint );")
         .replace("#include <emissivemap_fragment>", `
@@ -202,7 +205,7 @@ export async function mount({ el, QN, mode, first = true }) {
           totalEmissiveRadiance += vec3( 1.0, 0.045, 0.03 ) * tail * ( 0.05 + 2.6 * vLamps ) + vec3( 1.0, 0.86, 0.62 ) * head * 2.4 * vLamps;
           /* the lamp posts, as light from above */
           totalEmissiveRadiance += ( diffuseColor.rgb * 0.62 + 0.012 ) * ${WARM} * qnPool( vGround ) * ( 0.30 + 0.70 * clamp( normalize( ( vec4( normal, 0.0 ) * viewMatrix ).xyz ).y, 0.0, 1.0 ) );`)
-        .replace("#include <aomap_fragment>", "float ao = mix( 0.25, 1.0, vPart.y ); reflectedLight.indirectDiffuse *= ao; reflectedLight.indirectSpecular *= ao * ao * mix( vec3( 1.0 ), vec3( 0.30, 0.42, 0.62 ), glassy );");
+        .replace("#include <aomap_fragment>", "float ao = mix( 0.25, 1.0, vPart.y ); reflectedLight.indirectDiffuse *= ao; reflectedLight.indirectSpecular *= ao * ao * mix( vec3( 0.52 ), vec3( 0.30, 0.42, 0.62 ), glassy );");
     };
     carMat.customProgramCacheKey = () => "qn-yard-car-" + kind;
     const geo = lite.geometry.clone(); geo.setAttribute("aPart", geo.attributes.color); geo.deleteAttribute("color");
@@ -215,7 +218,10 @@ export async function mount({ el, QN, mode, first = true }) {
       const m = new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { uClock: U.uClock, uRest: U.uRest, uWide: { value: kind === "l" ? 0.085 : 0.12 } },
         vertexShader: `${DRIVE}\nattribute vec3 aTint; uniform float uWide; varying vec3 vTint;\nvoid main() { vec3 p = position + normal * uWide * qnDoubt(); p.z += qnDrive().x; vTint = aTint; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4( p, 1.0 ); }`,
         fragmentShader: `varying vec3 vTint; void main() { gl_FragColor = vec4( pow( vTint, vec3( 0.4545 ) ) * 1.04, 1.0 ); }` });
-      outline = crowd(geo, m, unsure, 4);
+      const hull = geo.clone(), hp = hull.attributes.position, hn = hull.attributes.normal, sum = new Map(), key = (i) => [hp.getX(i), hp.getY(i), hp.getZ(i)].map((v) => Math.round(v * 200)).join();
+      for (let i = 0; i < hp.count; i++) { const k = key(i), v = sum.get(k) || new THREE.Vector3(); sum.set(k, v.add(P.fromBufferAttribute(hn, i))); }
+      for (let i = 0; i < hp.count; i++) { P.copy(sum.get(key(i))).normalize(); hn.setXYZ(i, P.x, P.y, P.z); }
+      outline = crowd(hull, m, unsure, 4);
     }
 
     /* ── shadows: drawn in the shader (soft boxes), so nothing depends on canvas filters ── */
@@ -238,6 +244,11 @@ export async function mount({ el, QN, mode, first = true }) {
         gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4( position.x * 4.2, 0.03, ${(halfL + 0.1).toFixed(3)} + ( position.z + 0.5 ) * 9.0 + d.x, 1.0 ); }`,
       fragmentShader: `varying vec2 vP; varying float vA; void main() { float w = 0.30 + 0.62 * vP.y; float a = exp( - vP.x * vP.x / ( w * w ) * 2.6 ) * ( 1.0 - smoothstep( 0.55, 1.0, abs( vP.x ) ) ) * smoothstep( 0.0, 0.06, vP.y ) * exp( - vP.y * 2.6 ) * ( 1.0 - smoothstep( 0.7, 1.0, vP.y ) ); gl_FragColor = vec4( vec3( 1.0, 0.86, 0.62 ) * a * vA * 0.46, 1.0 ); }` }), movers, 3);
 
+    const wake = crowd(flat, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uClock: U.uClock, uRest: U.uRest },
+      vertexShader: `${DRIVE}\nvarying vec2 vP; varying float vA;\nvoid main() { vec4 d = qnDrive(); vP = vec2( position.x * 2.0, 0.5 - position.z ); vA = d.z;
+        gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4( position.x * 3.4, 0.03, ${(-halfL).toFixed(3)} - ( 0.5 - position.z ) * 4.4 + d.x, 1.0 ); }`,
+      fragmentShader: `varying vec2 vP; varying float vA; void main() { float l = ( vP.x - 0.40 ) * 2.6, r = ( vP.x + 0.40 ) * 2.6; float a = ( exp( - l * l ) + exp( - r * r ) ) * smoothstep( 0.0, 0.05, vP.y ) * exp( - vP.y * 3.4 ) * ( 1.0 - smoothstep( 0.7, 1.0, vP.y ) ) * ( 1.0 - smoothstep( 0.75, 1.0, abs( vP.x ) ) ); gl_FragColor = vec4( vec3( 1.0, 0.10, 0.07 ) * a * vA * 0.36, 1.0 ); }` }), movers, 3);
+
     /* ── ground: asphalt, bays, the border line, warm pools; dissolves into the evening at the far edge ── */
     const zEnd = zFar - S.edge, gw = 260, groundGeo = new THREE.PlaneGeometry(gw, zNear + 60 - zEnd); groundGeo.rotateX(-Math.PI / 2);
     const groundMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, defines, fog: true,
@@ -251,12 +262,15 @@ export async function mount({ el, QN, mode, first = true }) {
         void main() {
           vec2 p = vW.xz, w = max( fwidth( p ), vec2( 1e-4 ) );
           float broad = yNoise( p * 0.07 + 3.0 ), mid = yNoise( p * vec2( 0.55, 0.16 ) + 11.0 ), fine = yNoise( p * 2.1 );
-          vec3 col = mix( vec3( 0.056, 0.067, 0.098 ), vec3( 0.098, 0.113, 0.158 ), 0.18 + 0.44 * broad + 0.26 * mid + 0.12 * fine );
+          vec3 col = mix( vec3( 0.054, 0.066, 0.104 ), vec3( 0.096, 0.113, 0.170 ), 0.18 + 0.44 * broad + 0.26 * mid + 0.12 * fine );
           /* bays: a ledger of cells, one per car */
           float k = clamp( floor( p.x / uLot.y + 0.5 ), - uRow.w, uRow.w ), u = p.x - k * uLot.y, z = abs( p.y ) - uRow.x, rows = p.y > 0.0 ? uRow.y : uRow.z;
           float inside = step( abs( u ), uLot.x + 0.06 ) * step( - 0.06, z ) * step( z, rows * uLot.w + 0.06 );
           float du = ( fract( ( u + uLot.x ) / uLot.z + 0.5 ) - 0.5 ) * uLot.z, dz = ( fract( z / uLot.w + 0.5 ) - 0.5 ) * uLot.w;
           float bays = max( yLine( du, 0.055, w.x ) * 0.50, yLine( dz, 0.055, w.y ) * 0.34 ) * inside * ( 0.72 + 0.28 * fine );
+          /* tyre marks where the lanes cross the free strip */
+          float lane = abs( du ) - 0.5 * uLot.z + 0.70, cross = step( abs( u ), uLot.x ) * ( 1.0 - smoothstep( uRow.x - 1.0, uRow.x + 3.0, abs( p.y ) ) );
+          col *= 1.0 - 0.24 * cross * exp( - lane * lane * 34.0 ) * ( 0.45 + 0.55 * yNoise( vec2( p.x * 2.6, p.y * 0.35 ) ) );
           /* light from the posts and from the last glow behind the trees */
           float pool = qnPool( p );
           float glow = smoothstep( 30.0, uEnd.x, p.y ) * exp( - p.x * p.x / 3600.0 );
@@ -289,6 +303,19 @@ export async function mount({ el, QN, mode, first = true }) {
     };
     for (let i = 0; i < cx.length - 1; i++) rail(cx[i] + lotW / 2, cx[i + 1] - lotW / 2);
     rail(-130, cx[0] - lotW / 2); rail(cx[cx.length - 1] + lotW / 2, 130);
+    /* the crossing is open: a striped boom stands upright at each corner of a lot, a small lit booth between the lots */
+    const arm = kind === "l" ? 5.2 : 4.6, booth = kind === "l" ? 3.2 : 2.3;
+    cx.forEach((x) => [-1, 1].forEach((s) => {
+      const px = x + s * (lotW / 2 + 0.75), n = 7;
+      parts.push({ x: px, y: 0, z: -0.62, w: 0.5, h: 1.05, d: 0.5, c: "#3a4364" });
+      for (let i = 0; i < n; i++) parts.push({ x: px, y: 1.05 + arm * i / n, z: -0.62, w: 0.20, h: arm / n, d: 0.20, c: i % 2 ? "#2a3150" : white });
+    }));
+    const panes = [];
+    for (let i = 0; i < cx.length - 1; i++) {
+      const x = (cx[i] + cx[i + 1]) / 2, z = -2.6;
+      parts.push({ x, y: 0, z, w: booth, h: 2.5, d: 2.2, c: "#8f93a3" }, { x, y: 2.5, z: z + 0.15, w: booth + 0.7, h: 0.18, d: 3.0, c: "#a9afc0" });
+      panes.push({ x, y: 1.05, z: z + 1.12, w: booth * 0.74, h: 0.95, d: 0.04, c: "#ffd79a" });
+    }
     /* lamp posts: a mast with two arms */
     const mastH = kind === "l" ? 7.6 : 6.6;
     lamps.forEach((l) => {
@@ -296,17 +323,17 @@ export async function mount({ el, QN, mode, first = true }) {
       [-1, 1].forEach((s) => heads.push({ x: l.x + s * 1.28, y: mastH - 0.10, z: l.y, w: 0.86, h: 0.14, d: 0.36, c: "#ffe6bd" }));
     });
     const props = new THREE.Mesh(boxes(parts), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.0, envMapIntensity: 1.0 })); props.renderOrder = 5; props.frustumCulled = false; group.add(props);
-    const bulbs = new THREE.Mesh(boxes(heads), new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, fog: false })); bulbs.renderOrder = 6; bulbs.frustumCulled = false; group.add(bulbs);
+    const bulbs = new THREE.Mesh(boxes(heads.concat(panes)), new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, fog: false })); bulbs.renderOrder = 6; bulbs.frustumCulled = false; group.add(bulbs);
     const haloGeo = new THREE.InstancedBufferGeometry(); haloGeo.index = quad.index; haloGeo.setAttribute("position", quad.attributes.position); haloGeo.setAttribute("uv", quad.attributes.uv);
-    haloGeo.setAttribute("aAt", new THREE.InstancedBufferAttribute(new Float32Array(heads.flatMap((h) => [h.x, h.y, h.z])), 3)); haloGeo.instanceCount = heads.length;
+    haloGeo.setAttribute("aAt", new THREE.InstancedBufferAttribute(new Float32Array([...heads.flatMap((h) => [h.x, h.y, h.z, 6.5]), ...panes.flatMap((h) => [h.x, h.y + 0.2, h.z + 0.4, 7.5])]), 4)); haloGeo.instanceCount = heads.length + panes.length;
     const halo = new THREE.Mesh(haloGeo, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-      vertexShader: `attribute vec3 aAt; varying vec2 vP; void main() { vP = uv * 2.0 - 1.0; vec4 c = modelViewMatrix * vec4( aAt, 1.0 ); c.xy += position.xy * 6.5; c.z += 1.0; gl_Position = projectionMatrix * c; }`,
-      fragmentShader: `varying vec2 vP; void main() { float r = dot( vP, vP ); float a = ( exp( - r * 40.0 ) * 0.55 + exp( - r * 6.0 ) * 0.22 ) * ( 1.0 - smoothstep( 0.6, 1.0, r ) ); gl_FragColor = vec4( vec3( 1.0, 0.76, 0.46 ) * a, 1.0 ); }` })); halo.frustumCulled = false; halo.renderOrder = 10; group.add(halo);
+      vertexShader: `attribute vec4 aAt; varying vec2 vP; varying float vS; void main() { vP = uv * 2.0 - 1.0; vS = aAt.w > 7.0 ? 0.34 : 1.0; vec4 c = modelViewMatrix * vec4( aAt.xyz, 1.0 ); c.xy += position.xy * aAt.w; c.z += 1.0; gl_Position = projectionMatrix * c; }`,
+      fragmentShader: `varying vec2 vP; varying float vS; void main() { float r = dot( vP, vP ); float a = ( exp( - r * 40.0 ) * 0.55 * vS + exp( - r * 6.0 ) * 0.22 ) * ( 1.0 - smoothstep( 0.6, 1.0, r ) ); gl_FragColor = vec4( vec3( 1.0, 0.76, 0.46 ) * a, 1.0 ); }` })); halo.frustumCulled = false; halo.renderOrder = 10; group.add(halo);
 
     /* ── the evening behind the yard ── */
     const sky = backdrop(group, kind);
 
-    return { kind, S, group, cars, shadow, glare, beam, outline, ground, sky, carMat, lotW, stepX, cx, zNear, zFar, zEnd, halfAll, zAway, longest, homeRows, awayRows, uLamp, N, movers };
+    return { kind, S, group, cars, shadow, glare, beam, wake, outline, ground, sky, carMat, lotW, stepX, cx, zNear, zFar, zEnd, halfAll, zAway, longest, homeRows, awayRows, uLamp, N, movers };
   }
 
   /* Sky, far trees and a few warm lights, drawn on the picture plane above the line where the land dissolves (uH, NDC). */
@@ -326,7 +353,7 @@ export async function mount({ el, QN, mode, first = true }) {
             float c = floor( x * s ) + float( i ), r = yHash( vec2( c, seed ) ), r2 = yHash( vec2( c, seed + 7.0 ) ), row = yNoise( vec2( c * 0.11, seed ) );
             float d = abs( x * s - c - 0.5 - ( r2 - 0.5 ) * 0.5 ) / ( 0.34 + 0.20 * r2 );
             float slim = smoothstep( 0.42, 0.60, row ) * ( 0.62 + 0.38 * r );                 /* poplars stand in rows, with gaps */
-            h = max( h, slim * pow( max( 1.0 - d, 0.0 ), 0.38 ) );
+            h = max( h, slim * pow( max( 1.0 - pow( d, 1.55 ), 0.0 ), 0.62 ) );
           }
           return h;
         }
@@ -341,6 +368,11 @@ export async function mount({ el, QN, mode, first = true }) {
           c = mix( c, mix( vec3( 0.110, 0.128, 0.215 ), mist, 0.45 ), ( 1.0 - smoothstep( far - px, far + px, v ) ) );
           c = mix( c, mix( vec3( 0.066, 0.080, 0.140 ), mist, 0.12 ), ( 1.0 - smoothstep( near - px, near + px, v ) ) );
           c = mix( c, mist * 0.62, ( 1.0 - smoothstep( - 0.02, 0.16, v ) ) * 0.55 );
+          /* a few windows far away */
+          vec2 g = vec2( x * 15.0, 0.0 ); float id = floor( g.x ), on = step( 0.80, yHash( vec2( id, 41.0 ) ) );
+          vec2 q = vec2( ( fract( g.x ) - 0.3 - 0.4 * yHash( vec2( id, 5.0 ) ) ) / 15.0 / uAspect * 2.0, ( v - 0.035 - 0.03 * yHash( vec2( id, 8.0 ) ) ) * ( 1.0 - uH ) );
+          float r = length( q * vec2( uAspect, 1.0 ) ) / ( 2.0 * fwidth( vN.y ) + 1e-5 );
+          c += vec3( 1.0, 0.74, 0.44 ) * on * exp( - r * r * 0.9 ) * 0.75;
           c += ( yHash( gl_FragCoord.xy ) - 0.5 ) / 255.0;
           gl_FragColor = vec4( c, 1.0 );
         }` }));
@@ -377,7 +409,7 @@ export async function mount({ el, QN, mode, first = true }) {
     const b = built, at = (n, p) => { n.style.left = (p[0] * 100).toFixed(3) + "%"; n.style.top = (p[1] * 100).toFixed(3) + "%"; };
     tags.forEach((n, i) => { const deep = Math.ceil(lots[i].cars.length / b.S.cols); at(n, project(b.cx[i], 0, b.zAway(deep - 1) - BAY.l / 2 - 2.6)); });
     const x = b.cx[0] - b.lotW / 2, out = b.kind === "l";        // beside the first lot, or (phones) in the free strip in front of it
-    at(sides[0], project(x - (out ? 1.6 : 0), 0, -b.S.strip * (out ? 0.60 : 0.66))); at(sides[1], project(x - (out ? 1.6 : 0), 0, b.S.strip * (out ? 0.55 : 0.50)));
+    at(sides[0], project(x - (out ? 2.6 : 0), 1.0, 0)); at(sides[1], project(x - (out ? 2.6 : 0), 0, 0.5));
     labels.classList.toggle("beside", out);
   }
 
@@ -425,7 +457,7 @@ export async function mount({ el, QN, mode, first = true }) {
   set(view); writeLabels(); layout();
   stage.drawNow();
   if (!started && window.IntersectionObserver) {
-    watch = new IntersectionObserver((es) => { const e = es[es.length - 1]; if (e.isIntersecting && (e.intersectionRatio >= 0.55 || e.intersectionRect.height >= innerHeight * 0.6)) start(); }, { threshold: [0.3, 0.45, 0.55, 0.7, 0.85] });
+    watch = new IntersectionObserver((es) => { const e = es[es.length - 1]; if (e.isIntersecting && (e.intersectionRatio >= 0.66 || e.intersectionRect.height >= innerHeight * 0.74)) start(); }, { threshold: [0.3, 0.45, 0.55, 0.66, 0.75, 0.85, 0.95] });
     watch.observe(el);
   } else if (!started) start();
 
