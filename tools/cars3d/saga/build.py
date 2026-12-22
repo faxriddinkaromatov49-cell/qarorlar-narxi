@@ -114,7 +114,7 @@ skin(FRONT, lamp.buffer(-.0015), "lamp-cover", "lampcover", lipped=None, off=-.0
 topl = smooth(np.concatenate([fl(FRONT, C["lampTop"])[0], fl(FRONT, C["lampRear"][1:4])[0]]), .001); t = np.gradient(topl, axis=0); t /= np.linalg.norm(t, axis=1, keepdims=True); nn = np.stack([t[:, 1], -t[:, 0]], 1); k = np.linspace(0, 1, len(topl)); wd = np.interp(k, [0, .25, .62, .80, 1], [.010, .017, .034, .030, .014])
 if not lamp.contains(Point(topl[len(topl) // 2] + nn[len(topl) // 2] * .01)): nn = -nn
 band = Polygon(np.concatenate([topl - nn * .01, rev(topl + nn * wd[:, None])])).buffer(0); frame_zone = lamp.buffer(-.002); well = rounded(lamp.buffer(-.0062).difference(band), .006)
-skin(FRONT, frame_zone.difference(well), "chrome", "lamprim", lipped=dict(r=.003, depth=.052, mat="lamp-dark", tol=.0010, one=True), off=lambda q, d: -.006 - .006 * np.exp(-(shapely.distance(well, shapely.points(q)) / .012) ** 2), err=.0007, nw=.005)
+skin(FRONT, frame_zone.difference(well), "chrome", "lamprim", lipped=dict(r=.003, depth=.052, mat="lamp-dark", tol=.0010, one=True), off=lambda q, d: -.006 - .006 * np.exp(-(shapely.distance(well, shapely.points(q)) / .012) ** 2), err=.0006, ang=.11, edge=.005)
 wx0, wy0, wx1, wy1 = well.bounds; xm = wx0 + (wx1 - wx0) * .44; bowls = [rounded(g, .010) for g in polys(well.buffer(-.0080).difference(LineString([(xm + .022, wy1 + .02), (xm - .016, wy0 - .02)]).buffer(.0085))) if g.area > 4e-4]
 skin(FRONT, well.buffer(.004).difference(unary_union(bowls)), "gap", "lampmask", lipped=None, off=-.034, err=.001, nw=.003)
 for i, g in enumerate(bowls):
@@ -184,7 +184,7 @@ def link(xc, yl, yh, a, b):                                # one S: low run, ris
     x = np.r_[xc - a, xc - a + .007, xc - .024, xc - .013, xc - .005, xc + .005, xc + .013, xc + .024, xc + b - .007, xc + b]; k = np.r_[0, 0, 0, .11, .32, .68, .89, 1, 1, 1]; return np.stack([x, yl + (yh - yl) * k, 0 * x + 2.1], 1)
 for yl, yh, x0 in ((.6385, .6660, .096), (.5985, .6235, .078)):
     for i in range(4):
-        P = link(x0 + .066 * i, yl, yh, .046, .064); q = FRONT.flat(FRONT.lift(FRONT.flat(P))); ok = shapely.contains_xy(wv.buffer(.004), q[:, 0], q[:, 1])
+        P = link(x0 + .066 * i, yl, yh, .046, .064); q = FRONT.flat(FRONT.lift(FRONT.flat(P))); ok = shapely.contains_xy(wv.buffer(-.003), q[:, 0], q[:, 1])
         if ok.sum() > 3: q = q[ok]; e = np.r_[.30, np.ones(len(q) - 2), .30]; bar(f"link{i}", "gloss-black", FRONT, q, np.full(len(q), -.0085) - .006 * (1 - e), .0066, .010, 0, scale=np.stack([e, e], 1), prof=[(1, -1), (1, .0), (.30, 1), (-.75, 1), (-1, -1)])
 for y in np.arange(.594, .684, .0105):                        # fine slats behind the links
     x = np.array([.055, .12, .19, .26, .335]); q = FRONT.flat(FRONT.lift(FRONT.flat(np.stack([x, 0 * x + y, 2.10 - .3 * x * x], 1)))); ok = shapely.contains_xy(wv.buffer(.012), q[:, 0], q[:, 1])
@@ -282,7 +282,7 @@ print("all", car.triangles(), round(time.time() - T0, 1), "s")
 if __name__ == "__main__":
     car.bake(rays=32 if "--fast" in sys.argv else 192)
     out = os.path.join(HERE, "../../../3d/saga.glb"); raw = os.path.join(tempfile.mkdtemp(), "raw.glb")
-    car.write(raw, dict(lampHead=[.585, .685, 2.06], lampTail=[.60, .87, -2.05], wheelRadius=RT, wheels=[[round(c, 4) for c in w] for w in WH]))
+    car.write(raw, dict(lampHead=[.600, .685, 2.105], lampTail=[.60, .87, -2.05], wheelRadius=RT, wheels=[[round(c, 4) for c in w] for w in WH]))
     print("size", carkit.pack(raw, out) / 1024, "KB", round(time.time() - T0, 1), "s")
     if "--dump" in sys.argv: import pickle; pickle.dump((car.parts, WH), open(sys.argv[sys.argv.index("--dump") + 1], "wb"))      # for previews without a browser
     from collections import Counter; c = Counter()
