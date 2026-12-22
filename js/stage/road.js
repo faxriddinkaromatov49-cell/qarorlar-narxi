@@ -1,0 +1,493 @@
+/*
+ * Qarorlar narxi · js/stage/road.js · the time road: "years on the road".
+ * The road of the first screen, seen from its side: years run from left to right, one slab is one year. For the chosen
+ * decision the slabs from E (the first public report of its cost) to the end (repeal, or now) light up behind the Cobalt,
+ * which drives past every one of those years. A round sign stands at E, a square one at the repeal: the same two marks as
+ * in the cards and the timeline below. Every year, name and label comes from window.QN; the stage types none of its own.
+ *
+ * What the module adds to the page (all of it is removed by destroy()): the canvas in #stage-road, two words beside the
+ * signs, and inside .road-ui the caption (name, number plate, link to the card) and the row of buttons.
+ *
+ * Layout contract with css/road.css: --poster (l | p) names the camera, --poster-x / --poster-y the crop. The picture is
+ * always the reference frame of that camera, cropped like CSS `background: cover`, so the first live frame equals the poster.
+ */
+import {
+  THREE, createStage, createDuskWorld, createSlabLane, createGroundLabels, createGroundDecal, glowTexture, fontsReady,
+  lookPose, applyPose, ease, clamp, lerp, smooth, token
+} from "./core.js";
+import { loadCar } from "./cars.js";
+
+/* Metres. x: + is the viewer's side of the road. z: the first year begins at 0, later years lie toward -Z (screen right). */
+const PITCH = 0.70, GAP = 0.15;                    // one slab = one year (the module of the first screen)
+const SLAB = { x: 1.32, w: 2.8 };                  // the lane of the years
+const CAR_X = -2.35;                               // the lane of the car, behind the years
+const SIGN = { x: 3.05, far: -6.35, y: 2.75, r: 0.66, post: 0.045 };     // x: on the near edge of the years; far: beyond the road
+const LABEL_X = 4.12;                              // the stencils, on the near edge of the asphalt
+const ROAD = { half: 5.75, edgeX: 5.35, edgeW: 0.16, shoulder: 6.7, dash: { len: 3, gap: 4.5, w: 0.13, x: -0.62 } };
+
+/* The two cameras: from the roadside for wide pictures (years run left to right under the evening sky), from the air for
+   phones (the same road as a diagonal, so that a narrow picture still has room for slabs that can be counted).
+   Frame in px, eye and look in metres relative to the middle of the years. sign, text: size of the signs and stencils;
+   text = [width, height] as they appear, in metres at their distance; level: the letters stand level in the picture. */
+export const POSTER = {
+  l: { w: 1920, h: 1180, fov: 38, eye: [28.6, 5.5, 5.9], look: [0, 4.1, -0.4], fog: [34, 330], sign: 1.05, at: 27, text: [1.62, 0.40], level: false },
+  p: { w: 900, h: 1443, fov: 37, rise: 0.30, eye: [22.76, 14.88, 29.99], look: [1.2, 1.2, -0.8], fog: [42, 340], sign: 1.6, at: 40, text: [2.7, 0.98], level: true }
+};
+
+/* Seen from the side the glow at the far end of the road lies outside the frame. Here the same glow is wider, so that its
+   shoulder reaches the right edge of the picture. Only this stage's own materials are changed. */
+function widenGlow(material) {
+  material.fragmentShader = material.fragmentShader.replace("az * az / 760.0", "az * az / 3900.0").replace("az * az / 3200.0", "az * az / 7600.0")
+    .replace("boll * 0.55", "0.0");              // from the side the cotton bolls of the shared field turn into grey blocks
+  material.needsUpdate = true;
+}
+
+/* The land beside the road, as in the owner's road illustration: a field of cotton in rows up to a line of poplars and
+   mulberry trees. Two draw calls. Everything is placed by one seeded random row, so the poster equals the live frame. */
+function plantAtlas() {                       // four little pictures side by side: two clumps of leaves, two open bolls
+  const S = 128, c = document.createElement("canvas"); c.width = S * 4; c.height = S;
+  const g = c.getContext("2d"), leaf = (x, y, r, a, col) => { g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = col; g.beginPath(); g.moveTo(0, -r); g.quadraticCurveTo(r * 0.75, -r * 0.2, 0, r); g.quadraticCurveTo(-r * 0.75, -r * 0.2, 0, -r); g.fill(); g.restore(); };
+  const tones = ["#0f1c24", "#14262d", "#1a3036", "#21393f", "#2a454b"];
+  let q = 5; const rnd = () => (q = (q * 48271) % 2147483647) / 2147483647;
+  for (const k of [0, 1]) for (let i = 0; i < 46; i++) {
+    const t = i / 45, w = 0.42 * (1 - 0.35 * t), x = S * (k + 0.5 + (rnd() * 2 - 1) * w * 0.8), y = S * (0.86 - 0.62 * t + (rnd() - 0.5) * 0.12);
+    leaf(x, y, S * (0.10 + 0.07 * rnd()), (rnd() - 0.5) * 2.4, tones[Math.min(4, Math.floor(t * 3.4 + rnd() * 1.6))]);
+  }
+  for (const k of [2, 3]) {
+    const cx = S * (k + 0.5), cy = S * 0.5, n = k === 2 ? 4 : 3;
+    g.fillStyle = "#33303f"; for (let i = 0; i < 4; i++) leaf(cx + (i - 1.5) * S * 0.11, cy + S * 0.24, S * 0.19, (i - 1.5) * 0.55, "#2d2c3a");
+    for (let i = 0; i < n; i++) {
+      const a = -Math.PI / 2 + (i - (n - 1) / 2) * (k === 2 ? 1.15 : 1.35), x = cx + Math.cos(a) * S * 0.17, y = cy + Math.sin(a) * S * 0.11, r = S * 0.215;
+      const gr = g.createRadialGradient(x - r * 0.1, y - r * 0.45, r * 0.1, x, y, r); gr.addColorStop(0, "#f0eef4"); gr.addColorStop(0.55, "#d3d3e2"); gr.addColorStop(1, "#9a9dbb");
+      g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+    }
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = true; return t;
+}
+const LAND = 124;                             // metres from the middle of the years to the trees
+function countryside(scene, midZ) {
+  let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+
+  const pos = [], look = [];                  // look: size in metres, which picture, brightness
+  for (let x = 118; x > 7.6; x -= 0.96 * (1 + (x - 8) * 0.012)) {
+    const d = x - 8, step = 0.46 + d * 0.011, open = [];
+    for (let z = midZ - 118; z < midZ + 24 + d * 0.6; z += step) {
+      const zz = z + (rnd() - 0.5) * step * 0.7, tall = 0.62 + rnd() * 0.34;
+      if (Math.hypot(x, zz - midZ) > LAND - 3) continue;                                 // the trees stand here
+      pos.push(-x + (rnd() - 0.5) * 0.3, tall * 0.42, zz); look.push(tall * 1.15, rnd() < 0.5 ? 0 : 1, 0.8 + rnd() * 0.35);
+      const ripe = 0.30 + 0.62 * (0.5 + 0.5 * Math.sin(z * 0.19 + x * 0.7) * Math.sin(z * 0.043 + x * 0.21));      // some plants are open, some not yet
+      for (let i = 0; i < 2; i++) if (rnd() < ripe) open.push([-x + 0.12 + (rnd() - 0.5) * 0.3, tall * (0.45 + rnd() * 0.5), zz + (rnd() - 0.5) * step, 0.15 + rnd() * rnd() * 0.15]);
+    }
+    open.forEach((o) => { pos.push(o[0], o[1], o[2]); look.push(o[3], rnd() < 0.5 ? 2 : 3, 0.82 + rnd() * 0.24); });
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("aLook", new THREE.Float32BufferAttribute(look, 3));
+  const field = new THREE.Points(g, new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, fog: false, uniforms: { uPx: { value: 1000 }, map: { value: plantAtlas() } },
+    vertexShader: `attribute vec3 aLook; uniform float uPx; varying vec3 vL; varying float vD; void main() { vec4 p = modelViewMatrix * vec4( position, 1.0 ); gl_Position = projectionMatrix * p;
+      float s = aLook.x * uPx / - p.z; gl_PointSize = max( s, 2.0 ); vL = vec3( aLook.yz, min( s / 2.0, 1.0 ) ); vD = - p.z; }`,
+    fragmentShader: `uniform sampler2D map; varying vec3 vL; varying float vD;
+      void main() { vec4 c = texture2D( map, vec2( ( vL.x + 0.02 + gl_PointCoord.x * 0.96 ) * 0.25, 1.0 - gl_PointCoord.y ) );
+        float far = smoothstep( 34.0, 150.0, vD ); vec3 col = mix( c.rgb * vL.y * ( vL.x > 1.5 ? 0.94 : 0.84 ), vec3( 0.255, 0.262, 0.390 ), far * 0.55 );
+        gl_FragColor = vec4( col, c.a * vL.z * ( vL.x > 1.5 ? 0.92 - 0.55 * far : 1.0 - 0.35 * far ) ); }`
+  }));
+  field.frustumCulled = false; field.renderOrder = 0.4; scene.add(field);
+  field.onBeforeRender = (r, sc, cam) => { field.material.uniforms.uPx.value = r.domElement.height / 2 * cam.projectionMatrix.elements[5]; };
+
+  /* the far edge of the field, on an arc around the years. az: degrees from the end of the road; t, y: metres along and up */
+  const P = [], C = [], col = new THREE.Color(), R = LAND;
+  const at = (az, t, y) => { const a = az * Math.PI / 180, r = R; return [-r * Math.sin(a) + t * Math.cos(a), y, midZ - r * Math.cos(a) - t * Math.sin(a)]; };
+  const put = (az, pts, css, alpha = 1, foot = 0) => {
+    col.set(css); const cx = pts.reduce((q, p) => q + p[0], 0) / pts.length, cy = pts.reduce((q, p) => q + p[1], 0) / pts.length;
+    const v = (p) => { P.push(...at(az, p[0], p[1])); C.push(col.r, col.g, col.b, alpha * (foot ? smooth(-0.1, foot, p[1]) : 1)); };
+    pts.forEach((p, i) => { v([cx, cy]); v(p); v(pts[(i + 1) % pts.length]); });
+  };
+  const wobble = (n, f) => Array.from({ length: n }, (_, i) => f(i / n * 2 * Math.PI, 0.9 + 0.2 * rnd()));
+  const poplar = (az, t, h, css) => { const w = h * (0.085 + rnd() * 0.03); put(az, wobble(16, (a, k) => { const y = 0.54 - 0.46 * Math.cos(a), s = Math.sin(a); return [t + s * w * k * Math.pow(Math.sin(Math.PI * Math.pow(y, 0.72)), 0.6), y * h]; }), css); put(az, [[t - 0.12, 0], [t + 0.12, 0], [t + 0.1, h * 0.2], [t - 0.1, h * 0.2]], css); };
+  const round = (az, t, h, w, css) => {      // a mulberry tree: a lumpy crown on a short trunk
+    const p1 = rnd() * 6, p2 = rnd() * 6, k = (a) => 1 + 0.07 * Math.sin(3 * a + p1) + 0.05 * Math.sin(5 * a + p2) + 0.03 * Math.sin(9 * a + p1);
+    put(az, wobble(30, (a) => [t + Math.sin(a) * w * 0.5 * k(a), h * 0.6 - Math.cos(a) * h * 0.4 * k(a)]), css); put(az, [[t - 0.16, 0], [t + 0.16, 0], [t + 0.12, h * 0.4], [t - 0.12, h * 0.4]], css);
+  };
+  const FAR = "#333b62", MID = "#232c50", NEAR = "#1b2342", LAMP = "#e9b87c", step = 180 / Math.PI / R;       // degrees per metre
+  for (let az = 5; az < 150; az += 2 + rnd() * 7) {                                          // pale trees far behind
+    const n = 1 + Math.floor(rnd() * 5), tall = 5.5 + rnd() * 3.5; let t = 0;
+    if (rnd() < 0.7) for (let i = 0; i < n; i++) { poplar(az, t, tall * (0.7 + rnd() * 0.4), "#454b78"); t += 1.6 + rnd() * 1.8; } else round(az, 0, 4 + rnd() * 1.5, 7 + rnd() * 4, "#454b78");
+  }
+  for (const [css, base, amp, sd] of [[FAR, 2.3, 1.0, 1.3], [NEAR, 1.15, 0.55, 4.1]]) {      // two low hedges
+    const f = (j) => base + amp * (Math.sin(j * 0.11 + sd) * 0.5 + Math.sin(j * 0.29 + sd * 2) * 0.3 + Math.sin(j * 0.61 + sd) * 0.2);
+    for (let i = 0; i < 330; i++) { const w = 0.45 / step; put(4 + i * 0.45, [[0, 0], [w, 0], [w, f(i + 1)], [0, f(i)]], css, 1, 0.8); }
+  }
+  for (let az = 9; az < 150; az += 9 + rnd() * 10) {                                         // small groups of trees with wide gaps, as in the owner's picture
+    const n = 2 + Math.floor(rnd() * 2.4), tall = 5.2 + rnd() * 3.6;
+    if (rnd() < 0.72) { let t = 0; for (let i = 0; i < n; i++) { poplar(az, t, tall * (0.72 + rnd() * 0.34), i % 2 ? NEAR : MID); t += 1.5 + rnd() * 1.5; } }
+    else for (let i = 0; i < n; i++) round(az, i * (3.6 + rnd() * 1.6), 3.0 + rnd() * 1.3, 3.6 + rnd() * 1.6, i % 2 ? NEAR : MID);
+  }
+  for (const [az, k] of [[46, 1], [92, 0.86]]) {                                             // two farm houses, somebody is at home
+    put(az, [[-4.4, 0], [4.4, 0], [4.4, 2.2], [3.3, 3.3], [-3.3, 3.3], [-4.4, 2.2]].map((p) => [p[0] * k, p[1] * k]), NEAR);
+    for (const t of [1.0, 2.2]) put(az, [[t, 0.95], [t + 0.6, 0.95], [t + 0.6, 1.65], [t, 1.65]].map((p) => [p[0] * k, p[1] * k]), LAMP, 0.9);
+  }
+  const lg = new THREE.BufferGeometry(); lg.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); lg.setAttribute("color", new THREE.Float32BufferAttribute(C, 4));
+  const line = new THREE.Mesh(lg, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, fog: false, toneMapped: false, side: THREE.DoubleSide }));
+  line.frustumCulled = false; line.renderOrder = 0.2; scene.add(line);
+}
+
+export async function mount({ el, QN, mode, first = true }) {
+  const cfg = window.QN3D || {};
+  const hooks = (window.__qnStage = window.__qnStage || {});
+  let dead = false, built = false;
+  const stage = createStage(el, { mode, manualClock: !!cfg.manualClock, name: "road", onGiveUp: (e) => { destroy(); QN.fail("road", e); } });
+  const { scene, camera } = stage;
+
+  /* what the page says, and what is on screen right now */
+  let rows = QN.delay(), tl = QN.tl;
+  const longest = () => rows.filter((r) => !r.open && !r.noAct).reduce((a, b) => (b.end - b.E > a.end - a.E ? b : a));
+  let sel = longest().id;
+  const row = () => rows.find((r) => r.id === sel) || rows[0];
+  let waiting = first && !stage.still;        // before the first drive the car stands at the start of the stretch
+  let carYear = waiting ? row().E : row().end; // the year at the car's nose: slabs behind it are lit
+  const n = (y) => y - tl.from, zOf = (y) => -n(y) * PITCH, total = tl.to - tl.from, midZ = zOf((tl.from + tl.to) / 2);
+
+  const hook = hooks.road = {
+    ready: stage.ready, info: stage.info,
+    state: () => { const r = row(); return { id: r.id, E: r.E, end: r.end, R: r.R, open: r.open, noAct: r.noAct, lit: [r.E, clamp(carYear, r.E, r.end)], carYear, moving: stage.moving(), lang: QN.state().lang }; },
+    manual: (on) => stage.manual(on), tick: (ms) => stage.tick(ms)
+  };
+
+  let make;
+  try { make = await loadCar("cobalt"); } catch (e) { stage.destroy(); if (hooks.road === hook) delete hooks.road; throw e; }
+  if (dead) return { destroy };
+
+  /* ── scene ── */
+  let kind = "l";                             // which of the two cameras; set from the style sheet
+  const UZ = token("--uz", "#4d97ee"), WHITE = token("--belgi", "#f4f5f3"), YELLOW = token("--chiziq", "#f4c20d"), INK = token("--asfalt", "#12151d");
+  const world = createDuskWorld(stage, { fogNear: 34, fogFar: 330, road: ROAD, silhouettes: false });      // its far band would float above this field
+  [world.dome, world.ground].forEach((m) => widenGlow(m.material));
+  world.ground.material.fragmentShader = world.ground.material.fragmentShader.replace("gl_FragColor = vec4( col, 1.0 );",     // the land ends behind the line of trees: from there on the glow of the sky
+    `if ( length( vW.xz - vec2( 0.0, ${midZ.toFixed(2)} ) ) > ${LAND.toFixed(1)} ) discard; gl_FragColor = vec4( col, 1.0 );`);
+
+  countryside(scene, midZ);
+  const car = make(); car.group.rotation.y = Math.PI; scene.add(car.group);
+  const half = car.size.length / 2;
+  car.group.children.forEach((m) => { if (m.renderOrder === 4) m.material.color.set("#ffd9a0"); });      // on dark asphalt the shared light pool looks grey: warmer here
+
+  const lane = (o) => { const s = createSlabLane(Object.assign({ x: SLAB.x, z0: 0, pitch: PITCH, gap: GAP, width: SLAB.w, max: total, color: UZ }, o)); widenGlow(s.mesh.material); scene.add(s.mesh); return s; };
+  const years = lane({ offColor: "#46527f", off: 0.62 });                           // every year of the timeline; lit ones glow
+  const ahead = lane({ offColor: UZ, off: 0.30, y: 0.009 });                        // the years the car has yet to pass
+  const holes = lane({ offColor: "#10141f", off: 0.94, y: 0.010, width: SLAB.w - 0.34, gap: GAP + 0.30 });   // no formal act: outlines only
+  const past = lane({ offColor: UZ, off: 1, y: 0.0095 });                           // the light of the choice before, going out
+  ahead.mesh.renderOrder = 1.1; past.mesh.renderOrder = 1.15; holes.mesh.renderOrder = 1.2; past.mesh.visible = false;
+
+  /* flat road paint: one mesh. quads: [x0, x1, z0, z1, colour, strength, strength at z1] or [[x, z] × 4, colour, strength, strength of the last two corners] */
+  function paintMesh(order, y) {
+    const mesh = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }));
+    mesh.renderOrder = order; mesh.frustumCulled = false; scene.add(mesh);
+    const c = new THREE.Color();
+    return { mesh, set(quads) {
+      const pos = [], col = [], idx = [];
+      quads.forEach((q, i) => {
+        const pts = Array.isArray(q[0]) ? q.slice(0, 4) : [[q[0], q[2]], [q[1], q[2]], [q[0], q[3]], [q[1], q[3]]];
+        c.set(q[4]);
+        pts.forEach((p, j) => { pos.push(p[0], y, p[1]); col.push(c.r, c.g, c.b, j < 2 || q[6] == null ? q[5] : q[6]); });
+        idx.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 2, i * 4 + 1, i * 4 + 3);
+      });
+      const g = new THREE.BufferGeometry();
+      g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("color", new THREE.Float32BufferAttribute(col, 4)); g.setIndex(idx);
+      mesh.geometry.dispose(); mesh.geometry = g;
+    } };
+  }
+  const marks = paintMesh(1.6, 0.013), arrows = paintMesh(1.4, 0.012), crossing = paintMesh(1.5, 0.012);
+
+  /* stencils: decades and the last year in worn white, the marked year in yellow */
+  const decades = createGroundLabels(stage, { max: 6, color: "#c9cfdd" }), guide = createGroundLabels(stage, { max: 1, color: YELLOW });
+  scene.add(decades.mesh, guide.mesh);
+  /* Letters on a road are drawn for the place they are read from: here every stencil leans so that it stands upright in the picture. */
+  function eyeAt(x, z) {                      // how the picture sees the ground point (x, z)
+    const pose = refPose(kind), ax = (a, b, c) => new THREE.Vector3(a, b, c).applyQuaternion(pose.q), F = ax(0, 0, -1), R = ax(1, 0, 0), U = ax(0, 1, 0), d = new THREE.Vector3(x, 0, z).sub(pose.p);
+    const depth = d.dot(F), s = d.dot(R) / depth, t = d.dot(U) / depth;
+    return { up: (s * F.x - R.x) / (R.z - s * F.z), level: (t * F.x - U.x) / (U.z - t * F.z),          // dz per dx of the ground directions that look vertical and horizontal
+      span: (v) => Math.hypot(v[0] * (R.x - s * F.x) + v[1] * (R.z - s * F.z), v[0] * (U.x - t * F.x) + v[1] * (U.z - t * F.z)) };   // apparent length of a ground step
+  }
+  function standUp(labels, ys) {              // four corners per stencil: upright, and as large as POSTER.text says
+    const p = labels.mesh.geometry.attributes.position, [tw, th] = POSTER[kind].text;
+    ys.forEach((y, i) => {
+      const z = zOf(y), e = eyeAt(LABEL_X, z);
+      let b = POSTER[kind].level ? [1, e.level] : [0, -1], u = [-1, -e.up];
+      const right = e.level && b[1] > 0 ? -1 : 1, kb = right * tw / 2 / e.span(b), ku = th / 2 / e.span(u);
+      [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([i1, i2], j) => p.setXYZ(i * 4 + j, LABEL_X + b[0] * kb * i1 + u[0] * ku * i2, 0.012, z + b[1] * kb * i1 + u[1] * ku * i2));
+    });
+    p.needsUpdate = true;
+  }
+  let decadeYears = [];
+  function buildLabels() {
+    const at = (y) => ({ text: String(y), x: 0, z: 0, w: 1, l: 1 });
+    const list = decadeYears = []; for (let y = Math.ceil(tl.from / 10) * 10; y <= tl.to; y += 10) list.push(y);
+    if (tl.to - list[list.length - 1] >= 4) list.push(tl.to);
+    decades.set(list.map(at)); guide.set([at(tl.guide)]);
+    standUp(decades, list); standUp(guide, [tl.guide]);
+    list.forEach((_, i) => decades.setAlpha(i, 0.78)); guide.setAlpha(0, 0.95);
+    const s0 = SLAB.x + SLAB.w / 2, q = [];
+    list.forEach((y) => q.push([s0 + 0.12, s0 + 0.55, zOf(y) - 0.05, zOf(y) + 0.05, "#c9cfdd", 0.7]));
+    q.push([-ROAD.edgeX + 0.25, s0 + 0.55, zOf(tl.guide) - 0.065, zOf(tl.guide) + 0.065, YELLOW, 0.95]);
+    marks.set(q);
+  }
+
+  /* ── signs ── */
+  const SIGN_FONT = "800 100px 'Sofia Sans Extra Condensed', 'Arial Narrow', sans-serif";
+  const shade = glowTexture([[0, "rgba(0,0,0,0.9)"], [0.35, "rgba(0,0,0,0.45)"], [1, "rgba(0,0,0,0)"]], 64);
+  function makeSign(round) {
+    const c = document.createElement("canvas"); c.width = c.height = 256;
+    const g = c.getContext("2d"), tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+    const R = SIGN.r, group = new THREE.Group();
+    const face = round ? new THREE.CircleGeometry(R, 64) : new THREE.PlaneGeometry(2 * R, 2 * R);
+    const back = round ? new THREE.CylinderGeometry(R + 0.02, R + 0.02, 0.05, 64).rotateX(Math.PI / 2) : new THREE.BoxGeometry(2 * R + 0.04, 2 * R + 0.04, 0.05);
+    const dark = new THREE.MeshStandardMaterial({ color: 0x59617a, roughness: 0.5, metalness: 0.6 });
+    const plate = new THREE.Group(); plate.position.y = SIGN.y;
+    const m = new THREE.Mesh(face, new THREE.MeshBasicMaterial({ map: tex, toneMapped: false })); m.position.z = 0.03; plate.add(m, new THREE.Mesh(back, dark));
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(SIGN.post, SIGN.post, SIGN.y, 12).translate(0, SIGN.y / 2, -0.06), dark);
+    const foot = createGroundDecal(shade, 1.1, 0.8, { opacity: 0.8, order: 2 }); foot.position.y = 0.014;
+    group.add(plate, post, foot); group.position.x = SIGN.x; scene.add(group);
+    let shown = null;
+    function paint(text, hollow) {
+      const ink = hollow ? WHITE : INK, bg = hollow ? INK : WHITE;
+      g.fillStyle = bg; g.fillRect(0, 0, 256, 256);
+      g.strokeStyle = ink; g.lineWidth = hollow ? 12 : 6; g.beginPath();
+      if (round) g.arc(128, 128, 112, 0, 7); else g.roundRect(14, 14, 228, 228, 10);
+      g.stroke();
+      g.fillStyle = ink; g.font = SIGN_FONT; g.textAlign = "center"; g.textBaseline = "alphabetic";
+      const t = g.measureText(text), fit = 186 / t.width; g.save(); g.translate(128, 128); g.scale(fit, fit); g.fillText(text, 0, 37); g.restore();
+      tex.needsUpdate = true;
+    }
+    return { group, plate, turn(k) { plate.rotation.y = (1 - k) * 1.45; }, light(k) { m.material.color.setScalar(k); }, set(year, x, hollow = false, y = SIGN.y) {
+      plate.position.y = y; post.scale.y = y / SIGN.y;
+      const z = zOf(year), P = POSTER[kind], pose = refPose(kind), depth = new THREE.Vector3(x, y, z).sub(pose.p).dot(new THREE.Vector3(0, 0, -1).applyQuaternion(pose.q));
+      const k = P.sign * depth / P.at;                                   // the same size in the picture wherever the sign stands
+      group.position.set(x, 0, z); group.rotation.y = Math.atan2(pose.p.x - x, pose.p.z - z); plate.scale.setScalar(k); group.userData.r = SIGN.r * k;
+      const key = year + "|" + hollow; if (key === shown) return; shown = key; paint(String(year), hollow);
+      fontsReady([SIGN_FONT]).then(() => { if (!dead && key === shown) { paint(String(year), hollow); stage.invalidate(); } });
+    } };
+  }
+  const signE = makeSign(true), signR = makeSign(false);
+
+  /* ── the chosen decision ── */
+  let settled = false;                        // are the signs, stencils and words arranged for this choice, language and size?
+  function dress() {
+    const r = row(), z = zOf(r.E);
+    ahead.mesh.position.z = holes.mesh.position.z = z;
+    ahead.set({ count: r.end - r.E, from: 0, to: 0, tail: 0 });
+    holes.set({ count: r.noAct ? r.end - r.E : 0, from: 0, to: 0, tail: 0 });
+    signR.group.visible = !r.open; if (!r.open) signR.set(r.end, SIGN.x, r.noAct);
+    arrows.mesh.visible = r.open; settled = false;
+  }
+  function buildArrows() {          // the light goes on: a ribbon without year joints that fades into the haze, with chevrons in it
+    const q = [], h = SLAB.w / 2, z0 = zOf(tl.to) - GAP / 2, len = 6.4, parts = 16, fade = (t) => 0.62 * Math.pow(1 - t, 1.7);
+    for (let i = 0; i < parts; i++) q.push([SLAB.x - h, SLAB.x + h, z0 - i / parts * len, z0 - (i + 1) / parts * len, UZ, fade(i / parts), fade((i + 1) / parts)]);
+    const th = 0.36, d = 0.74, hh = h * 0.62;
+    [1, 0.72, 0.42].forEach((a, i) => {
+      const zc = z0 - 1.05 - i * 1.25, k = eyeAt(SLAB.x, zc).up, at = (x, z) => [x, z + k * (x - SLAB.x)];
+      [-1, 1].forEach((sd) => q.push([at(SLAB.x + sd * hh, zc), at(SLAB.x + sd * hh, zc - th), at(SLAB.x, zc - d), at(SLAB.x, zc - d - th), "#dfeaff", a, a]));
+    });
+    arrows.set(q);
+  }
+
+  /* ── camera: the reference frame, cropped like CSS cover ── */
+  const css = () => getComputedStyle(el), kindNow = () => (css().getPropertyValue("--poster").trim() === "p" ? "p" : "l");
+  kind = kindNow();
+  const refPose = (kind) => {                 // rise: a shifted lens, this much more picture above the centre
+    const P = POSTER[kind], v = (a) => new THREE.Vector3(a[0], a[1], midZ + a[2]), rise = P.rise || 0, pose = lookPose(v(P.eye), v(P.look), P.fov, P.w / (P.h / (1 + rise / 2)));
+    pose.f[2] *= 1 + rise; return pose;
+  };
+  function restPose() {
+    const { w, h } = stage.size, s = css(), P = POSTER[kind], pose = refPose(kind);
+    const num = (name, d) => { const v = parseFloat(s.getPropertyValue(name)); return isFinite(v) ? v : d; };
+    const sA = w / h, rA = P.w / P.h, fx = sA > rA ? 1 : sA / rA, fy = sA > rA ? rA / sA : 1;
+    const ox = (1 - fx) * num("--poster-x", 50) / 100, oy = (1 - fy) * num("--poster-y", 50) / 100;
+    const [l, r, t, b] = pose.f, nl = l + (r - l) * ox, nt = t - (t - b) * oy;
+    pose.f = [nl, nl + (r - l) * fx, nt, nt - (t - b) * fy];
+    return pose;
+  }
+
+  /* ── one place that puts everything where the state says ── */
+  let lastZ = null, drawn = "";
+  function sync() {
+    if (stage.size.w < 2 || stage.size.h < 2) return;
+    if (kindNow() !== kind) { kind = kindNow(); aim(); }
+    const r = row(), z = zOf(carYear) + half;
+    if (lastZ !== null && z !== lastZ) car.roll(lastZ - z);
+    lastZ = z;
+    car.group.position.set(CAR_X, 0, z);
+    years.set({ count: total, from: n(r.E), to: n(clamp(carYear, r.E, r.end)), tail: 0 });
+    arrows.mesh.material.opacity = smooth(r.end - 1.5, r.end, carYear);
+    /* road signs are reflective: they shine when the headlights come near */
+    const lampZ = z - half, near = (sign) => { const d = lampZ - sign.group.position.z; return smooth(15, 2.5, d) * smooth(-1.5, 0.2, d); };
+    signE.light(0.92 + 0.08 * near(signE)); signR.light(0.92 + 0.08 * near(signR));
+    applyPose(camera, restPose());
+    if (built && (!settled || drawn !== stage.size.w + "x" + stage.size.h)) { if (drawn && drawn.split("x")[0] !== String(stage.size.w)) steady(); drawn = stage.size.w + "x" + stage.size.h; arrange(); }
+  }
+  stage.onUpdate(sync);
+  stage.onResize(() => { if (built) sync(); });      // the words are part of the page: they move at once, also while the picture is out of sight
+
+  /* ── moves ── */
+  function drive(turn = true) {
+    const r = row(), from = r.E, to = r.end;
+    carYear = from; lastZ = null;
+    const face = (k) => { signE.turn(k); signR.turn(k); };
+    if (turn) stage.tween({ key: "face", dur: 420, ease: ease.out, update: face });       // the two signs turn their new faces to the reader
+    stage.tween({ key: "drive", dur: clamp(900 + (to - from) * 62, 1200, 2400), ease: ease.inOutSine, update: (e, k) => { carYear = lerp(from, to, e); say(k); } });
+  }
+  /* first the drive, then the words: on phones the car passes behind the place where they stand */
+  function say(k) { wordE.style.opacity = String(kind === "p" ? smooth(0.6, 0.85, k) : smooth(0.05, 0.3, k)); wordR.style.opacity = String(smooth(0.7, 0.95, k)); }
+
+  /* ── words beside the signs: they say in letters what the round and the square mark mean ── */
+  const road = el.closest(".road") || el.parentElement, ui = road.querySelector(".road-ui");
+  const make$ = (tag, cls, parent) => { const e = document.createElement(tag); if (cls) e.className = cls; if (parent) parent.append(e); return e; };
+  const words = make$("div", "tr-words"); words.setAttribute("aria-hidden", "true"); el.after(words);
+  const wordE = make$("span", "tr-w", words), wordR = make$("span", "tr-w", words);
+  const v = new THREE.Vector3();
+  const px = (x, y, z) => { v.set(x, y, z).project(camera); return [(v.x + 1) / 2 * stage.size.w, (1 - v.y) / 2 * stage.size.h]; };
+  const boxOf = (pts) => ({ x0: Math.min(...pts.map((p) => p[0])), x1: Math.max(...pts.map((p) => p[0])), y0: Math.min(...pts.map((p) => p[1])), y1: Math.max(...pts.map((p) => p[1])) });
+  const hit = (a, b) => Math.max(0, Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0)) * Math.max(0, Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0));
+  const area = (a) => (a.x1 - a.x0) * (a.y1 - a.y0);
+  function discBox(sign) {
+    const g = sign.group, y = sign.plate.position.y, c = px(g.position.x, y, g.position.z), d = -v.set(g.position.x, y, g.position.z).applyMatrix4(camera.matrixWorldInverse).z;
+    const r = g.userData.r / d * camera.projectionMatrix.elements[5] * stage.size.h / 2; return { x0: c[0] - r, x1: c[0] + r, y0: c[1] - r, y1: c[1] + r };
+  }
+  /* Places the first sign, drops stencils that a sign covers, and finds each word a free spot beside its sign. Works on what
+     the picture shows, so it holds for every decision, language and screen size. */
+  function arrange() {
+    settled = true;
+    const r = row(), { w, h } = stage.size, b = car.size.width / 2, L = car.size.length, zn = zOf(r.end), corners = [];
+    for (const x of [CAR_X - b, CAR_X + b]) for (const y of [0, car.size.height]) for (const z of [zn, zn + L]) corners.push(px(x, y, z));
+    const carBox = boxOf(corners);
+    /* the first sign stands beside the years; if it would hide the parked car it grows taller or moves to the far side of the road */
+    const sites = [[SIGN.x, SIGN.y, 0], [SIGN.x, SIGN.y + 1.3, 0.10], [SIGN.far, SIGN.y, 0.16]].map(([x, y, base]) => {
+      signE.set(r.E, x, false, y); const q = discBox(signE), inside = hit(q, { x0: 6, x1: w - 6, y0: 6, y1: h - 6 }) / area(q);
+      return { x, y, cost: base + hit(q, carBox) / area(q) * 1.4 + (1 - inside) * 6 };
+    }).sort((p, q) => p.cost - q.cost)[0];
+    signE.set(r.E, sites.x, false, sites.y);
+    const d = discBox(signE), far = sites.x === SIGN.far;
+    crossing.mesh.visible = far;
+    if (far) crossing.set([[SIGN.far + 0.1, SLAB.x - SLAB.w / 2 - 0.1, zOf(r.E) - 0.05, zOf(r.E) + 0.05, WHITE, 0.85]]);
+    const discs = [d]; if (!r.open) discs.push(discBox(signR));
+    const pos = decades.mesh.geometry.attributes.position, gp = guide.mesh.geometry.attributes.position, gb = boxOf([0, 1, 2, 3].map((j) => px(gp.getX(j), 0, gp.getZ(j)))), busy = [gb];
+    decadeYears.forEach((y, i) => {
+      const bx = boxOf([0, 1, 2, 3].map((j) => px(pos.getX(i * 4 + j), 0, pos.getZ(i * 4 + j)))), clear = hit(gb, bx) === 0 && discs.every((q) => hit(q, bx) < area(bx) * 0.04);
+      decades.setAlpha(i, clear ? 0.78 : 0); if (clear) busy.push(bx);
+    });
+    const lit = []; for (let y = r.E; y < r.end; y++) for (const x of [-1, 0, 1]) lit.push(px(SLAB.x + x * SLAB.w / 2.1, 0, zOf(y + 0.5)));
+    const end = px(SLAB.x - SLAB.w / 2, 0.5, zOf(tl.to + 1.5)), taken = [];      // end: just above the arrows of an open decision
+    const place = (node, q, order) => {
+      const m = 9, cx = (q.x0 + q.x1) / 2, cy = (q.y0 + q.y1) / 2, text = document.createRange(), pad = 2 * parseFloat(getComputedStyle(node).paddingLeft); text.selectNodeContents(node);
+      let best = null;
+      ["12rem", "6.4rem"].forEach((wide, narrow) => {                    // as one line if there is room, else in two lines; the box is as wide as the longer line
+        node.style.maxWidth = wide; node.style.width = ""; node.style.width = Math.ceil(text.getBoundingClientRect().width + pad + 0.5) + "px";
+        const bw = node.offsetWidth, bh = node.offsetHeight;
+        const spots = { right: [q.x1 + m, cy - bh / 2], left: [q.x0 - m - bw, cy - bh / 2], above: [cx - bw / 2, q.y0 - m - bh], below: [cx - bw / 2, q.y1 + m], higher: [cx - bw / 2, Math.min(q.y0, carBox.y0) - m - bh] };
+        order.forEach((k, i) => {
+          const x = clamp(spots[k][0], 8, Math.max(8, w - bw - 8)), y = clamp(spots[k][1], 8, h - bh - 8), t = { x0: x, x1: x + bw, y0: y, y1: y + bh };
+          const cost = i * 40 + narrow * 60 + hit(t, carBox) * 1.5 + [...discs, ...taken].reduce((s, o) => s + (hit(t, o) > 0 ? 400 : 0) + hit(t, o) * 4, 0) + busy.reduce((s, o) => s + hit(t, o) * 2, 0)
+            + lit.filter((p) => p[0] > x - 2 && p[0] < x + bw + 2 && p[1] > y - 2 && p[1] < y + bh + 2).length * 160;
+          if (!best || cost < best.cost) best = { cost, t, wide, width: node.style.width };
+        });
+      });
+      node.style.maxWidth = best.wide; node.style.width = best.width;
+      taken.push(best.t); node.style.transform = `translate(${best.t.x0.toFixed(1)}px, ${best.t.y0.toFixed(1)}px)`;
+    };
+    place(wordE, d, n(r.E) > total * 0.6 ? ["left", "right", "above", "below"] : ["right", "left", "above", "below"]);
+    const tall = kind === "p" && r.open; wordR.style.visibility = tall ? "hidden" : "";        // on phones the arrows and the plate say it: no room for the words
+    if (!tall) { if (r.open) place(wordR, { x0: end[0], x1: end[0], y0: end[1], y1: end[1] }, ["above", "right", "higher", "left"]); else place(wordR, discs[1], ["right", "above", "left", "below", "higher"]); }
+  }
+
+  /* ── the choice: caption and ten buttons ── */
+  const cap = make$("div", "tr-cap"), live = make$("div", "tr-live", cap);
+  live.setAttribute("aria-live", "polite"); live.setAttribute("aria-atomic", "true");
+  const nameEl = make$("p", "tr-name", live), plateEl = make$("p", "tr-n", live), more = make$("a", "tr-more", cap), pick = make$("div", "tr-pick");
+  ui.prepend(cap, pick); pick.setAttribute("role", "group");
+  const cardOf = (id) => document.querySelector(`#dc-list .dc[data-id="${id}"]`);
+  more.addEventListener("click", (e) => {
+    const card = cardOf(sel); if (!card) return;
+    e.preventDefault();
+    card.scrollIntoView({ behavior: stage.still ? "auto" : "smooth", block: "start" });
+    const h = card.querySelector("h4"); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
+  });
+  const buttons = new Map();
+  rows.forEach((r) => {
+    const b = make$("button", "", pick); b.type = "button"; b.dataset.id = r.id;
+    const img = make$("img", "", b); img.alt = ""; img.width = 480; img.height = 320; img.decoding = "async"; img.src = `img/qarorlar/${r.id}-480.webp`;
+    make$("span", "", b); b.addEventListener("click", () => choose(r.id)); buttons.set(r.id, b);
+  });
+  function fill(name, plate, r) {            // the label of the page, its number larger, as on a number plate
+    name.textContent = r.name; plate.textContent = ""; plate.classList.toggle("soft", r.noAct);
+    r.label.split(/(\d+)/).forEach((t) => { if (/^\d+$/.test(t)) make$("b", "", plate).textContent = t; else if (t) plate.append(t); });
+  }
+  function caption() {
+    const r = row();
+    fill(nameEl, plateEl, r);
+    more.textContent = QN.t("dc_more"); more.href = "#dc-h-" + r.id;
+    buttons.forEach((b, id) => b.setAttribute("aria-pressed", String(id === r.id)));
+    const k = QN.t("tl");
+    settled = false; wordE.textContent = k.keyE; wordR.textContent = r.open ? k.keyOpen : r.noAct ? k.keyNoAct : k.keyR;
+  }
+  function steady() {                        // the caption is as tall as its longest text, so the buttons under it never move
+    const box = cap.cloneNode(true), name = box.querySelector(".tr-name"), plate = box.querySelector(".tr-n");
+    box.setAttribute("aria-hidden", "true"); box.firstChild.removeAttribute("aria-live"); box.style.cssText = `position:absolute;visibility:hidden;width:${cap.offsetWidth}px`; ui.append(box);
+    let h = 0; rows.forEach((r) => { fill(name, plate, r); h = Math.max(h, box.offsetHeight); });
+    box.remove(); cap.style.minHeight = h + "px";
+  }
+  function texts() {
+    pick.setAttribute("aria-label", QN.t("road_pick"));
+    rows.forEach((r) => { const b = buttons.get(r.id); if (b) b.lastChild.textContent = r.name; });
+    caption(); steady();
+  }
+  function choose(id) {
+    if (!rows.some((r) => r.id === id)) return;
+    const old = row(), lit = clamp(carYear, old.E, old.end) - old.E;
+    if (lit > 0 && !stage.still) {
+      past.mesh.position.z = zOf(old.E); past.set({ count: lit, from: 0, to: 0, tail: 0 }); past.mesh.visible = !old.noAct;
+      stage.tween({ key: "past", dur: 420, ease: ease.out, update: (k) => { past.mesh.material.uniforms.uOff.value.w = 1 - k; }, done: () => { past.mesh.visible = false; } });
+    }
+    sel = id; waiting = false; caption(); dress(); drive();
+    reveal(stage.still ? "auto" : "smooth");
+  }
+  function reveal(behavior) {                 // brings the pressed button into the middle of the row (phones)
+    const box = pick.getBoundingClientRect(), a = buttons.get(sel).getBoundingClientRect();
+    if (a.left < box.left + 16 || a.right > box.right - 16) pick.scrollBy({ left: a.left - box.left - (box.width - a.width) / 2, behavior });
+  }
+  const onLang = () => { rows = QN.delay(); tl = QN.tl; texts(); settled = false; stage.invalidate(); };
+  document.addEventListener("qn:lang", onLang);
+
+  function aim() { world.setFog(...POSTER[kind].fog); buildLabels(); buildArrows(); dress(); }     // everything that depends on the camera
+  aim(); texts(); say(waiting ? 0 : 1); built = true;
+  stage.drawNow(); reveal("auto");
+  document.fonts.ready.then(() => { if (!dead) { steady(); settled = false; stage.invalidate(); } });
+
+  /* the first time the picture is on the screen, the car drives the first stretch once */
+  let io = null;
+  if (waiting) {
+    io = new IntersectionObserver((es) => { if (!es.some((e) => e.isIntersecting)) return; io.disconnect(); io = null; if (waiting) { waiting = false; drive(false); } }, { threshold: 0.55 });
+    io.observe(el);
+  }
+
+  /* tool hook: the first live frame of a camera at poster size (tools/stage/road_posters.js) */
+  hook.poster = (k, type = "image/webp", quality = 0.8, scale = 1) => {
+    const P = POSTER[k], rn = stage.renderer, keep = { sel, carYear };
+    stage.finishTweens(); sel = longest().id; carYear = row().E; kind = k; aim(); el.style.setProperty("--poster", k); lastZ = null; sync();
+    applyPose(camera, refPose(k));
+    rn.setPixelRatio(1); rn.setSize(Math.round(P.w * scale), Math.round(P.h * scale), false); rn.render(scene, camera);
+    const url = stage.canvas.toDataURL(type, quality);
+    el.style.removeProperty("--poster"); rn.setPixelRatio(stage.size.dpr); rn.setSize(stage.size.w, stage.size.h, false);
+    ({ sel, carYear } = keep); kind = kindNow(); aim(); lastZ = null; stage.tick(0);
+    return url;
+  };
+  hook.dev = { stage, world, car, years, ahead, holes, decades: decades.mesh, POSTER, THREE, select(id) { stage.finishTweens(); sel = id; waiting = false; dress(); if (built) caption(); carYear = row().end; lastZ = null; say(1); stage.invalidate(); }, drive };
+
+  function destroy() {
+    if (dead) return; dead = true;
+    if (built) {
+      world.dispose(); if (io) io.disconnect();
+      document.removeEventListener("qn:lang", onLang);
+      words.remove(); cap.remove(); pick.remove();
+    }
+    const r = stage.renderer; stage.destroy(); r.forceContextLoss();
+  }
+  return { destroy };
+}

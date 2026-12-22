@@ -1,0 +1,81 @@
+/* Qarorlar narxi · css/road.css · vaqt yo'li ("10 ta qaror" bo'limining bosh rasmi).
+   html.try3d: yo'l yonidan ko'rinadi, bo'lim sarlavhasi osmon ustida, tanlangan qaror nomi va raqam belgisi yo'l oldidagi qorong'i
+   yerda, tagida o'nta tugma. Tugma va izohni js/stage/road.js yasaydi; joyi shu yerda oldindan band qilingan, sahifa siljimaydi.
+   3D bo'lmasa yoki sahna ishlamasa (html.no3d, html.no3d-road): egasining yo'l rasmi va uning izohi. */
+.road{--poster:p;--poster-x:50%;--poster-y:78%;--sahna:clamp(32rem,74vh,40rem);--izoh:5rem;--joy:24rem;--bosh:7.25rem;--son:3.5rem;--tag-1:6.25rem;--tag-2:4rem;position:relative}
+@supports (height:1svh){.road{--sahna:clamp(32rem,74svh,40rem)}}
+html.try3d:not(.no3d-road) .road{padding-top:calc(var(--bosh) - 1.5rem)}   /* telefonda sarlavha rasm ustida emas, tepasida: osmon joyi */
+.road>.stage{position:relative;height:var(--sahna);overflow:hidden;pointer-events:none;
+  background:url(../img/poster/road-p.webp) var(--poster-x) var(--poster-y)/cover no-repeat,linear-gradient(180deg,#162039 0,#27345a 14%,#4a5488 24%,var(--ufq-1) 31%,#1a2032 40%,var(--asfalt) 62%);
+  --niqob:linear-gradient(180deg,transparent 0,#000 var(--son),#000 calc(100% - var(--tag-1)),transparent calc(100% - var(--tag-2)));-webkit-mask-image:var(--niqob);mask-image:var(--niqob)}
+.road>.stage canvas{position:absolute;inset:0;width:100%;height:100%;max-width:none;opacity:0;transition:opacity .4s linear}
+.road>.stage.is-live canvas{opacity:1}
+html.try3d:not(.no3d-road) :is(.road>picture,.road-credit){display:none}
+:is(html.no3d,html.no3d-road,html:not(.try3d)) :is(.road>.stage,.road-ui){display:none}
+
+/* Sarlavha osmon ustida. Oqimdan chiqadi, shuning uchun sahna balandligi unga bog'liq emas. */
+html.try3d:not(.no3d-road) #qarorlar{position:relative}
+html.try3d:not(.no3d-road) #delay-h{position:absolute;z-index:2;top:var(--s6);left:var(--gut);right:var(--gut);margin:0;text-shadow:0 0 1.2em rgb(12 19 38/.55)}
+html.try3d:not(.no3d-road) #qarorlar>.wrap{padding-top:var(--s8)}
+
+/* Belgilar yonidagi so'zlar (ustunlardagi yil bilan bir xil ma'noda) */
+.tr-words{position:absolute;inset:auto 0 auto;top:calc(var(--bosh) - 1.5rem);height:var(--sahna);overflow:hidden;pointer-events:none;font-family:var(--f-ui)}
+.tr-w{position:absolute;left:0;top:0;width:max-content;max-width:12rem;padding:.3em .6em .34em;border-radius:4px;background:rgb(12 19 38/.8);color:var(--ink);font-weight:600;font-size:clamp(.9375rem,1.05vw,1.25rem);line-height:1.2;text-wrap:balance}
+
+/* Izoh: nom, raqam belgisi, kartaga havola */
+.road-ui{position:relative;margin-top:calc(-1*var(--izoh));min-height:var(--joy);padding-inline:var(--gut);font-family:var(--f-ui)}
+.tr-cap{display:flex;flex-wrap:wrap;gap:var(--s2) var(--s5);align-items:center;align-content:end;min-height:var(--izoh);padding-bottom:var(--s4)}
+.tr-live{display:contents}
+.tr-name{flex:1 0 100%;margin:0;font-family:var(--f-c);font-weight:800;font-size:clamp(1.375rem,2.1vw,1.75rem);line-height:1.1}
+.tr-n{width:max-content;max-width:100%;margin:0;padding:.42em .7em .3em;border-radius:var(--r-plate);background:var(--belgi);color:var(--asfalt);box-shadow:inset 0 0 0 2px var(--belgi),inset 0 0 0 3.5px var(--asfalt);
+  font-family:var(--f-xc);font-weight:800;font-size:1.25rem;line-height:1;text-transform:uppercase;letter-spacing:.02em;font-variant-numeric:lining-nums}
+.tr-n b{margin-inline:.06em;font-size:2.1em;line-height:.8}
+.tr-n.soft{padding-block:.6em .5em;background:none;color:var(--belgi);box-shadow:inset 0 0 0 1.5px var(--belgi)}
+.tr-more{display:inline-flex;align-items:center;min-height:44px;font-weight:600;font-size:1rem}
+
+@media (max-width:22.9rem){.tr-n{font-size:1.0625rem}.tr-cap{column-gap:var(--s4)}}
+
+/* O'nta tugma */
+.tr-pick{display:flex;gap:var(--s2);margin-inline:calc(-1*var(--gut));padding:4px var(--gut) var(--s2);overflow-x:auto;scroll-padding-inline:var(--gut);scroll-snap-type:x proximity;scrollbar-width:thin;scrollbar-color:var(--tuman) transparent}
+.tr-pick button{flex:0 0 7.25rem;display:flex;flex-direction:column;gap:6px;min-width:0;padding:5px 5px 9px;scroll-snap-align:start;border:var(--bw) solid var(--osmon-4);border-radius:var(--r-input);background:var(--osmon-2);color:var(--ink-2);
+  font-weight:600;font-size:.875rem;line-height:1.2;text-align:left;cursor:pointer}
+.tr-pick img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:4px;opacity:.72}
+.tr-pick span{padding-inline:3px;overflow-wrap:anywhere}
+.tr-pick button:hover{border-color:var(--ink-2);color:var(--ink)}
+.tr-pick button[aria-pressed="true"]{border-color:var(--ink);background:var(--osmon-3);color:var(--ink);box-shadow:inset 0 -3px 0 var(--chiziq)}
+.tr-pick button:is(:hover,[aria-pressed="true"]) img{opacity:1}
+.tr-pick button:focus-visible{outline-offset:1px;border-radius:var(--r-input)}
+
+.road-ui .road-key{max-width:none;margin:var(--s3) 0 0;font-size:1rem;line-height:1.45;color:var(--ink)}
+.road-model{max-width:none;margin:var(--s1) 0 0;font-size:.875rem;line-height:1.4;color:var(--ink-3)}
+
+@media (min-width:44rem){
+  .road{--poster:l;--poster-y:67%;--sahna:min(clamp(27rem,56vh,34rem),61.4vw);--izoh:5.75rem;--joy:19.5rem;--bosh:1.5rem;--son:7rem;--tag-1:7rem;--tag-2:0rem}
+  .road>.stage{background-image:url(../img/poster/road-l.webp),linear-gradient(180deg,#162039 0,#27345a 14%,#4a5488 24%,var(--ufq-1) 31%,#1a2032 40%,var(--asfalt) 62%)}
+  .tr-name{flex:none}
+}
+@media (min-width:62rem){
+  .road{--sahna:min(clamp(30rem,70vh,40rem),61.4vw);--joy:17.6rem}                     /* 61.4vw: rasmning eni to'liq ko'rinadi, hech bir yil chetda qolmaydi */
+  @supports (height:1svh){.road{--sahna:min(clamp(30rem,70svh,40rem),61.4vw)}}
+  .tr-pick{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));margin-inline:0;padding-inline:0;overflow:visible}
+  /* keng ekranda o'qish yo'riqnomasi ham rasm ustida, yo'lning o'ng tomoni tagida turadi */
+  .road-ui{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,27rem);column-gap:var(--s6);align-content:start}
+  .tr-pick,.road-model{grid-column:1/-1}
+  .tr-cap{grid-row:1}
+  .road-ui .road-key{grid-row:1;grid-column:2;align-self:end;margin:0;padding-bottom:var(--s4);text-wrap:pretty}
+}
+
+@media (min-width:75rem){.road{--joy:16.25rem}}
+@media (min-width:44rem) and (max-height:30rem){.road{--sahna:22rem;--son:5rem;--tag-1:6rem;--tag-2:3rem}}      /* yotqizilgan telefon */
+
+/* ---------- 3D bo'lmaganda: egasining rasmi ---------- */
+.road>picture{display:block;--niqob:linear-gradient(transparent,#000 16%,#000 80%,transparent);-webkit-mask-image:var(--niqob);mask-image:var(--niqob)}
+.road>picture img{width:100%;max-height:640px;object-fit:cover;object-position:50% 60%}
+.road-credit{max-width:none;margin:0;padding:var(--s2) var(--gut) 0;font-family:var(--f-ui);font-size:.875rem;line-height:1.4;color:var(--ink-3)}
+@media (prefers-reduced-motion:reduce){.road>.stage canvas{transition:none}}
+@media (forced-colors:active){.tr-pick button[aria-pressed="true"]{outline:3px solid Highlight;outline-offset:-3px}}
+@media print{      /* qog'ozda yo'l yo'q: shu ma'lumotning hammasi pastdagi kartalarda bor */
+  .road{display:none}
+  html.try3d:not(.no3d-road) #delay-h{position:static;margin-inline:var(--gut);text-shadow:none}
+  html.try3d:not(.no3d-road) #qarorlar>.wrap{padding-top:0}
+}
