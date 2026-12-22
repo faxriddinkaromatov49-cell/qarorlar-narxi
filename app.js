@@ -211,7 +211,7 @@ uz: {
   calc_hint: "Qutidagi 4,0 mln namuna raqam, maosh emas. U shunday topilgan: mamlakat 2024 yilda ishlab chiqargan hamma narsaning qiymati aholi soniga va 12 oyga bo'lingan. Iqtisodchilar buni jon boshiga YaIM deydi. Rasmiy o'rtacha maosh 2024 yilda 5,36 mln so'm bo'lgan.",
   grid_key: "Bir katak bir oylik daromad. Bir qator bir yil.",
   road_key: "Bir plita bir oylik daromad. Sariq chiziq har to'liq yilni bildiradi.",   // 3D yo'l uchun o'qish yo'riqnomasi (yangi fakt yo'q)
-  troad_key: "Bir plita bir yil. Ko'k plitalar zarari yozilgan yildan qaror bekor qilingan yilgacha yoki hozirgacha boradi.",   // vaqt yo'li uchun (tl_cap va dc_cap mazmuni)
+  troad_key: "Bir plita bir yil. Mashina zarari yozilgan yildan qaror bekor qilingan yilgacha yoki hozirgacha yuradi.",   // vaqt yo'li uchun (tl_cap va dc_cap mazmuni)
   yard_key: "Har davlatdan 100 ta ishlab chiqarilgan mashina. Oq chiziqdan o'tganlari chet elga sotilgan.",   // eksport sahnasi (c1_src mazmuni, yangi fakt yo'q)
   yard_range: "Chala bo'yalgan mashinalar: aniq ulush shu oraliqda.",   // c1_src dagi oraliq
   yard_abroad: "Chet elga sotilgan", yard_home: "Mamlakatda qolgan",
@@ -406,7 +406,7 @@ en: {
   calc_hint: "The 4.0 million in the box is a sample number, not a salary. It is the value of everything Uzbekistan produced in 2024, divided by its population and by 12 months. Economists call it GDP per capita. The official average wage in 2024 was 5.36 million soum.",
   grid_key: "One square is one month of income. One row is one year.",
   road_key: "One slab is one month of income. A yellow line marks each full year.",   // reading guide for the 3D road (no new fact)
-  troad_key: "One slab is one year. Blue slabs run from the year the cost was first reported to the year of repeal, or to now.",   // time road (same content as tl_cap and dc_cap)
+  troad_key: "One slab is one year. The car drives from the year the cost was first reported to the year of repeal, or to now.",   // time road (same content as tl_cap and dc_cap)
   yard_key: "100 cars produced in each country. Those past the white line were sold abroad.",   // export scene (same content as c1_src)
   yard_range: "Partly painted cars: the exact share lies within this range.",   // the range in c1_src
   yard_abroad: "Sold abroad", yard_home: "Stayed in the country",

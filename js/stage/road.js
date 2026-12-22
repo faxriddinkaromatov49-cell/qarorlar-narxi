@@ -20,17 +20,17 @@ import { loadCar } from "./cars.js";
 /* Metres. x: + is the viewer's side of the road. z: the first year begins at 0, later years lie toward -Z (screen right). */
 const PITCH = 0.70, GAP = 0.15;                    // one slab = one year (the module of the first screen)
 const SLAB = { x: 1.32, w: 2.8 };                  // the lane of the years
-const CAR_X = -2.35;                               // the lane of the car, behind the years
+const CAR_X = -2.35, STOP = 0.12;                  // the lane of the car, behind the years; its bumper stands this far before the line of a year
 const SIGN = { x: 3.05, far: -6.35, y: 2.75, r: 0.66, post: 0.045 };     // far: on the far verge, at the end of a painted line; x: on the near edge of the years (phones, where the far verge of the last years lies outside the picture)
 const LABEL_X = 4.12;                              // the stencils, on the near edge of the asphalt
-const ROAD = { half: 5.75, edgeX: 5.35, edgeW: 0.16, shoulder: 6.7, dash: { len: 3, gap: 4.5, w: 0.13, x: -0.62 } };
+const ROAD = { half: 5.75, edgeX: 5.35, edgeW: 0.16, shoulder: 6.7, dash: { len: 3, gap: 4.5, w: 0.13, x: -0.82 } };
 
 /* The two cameras. Wide pictures: from the roadside, a little ahead of the car, so that one sees its face. Years run left to right, all of them in one still frame.
    Phones: from the air and from the front. The years come down the picture from the upper left, the car comes toward the reader and
    stops close to him, the years behind it lead back to the first sign. All years at once would make the car tiny there, so this camera
    travels: along the road only, never nearer or farther, so that a year has the same size for every decision.
-   Frame in px, eye and look in metres relative to the middle of the years (phones: to the year the camera has reached). rise, slide: a shifted lens,
-   up and to the left (parts of the half height, of the half width).
+   Frame in px, eye and look in metres relative to the middle of the years (phones: to the year the camera has reached). rise, slide: a shifted lens
+   (parts of the half height; slide: to the left and down, parts of the half width and half height). The wide camera looks level, so posts and trees stand upright.
    fan: how far the lines across the road turn toward "straight up in the picture" (0: square to the road, 1: fully). A year is read from its slab straight up,
    so its slab, the stop of the car and its sign have to stand above one another; without this they drift apart to the left and right of the lens.
    sign, text: size of the signs and stencils; text = [width, height] as they appear, in metres at their distance; level: the letters stand
@@ -38,7 +38,7 @@ const ROAD = { half: 5.75, edgeX: 5.35, edgeW: 0.16, shoulder: 6.7, dash: { len:
    room for the arrows), and before the drive. az: how far the
    evening glow reaches round the horizon (the smaller, the wider). */
 export const POSTER = {
-  l: { w: 1920, h: 1180, fov: 35.2, slide: 0.664, eye: [30, 5.5, -13.9], look: [0.11, 3.45, -11.28], fan: 0.7, fog: [34, 330], sign: 1.05, at: 27, text: [1.62, 0.40], level: false, az: 0.6 },
+  l: { w: 1920, h: 1180, fov: 35.2, slide: [0.664, 0.311], eye: [30, 6.5, -13.9], look: [0.11, 6.5, -11.28], fan: 0.85, fog: [34, 330], sign: 1.05, at: 27, text: [1.62, 0.40], level: false, az: 0.6 },
   p: { w: 900, h: 1443, fov: 75.7, rise: -0.30, eye: [9.54, 8.80, -15.26], look: [-0.94, 2.67, -1.98], fan: 0, fog: [42, 340], sign: 1.4, at: 18, text: [1.7, 0.62], level: true, track: { rest: 12, open: 9, start: 7.2 }, az: 0.42 }
 };
 
@@ -277,9 +277,9 @@ export async function mount({ el, QN, mode, first = true }) {
       const t = g.measureText(text), fit = 186 / t.width; g.save(); g.translate(128, 128); g.scale(fit, fit); g.fillText(text, 0, 37); g.restore();
       tex.needsUpdate = true;
     }
-    return { group, plate, face(pose) {                                      // toward the camera, and the same size in the picture wherever the sign stands
+    return { group, plate, face(pose) {                                      // parallel to the picture (a disc stays round also far from its middle), and the same size wherever the sign stands
       const { x, z } = group.position, P = POSTER[kind], depth = new THREE.Vector3(x, plate.position.y, z).sub(pose.p).dot(new THREE.Vector3(0, 0, -1).applyQuaternion(pose.q)), k = P.sign * Math.max(depth, 1) / P.at;
-      group.rotation.y = Math.atan2(pose.p.x - x, pose.p.z - z); plate.scale.setScalar(k); group.userData.r = SIGN.r * k;
+      const f = new THREE.Vector3(0, 0, 1).applyQuaternion(pose.q); group.rotation.y = Math.atan2(f.x, f.z); plate.scale.setScalar(k); group.userData.r = SIGN.r * k;
     }, turn(k) { plate.rotation.y = (1 - k) * 1.45; }, light(k) { m.material.color.setScalar(k); }, set(year, x, hollow = false, y = SIGN.y) {
       plate.position.y = y; post.scale.y = y / SIGN.y;
       group.position.set(x, 0, at(year, x)); this.face(refPose(kind, restYear(row())));
@@ -300,7 +300,7 @@ export async function mount({ el, QN, mode, first = true }) {
     arrows.mesh.visible = r.open; settled = false;
   }
   function buildArrows() {          // the light goes on: a ribbon without year joints that fades into the haze, with chevrons in it
-    const q = [], h = SLAB.w / 2, y0 = tl.to + GAP / 2 / PITCH, len = 9, parts = 16, fade = (t) => 0.62 * Math.pow(1 - t, 1.7), L = SLAB.x - h, R = SLAB.x + h;      // len: in years
+    const q = [], h = SLAB.w / 2, y0 = tl.to + GAP / 2 / PITCH, len = POSTER[kind].track ? 9 : 6, parts = 16, fade = (t) => 0.62 * Math.pow(1 - t, 1.7), L = SLAB.x - h, R = SLAB.x + h;      // len: in years
     for (let i = 0; i < parts; i++) { const a = y0 + i / parts * len, b = y0 + (i + 1) / parts * len; q.push([[L, at(a, L)], [R, at(a, R)], [L, at(b, L)], [R, at(b, R)], UZ, fade(i / parts), fade((i + 1) / parts)]); }
     const th = 0.36, d = 0.74, hh = h * 0.62;
     [1, 0.72, 0.42].forEach((a, i) => {
@@ -313,9 +313,9 @@ export async function mount({ el, QN, mode, first = true }) {
   /* ── camera: the reference frame, cropped like CSS cover ── */
   const css = () => getComputedStyle(el), kindNow = () => (css().getPropertyValue("--poster").trim() === "p" ? "p" : "l");
   kind = kindNow();
-  const refPose = (kind, year = camYear) => {                 // rise, slide: a shifted lens, this much more picture above and to the left of the centre
+  const refPose = (kind, year = camYear) => {                 // rise, slide: a shifted lens, see POSTER
     const P = POSTER[kind], z0 = P.track ? zOf(year) : midZ, v = (a) => new THREE.Vector3(a[0], a[1], z0 + a[2]), rise = P.rise || 0, pose = lookPose(v(P.eye), v(P.look), P.fov, P.w / (P.h / (1 + rise / 2)));
-    pose.f[2] *= 1 + rise; const s = (P.slide || 0) * pose.f[1]; pose.f[0] -= s; pose.f[1] -= s; return pose;
+    pose.f[2] *= 1 + rise; const [sx, sy] = P.slide || [0, 0], dx = sx * pose.f[1], dy = sy * pose.f[2]; pose.f[0] -= dx; pose.f[1] -= dx; pose.f[2] -= dy; pose.f[3] -= dy; return pose;
   };
   function spread() {                         // the point toward which the lines of the years run: for fan = 1 it is where the eye's own vertical meets the ground, and every line stands upright in the picture
     const P = POSTER[kind]; fan.a = 0; if (!P.fan) return;
@@ -337,7 +337,7 @@ export async function mount({ el, QN, mode, first = true }) {
   function sync() {
     if (stage.size.w < 2 || stage.size.h < 2) return;
     if (kindNow() !== kind) { kind = kindNow(); aim(); }
-    const r = row(), z = at(back == null ? carYear : back, CAR_X) + half;
+    const r = row(), z = at(back == null ? carYear : back, CAR_X) + STOP + half;
     if (lastZ !== null && z !== lastZ) car.roll(lastZ - z);
     lastZ = z;
     car.group.position.set(CAR_X, 0, z);
@@ -403,7 +403,7 @@ export async function mount({ el, QN, mode, first = true }) {
      Works on what the picture shows, so it holds for every decision, language and screen size. */
   function arrange() {
     settled = true;
-    const r = row(), { w, h } = stage.size, b = car.size.width / 2, L = car.size.length, zn = at(r.end, CAR_X), tight = !!POSTER[kind].track, corners = [];
+    const r = row(), { w, h } = stage.size, b = car.size.width / 2, L = car.size.length, zn = at(r.end, CAR_X) + STOP, tight = !!POSTER[kind].track, corners = [];
     for (const x of [CAR_X - b, CAR_X + b]) for (const y of [0, car.size.height]) for (const z of [zn, zn + L]) corners.push(px(x, y, z));
     const carBox = boxOf(corners);
     let far = true;
@@ -460,6 +460,7 @@ export async function mount({ el, QN, mode, first = true }) {
   ui.prepend(cap, pick); pick.setAttribute("role", "group");
   const cardOf = (id) => document.querySelector(`#dc-list .dc[data-id="${id}"]`);
   more.addEventListener("click", (e) => {
+    if (typeof QN.openRow === "function") { try { if (QN.openRow(sel) !== false) { e.preventDefault(); return; } } catch (err) { console.warn("road: openRow", err && err.message); } }      // the page opens the row of this decision in its table; without that the link leads to the card
     const card = cardOf(sel); if (!card) return;
     e.preventDefault();
     card.scrollIntoView({ behavior: stage.still ? "auto" : "smooth", block: "start" });
