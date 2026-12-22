@@ -116,23 +116,23 @@ export function treeLine(land, { place, seed = 1, eye = [0, 0], air = {}, field 
   const mat = new THREE.ShaderMaterial({
     transparent: true, premultipliedAlpha: true, depthWrite: false, fog: false, side: THREE.DoubleSide, uniforms,
     vertexShader: /* glsl */`
-      attribute vec2 aOff; attribute vec2 aUv; attribute vec4 aLook; uniform float uGrow, uTall; varying vec2 vUv; varying vec4 vL; varying vec3 vP;
+      attribute vec2 aOff; attribute vec2 aUv; attribute vec4 aLook; uniform float uGrow, uTall; varying vec2 vUv; varying vec4 vL; varying vec3 vP; varying float vRow;
       void main() {
         vec2 to = cameraPosition.xz - position.xz, t = dot( aLook.xy, aLook.xy ) > 0.25 ? aLook.xy : vec2( to.y, - to.x ) / max( length( to ), 1e-3 );
         float low = step( 3.0, aLook.w ), grow = mix( uGrow, 1.0, low );
         vec3 p = position + vec3( t.x, 0.0, t.y ) * aOff.x * grow; p.y += aOff.y * grow;
-        vUv = aUv; vP = p; vL = vec4( aLook.z, aLook.w - 4.0 * low, aOff.y * mix( 1.0, 0.0, low ) / uTall, length( to ) );
+        vUv = aUv; vP = p; vRow = low; vL = vec4( aLook.z, aLook.w - 4.0 * low, aOff.y * mix( 1.0, 0.0, low ) / uTall, length( to ) );
         gl_Position = projectionMatrix * viewMatrix * vec4( p, 1.0 );
       }`,
     fragmentShader: /* glsl */`
-      uniform sampler2D uMap; varying vec2 vUv; varying vec4 vL; varying vec3 vP;
+      uniform sampler2D uMap; varying vec2 vUv; varying vec4 vL; varying vec3 vP; varying float vRow;
       ${AIR_GLSL}
       void main() {
         vec4 c = texture2D( uMap, vUv ); if ( c.a < 0.004 ) discard;
         float lamp = smoothstep( 0.24, 0.36, ( c.r - c.b ) / c.a );                      /* a lit window shines through the haze */
         float f = 1.0 - ( 1.0 - landAir( vL.w, vL.z ) ) * ( 1.0 - vL.x );
         c.rgb = mix( c.rgb * mix( vL.y, 1.0, lamp ), landMist( vP.xz - cameraPosition.xz ) * c.a, f * ( 1.0 - 0.75 * lamp ) );
-        gl_FragColor = c * landHere( vL.w, vP.x );
+        float here = landHere( vL.w, vP.x ); gl_FragColor = c * mix( here, here * here * here, vRow );      /* rows of cotton go first, so they leave no stripes on the bare field */
       }`
   });
   const mesh = new THREE.Mesh(g, land.owns(mat)); mesh.frustumCulled = false; mesh.renderOrder = order; mesh.name = "land";
