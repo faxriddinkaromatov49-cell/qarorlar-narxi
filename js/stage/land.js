@@ -143,21 +143,23 @@ export function treeLine(land, { place, seed = 1, eye = [0, 0], air = {}, field 
 }
 
 /* A plain dark field under the plants: the ground of the shared world melts into the glow, the land must not. Two triangles per box [x0, x1, z0, z1]; x0 is
-   the edge at the road. A box that lies across the road gets no field, only dusk: [from, to, strength, metres where it is gone again]. */
-export function fieldGround(boxes, { air = {}, dark = "#121a27", light = "#1c2935", row = 1.34, from = [30, 110], edge = 0.8, dusk = null, order = -96 } = {}) {
+   the edge at the road. A box that lies across the road gets no field, only dusk: [from, to, strength, metres where it is gone again].
+   turn: z of one row, when the rows run away from the road and not along it. round: [x, z, radius], the field ends in a circle. */
+export function fieldGround(boxes, { air = {}, dark = "#121a27", light = "#1c2935", row = 1.34, from = [30, 110], edge = 0.8, dusk = null, turn = null, round = [0, 0, 1e6], order = -96 } = {}) {
   const P = [], I = [], B = [], A = Object.assign({}, AIR, air);
   boxes.forEach(([x0, x1, z0, z1], i) => { P.push(x0, 0, z0, x1, 0, z0, x0, 0, z1, x1, 0, z1); for (let k = 0; k < 4; k++) B.push(x0 * x1 < 0 ? -1 : k % 2 ? Math.abs(x1 - x0) : 0, 0); I.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 2, i * 4 + 1, i * 4 + 3); });
   const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); g.setAttribute("aIn", new THREE.Float32BufferAttribute(B, 2)); g.setIndex(I);
-  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, premultipliedAlpha: true, depthWrite: false, depthTest: true, fog: false, side: THREE.DoubleSide,
-    uniforms: Object.assign(airUniforms(A), { uDark: { value: col3(dark) }, uLight: { value: col3(light) }, uSet: { value: new THREE.Vector4(row, from[0], from[1], edge) }, uDusk: { value: new THREE.Vector4(...(dusk || [1e8, 2e8, 0, 0])) } }),
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, premultipliedAlpha: true, depthWrite: false, depthTest: true, fog: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+    uniforms: Object.assign(airUniforms(A), { uDark: { value: col3(dark) }, uLight: { value: col3(light) }, uSet: { value: new THREE.Vector4(row, from[0], from[1], edge) }, uTurn: { value: new THREE.Vector2(turn == null ? 0 : 1, turn || 0) }, uRound: { value: new THREE.Vector3(...round) }, uDusk: { value: new THREE.Vector4(...(dusk || [1e8, 2e8, 0, 0])) } }),
     vertexShader: "attribute vec2 aIn; varying vec3 vP; varying float vIn; void main() { vP = position; vIn = aIn.x; gl_Position = projectionMatrix * viewMatrix * vec4( position, 1.0 ); }",
     fragmentShader: /* glsl */`
-      varying vec3 vP; varying float vIn; uniform vec3 uDark, uLight; uniform vec4 uSet, uDusk;
+      varying vec3 vP; varying float vIn; uniform vec3 uDark, uLight; uniform vec4 uSet, uDusk; uniform vec2 uTurn; uniform vec3 uRound;
       ${AIR_GLSL}
       void main() {
-        vec2 v = vP.xz - cameraPosition.xz; float d = length( v ), q = vP.x / uSet.x, w = fwidth( q );
+        vec2 v = vP.xz - cameraPosition.xz; float d = length( v ), q = mix( vP.x, vP.z - uTurn.y, uTurn.x ) / uSet.x, w = fwidth( q );
         vec3 c = mix( uDark, uLight, mix( 0.45, 0.5 + 0.5 * cos( 6.2832 * q ), 1.0 - smoothstep( 0.2, 0.6, w ) ) );
         float a = smoothstep( uSet.y, uSet.z, d ) * smoothstep( 0.0, uSet.w, vIn ) * pow( landHere( d, vP.x ), 1.0 + 3.0 * smoothstep( uOpen.y * 0.5, uOpen.y * 1.1, d ) );      /* its far end melts away beside the road */
+        a *= 1.0 - smoothstep( uRound.z - 1.5, uRound.z, distance( vP.xz, uRound.xy ) );
         vec3 m = landMist( v ); c = mix( c, m, landAir( d, 0.0 ) );
         if ( vIn < 0.0 ) { c = m; a = smoothstep( uDusk.x, uDusk.y, d ) * uDusk.z * ( 1.0 - smoothstep( 0.55, 1.0, d / uDusk.w ) ); }      /* over the road: a little evening in the light at its end */
         gl_FragColor = vec4( c * a, a );

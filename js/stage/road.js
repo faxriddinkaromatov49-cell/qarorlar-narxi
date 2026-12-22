@@ -16,7 +16,7 @@ import {
   lookPose, applyPose, ease, clamp, lerp, smooth, token
 } from "./core.js";
 import { loadCar } from "./cars.js";
-import { loadLand, treeLine, groupsOf, hedgeOf, cotton, rng } from "./land.js";
+import { loadLand, treeLine, fieldGround, groupsOf, hedgeOf, cotton, rng } from "./land.js";
 
 /* Metres. x: + is the viewer's side of the road. z: the first year begins at 0, later years lie toward -Z (screen right). */
 const PITCH = 0.70, GAP = 0.15;                    // one slab = one year (the module of the first screen)
@@ -52,7 +52,7 @@ function widenGlow(material) {
 
 /* The country beside the road (js/stage/land.js), seen across it: rows of cotton up to the hedge, behind it poplars, mulberry trees and two houses on
    an arc around the middle of the years, on both sides of the picture's middle, wide enough for both cameras. Two draw calls. */
-const LAND = 124;                             // metres from the middle of the years to the trees
+const LAND = 124, ROW = 1.7;                  // metres: from the middle of the years to the trees, between two rows of cotton
 const LAND_AIR = { near: 30, far: 120, most: 0.66, tall: 6.5, top: 0.40, mist: "#444870", glow: "#75638a", wide: 46 };
 function countryside(stage, soil, midZ) {
   const arc = (k) => (t) => { const a = (3 + t / LAND * 57.3) * Math.PI / 180; return a > 3.08 ? null : { x: -LAND * k * Math.sin(a), z: midZ - LAND * k * Math.cos(a), tall: 9 }; };      // t: metres from the far end of the road
@@ -63,15 +63,17 @@ function countryside(stage, soil, midZ) {
     hedgeOf(add, r, { from: 0, to: 400, line: arc(0.985), high: () => 2.7, behind: -4 });
   } });
   const r = rng(7), plants = [];
-  for (let x = 119; x > 7.5; x -= 0.98 * (1 + (x - 8) * 0.010)) {
-    const step = 0.50 + (x - 8) * 0.0085, reach = Math.sqrt(Math.max(0, (LAND - 3.5) ** 2 - x * x));
-    for (let z = -reach + r() * step; z < reach; z += step) {
+  for (let i = -70, z = i * ROW; z < LAND; i++, z += ROW) {                                                  // the rows run from the road to the trees, so they open like a fan
+    const reach = Math.sqrt(Math.max(0, (LAND - 3.5) ** 2 - z * z));
+    for (let x = 7.6 + r() * 0.4; x < reach; x += (0.46 + r() * 0.2) * (1 + (x - 8) * 0.016)) {
       const ripe = 0.20 + 0.40 * Math.sin(z * 0.15 + x * 0.5) * Math.sin(z * 0.043 + x * 0.21), k = r();      // some patches are open, some not yet
-      plants.push([-x + (r() - 0.5) * 0.3, midZ + z + (r() - 0.5) * step * 0.7, 0.74 + r() * 0.32 + (x - 8) * 0.0022, k < ripe * 0.4 ? 0 : k < ripe ? 2 : 1, 0.80 + r() * 0.24, 0]);
+      plants.push([-x, midZ + z + (r() - 0.5) * 0.2, 0.74 + r() * 0.32 + (x - 8) * 0.0022, k < ripe * 0.4 ? 0 : k < ripe ? 2 : 1, (i % 2 ? 0.76 : 0.94) + r() * 0.18, 0]);
     }
   }
+  plants.sort((a, b) => a[0] - b[0]);                                                                    // far plants first
   const field = cotton(soil, plants, { air: LAND_AIR, near: 0.76, far: 0.50, quiet: [34, 100], tint: "#dfe5f0", order: 0.4 });
-  stage.scene.add(line.mesh, field.points);
+  const ground = fieldGround([[-7.0, -LAND, midZ - LAND, midZ + LAND]], { air: LAND_AIR, row: ROW, turn: midZ, round: [0, midZ, LAND], from: [0, 1], edge: 1.2, order: 0.1 });
+  stage.scene.add(ground, line.mesh, field.points);
   field.points.onBeforeRender = (rn) => field.setHeight(rn.domElement.height);      // the poster is drawn in its own size
   return () => {};                            // the land stands on both sides of the middle: nothing to turn for the other camera
 }
