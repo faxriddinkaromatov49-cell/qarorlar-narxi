@@ -376,17 +376,20 @@ export async function mount({ el, QN, mode, first = true }) {
     const lit = []; for (let y = r.E; y < r.end; y++) for (const x of [-1, 0, 1]) lit.push(px(SLAB.x + x * SLAB.w / 2.1, 0, zOf(y + 0.5)));
     const end = px(SLAB.x - SLAB.w / 2, 0.5, zOf(tl.to + 1.5)), taken = [];      // end: just above the arrows of an open decision
     const place = (node, q, order) => {
-      node.style.width = ""; const text = document.createRange(); text.selectNodeContents(node); const pad = parseFloat(getComputedStyle(node).paddingLeft);
-      node.style.width = Math.ceil(text.getBoundingClientRect().width + 2 * pad + 0.5) + "px";       // two lines: the box is as wide as the longer one
-      const bw = node.offsetWidth, bh = node.offsetHeight, m = 9, cx = (q.x0 + q.x1) / 2, cy = (q.y0 + q.y1) / 2;
-      const spots = { right: [q.x1 + m, cy - bh / 2], left: [q.x0 - m - bw, cy - bh / 2], above: [cx - bw / 2, q.y0 - m - bh], below: [cx - bw / 2, q.y1 + m], higher: [cx - bw / 2, Math.min(q.y0, carBox.y0) - m - bh] };
+      const m = 9, cx = (q.x0 + q.x1) / 2, cy = (q.y0 + q.y1) / 2, text = document.createRange(), pad = 2 * parseFloat(getComputedStyle(node).paddingLeft); text.selectNodeContents(node);
       let best = null;
-      order.forEach((k, i) => {
-        const x = clamp(spots[k][0], 8, Math.max(8, w - bw - 8)), y = clamp(spots[k][1], 8, h - bh - 8), t = { x0: x, x1: x + bw, y0: y, y1: y + bh };
-        const cost = i * 40 + hit(t, carBox) * 1.5 + [...discs, ...taken].reduce((s, o) => s + (hit(t, o) > 0 ? 400 : 0) + hit(t, o) * 4, 0) + busy.reduce((s, o) => s + hit(t, o) * 2, 0)
-          + lit.filter((p) => p[0] > x - 2 && p[0] < x + bw + 2 && p[1] > y - 2 && p[1] < y + bh + 2).length * 160;
-        if (!best || cost < best.cost) best = { cost, t };
+      ["12rem", "6.4rem"].forEach((wide, narrow) => {                    // as one line if there is room, else in two lines; the box is as wide as the longer line
+        node.style.maxWidth = wide; node.style.width = ""; node.style.width = Math.ceil(text.getBoundingClientRect().width + pad + 0.5) + "px";
+        const bw = node.offsetWidth, bh = node.offsetHeight;
+        const spots = { right: [q.x1 + m, cy - bh / 2], left: [q.x0 - m - bw, cy - bh / 2], above: [cx - bw / 2, q.y0 - m - bh], below: [cx - bw / 2, q.y1 + m], higher: [cx - bw / 2, Math.min(q.y0, carBox.y0) - m - bh] };
+        order.forEach((k, i) => {
+          const x = clamp(spots[k][0], 8, Math.max(8, w - bw - 8)), y = clamp(spots[k][1], 8, h - bh - 8), t = { x0: x, x1: x + bw, y0: y, y1: y + bh };
+          const cost = i * 40 + narrow * 60 + hit(t, carBox) * 1.5 + [...discs, ...taken].reduce((s, o) => s + (hit(t, o) > 0 ? 400 : 0) + hit(t, o) * 4, 0) + busy.reduce((s, o) => s + hit(t, o) * 2, 0)
+            + lit.filter((p) => p[0] > x - 2 && p[0] < x + bw + 2 && p[1] > y - 2 && p[1] < y + bh + 2).length * 160;
+          if (!best || cost < best.cost) best = { cost, t, wide, width: node.style.width };
+        });
       });
+      node.style.maxWidth = best.wide; node.style.width = best.width;
       taken.push(best.t); node.style.transform = `translate(${best.t.x0.toFixed(1)}px, ${best.t.y0.toFixed(1)}px)`;
     };
     place(wordE, d, n(r.E) > total * 0.6 ? ["left", "right", "above", "below"] : ["right", "left", "above", "below"]);
