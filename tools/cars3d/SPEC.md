@@ -33,9 +33,10 @@ Where the real grille has a socket for the badge, a plain dark disc is allowed. 
 - `3d/cobalt.glb`, `3d/saga.glb`. Real metres, nose toward +Z, ground at y = 0, origin on the ground under the middle of
   the car's length. Left and right halves mirror each other.
 - Every mesh has a material **named** after a key of `MATERIALS`: `paint, gloss-black, trim, gap, seam, interior, rubber, rim,
-  disc, chrome, lamp-bowl, lamp-dark, lamp-led, amber, tail-red, tail-led, tail-clear, plate, glass, lamp-cover`.
-  `glass` and `lamp-cover` are see-through. Need another kind? Ask the lead in your report and use the nearest name.
-- `COLOR_0`: baked ambient occlusion, 0..1, the same value in r, g and b.
+  disc, chrome, lamp-bowl, lamp-dark, lamp-led, amber, tail-red, tail-led, tail-clear, plate, glass, lamp-cover, line`.
+  `glass`, `lamp-cover` and `line` are see-through. Need another kind? Ask the lead in your report and use the nearest name.
+- `COLOR_0`: baked ambient occlusion, 0..1, the same value in r, g and b. On a `line` it says which side of the line a point
+  is on: 1 and 0 for a shut line, 0.75 and 0.25 for the rim of an opening (`Car.line` in `lib/carkit.py` writes it).
 - Body meshes hang under a node named `car`; its `extras`: `{ "lampHead": [x,y,z], "lampTail": [x,y,z], "wheelRadius": m,
   "wheels": [[x,y,z], ...4] }` (lamp centres on the +X side).
 - One wheel mesh node (or a few, one per material) under a node named `wheel`: axle along X, outer face toward +X, centre at
@@ -49,8 +50,10 @@ Where the real grille has a socket for the badge, a plain dark disc is allowed. 
 1. **Body**: the real side silhouette, tumblehome (glasshouse narrower than the shoulder), wheel-arch lips that stand out and
    turn inward, a shoulder line and a lower door crease that catch light, a crowned bonnet with its two soft folds, front and
    rear bumpers as separate volumes, sills. Surfaces are smooth: no visible facets or dents in the reflections.
-2. **Shut lines** for bonnet, four doors, boot lid, bumpers, fuel flap: real grooves 4 to 6 mm wide and at least 6 mm deep with
-   rounded lips (material `gap` inside). Never a black line drawn on the surface.
+2. **Shut lines** for bonnet, four doors, boot lid, bumpers, fuel flap: 4 to 6 mm wide. That is less than a pixel on every
+   screen of the site: a real groove breaks into dots there. So the painted skin is closed under the gap and the gap is a `line`:
+   a strip that `cars.js` draws at its true width, but never under 1.5 pixels, and paler instead when the true gap is thinner.
+   Edges beside glass, lamps and openings are real, with rounded lips.
 3. **Glass**: windscreen, rear window, four side windows, small rear quarter if the car has one. Set 3 to 6 mm below the
    body with a black border (`trim` or `gloss-black`), B-pillar black. A simple dark interior is visible through it: two front
    seats with head rests, rear bench, dashboard, steering wheel (left-hand drive in the Cobalt, **right-hand** in the Saga).

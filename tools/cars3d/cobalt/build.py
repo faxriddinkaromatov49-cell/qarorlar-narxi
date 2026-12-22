@@ -28,8 +28,12 @@ for name in ("GRILLE_UP", "GRILLE_LOW", "INTAKE"): holes3[name] = EDGE.mark("mou
 EDGE.mark("lamp", L.HEAD); EDGE.mark("lamp", L.TAIL_L); arches = {c: EDGE.mark("arch", SIDE.to3d(np.vstack([[[c + S.ARCH_R, y] for y in (.285, .300, .315)], L.arch(c)[1:-1], [[c - S.ARCH_R, y] for y in (.315, .300, .285)]]))) for c in (S.AXLE_F, S.AXLE_R)}
 for c in arches: EDGE.mark("arch", SIDE.to3d(np.array(shapely.segmentize(shapely.LineString(np.maximum(L.arch(c)[1:-1], [-9, .285])), .003).coords)))          # close together: only what lies on the arch gets its edge, a seam that runs into it stays a seam
 for c in (L.SCREEN_SIDE, L.SCREEN_TOP, L.REAR_TOP, L.REAR_SIDE, L.REAR_LOW[8:], SIDE.to3d(L.WINDOWS)): EDGE.mark("window", c)
+EDGE.mark("lamp", L.BONNET_REAR)          # beside the screen it is an open edge, not a shut line
 z = np.arange(-2.2, 2.2, .01); low = np.stack([np.full(len(z), .80), under(z) + .010, z], 1); EDGE.mark("low", low)
 for zz in (2.0, 2.1, 2.2, -2.0, -2.1, -2.2): EDGE.mark("low", np.stack([np.linspace(0, .8, 60), np.full(60, under(zz) + .010), np.full(60, zz)], 1))
+
+for c in (L.WING_BUMPER, L.TAIL_BUMPER, L.GUTTER, L.BONNET_SIDE, L.BONNET_FRONT, L.BOOT_SIDE, L.BOOT_LOW, SIDE.to3d(np.maximum(L.B_LINE, [-9, .31])), SIDE.to3d(L.PILLAR_LINE)):      # they run into lamps and windows and stay shut lines there: marked every 2 mm, else the dense marks of a lamp win between two points
+    at = np.r_[0, np.cumsum(np.linalg.norm(np.diff(c, axis=0), axis=1))]; EDGE.mark("shut", np.stack([np.interp(np.arange(0, at[-1], .002), at, q) for q in c.T], 1))
 
 def ring2(chart, *curves): return shapely.make_valid(Polygon(np.concatenate([chart.to2d(c) for c in curves])))
 def seams(chart, *curves): return shapely.unary_union([ribbon(chart, c, CUT) for c in curves])
@@ -119,8 +123,20 @@ def paint_panels(ps, only=0, material="paint", kind=EDGE):
     for V, N, F in ps:
         lip, floor = rolled(V, N, F, kind); q = [(V, N, F)] + ([lip] if lip else []); o = np.cumsum([0] + [len(x[0]) for x in q[:-1]])
         put("panel", material, np.concatenate([x[0] for x in q]), np.concatenate([x[2] + k for x, k in zip(q, o)]), np.concatenate([x[1] for x in q])); n += sum(len(x[2]) for x in q)
-        if floor: put("floor", "seam", floor[0], floor[2], floor[1]); n += len(floor[2])
+        if floor: put("floor", material, floor[0], floor[2], floor[1]); n += len(floor[2])
     return n
+# the lines between the panels, and the rims of the openings in the nose
+def line(chart, c, cut=None, **k):
+    """Draws a curve (3D points on the body), without the part inside `cut` (an outline in the chart)."""
+    q = chart.to2d(c); g = LineString(q[np.concatenate([[True], np.linalg.norm(np.diff(q, axis=0), axis=1) > 1e-5])]).segmentize(.01); g = g if cut is None else g.difference(cut)
+    for part in shapely.get_parts(shapely.line_merge(g) if g.geom_type.startswith("Multi") else g):
+        if part.length > .012: P = chart.to3d(np.array(part.coords)); car.line(P, S.normal(P), **k)
+DOOR, WIN = Polygon(L.DOORS), grow(L.WINDOWS, .0032)
+line(SIDE, on_side(np.vstack([L.DOORS, L.DOORS[:1]])), unary_union([Polygon(arch_f), Polygon(arch_r)])); line(SIDE, on_side(L.B_LINE), WIN.union(box(-3, 0, 3, .336)).union(box(-3, 1.2, 3, 3))); line(SIDE, on_side(L.PILLAR_LINE), DOOR)
+for chart, c in ((SIDE, L.WING_BUMPER), (SIDE, L.TAIL_BUMPER), (TOP, L.GUTTER), (FRONT, L.BONNET_SIDE), (FRONT, L.BONNET_FRONT), (BACK, L.BOOT_SIDE), (TAIL, L.BOOT_LOW)): line(chart, c, Polygon(arch_f).union(Polygon(arch_r)) if chart is SIDE else None)
+line(SIDE, flap3 * [1, 1, 1], mirror=False); car.parts[-1]["V"][:, 0] *= -1; car.parts[-1]["N"][:, 0] *= -1; car.parts[-1]["F"] = car.parts[-1]["F"][:, ::-1]      # the fuel flap is on the right side only
+line(NOSE, np.vstack([FOG, FOG[:1]]), rim=True); line(NOSE, holes3["INTAKE"], box(-1, .40, .30, 1), rim=True)      # the rest hides behind the number plate
+for g_ in GRIP_HOLES: line(SIDE, SIDE.to3d(np.array(g_.exterior.coords)), rim=True)
 say("skin triangles (half)", paint_panels(panels), "left side", paint_panels(thin([main]), 1), "right side with flap", paint_panels([with_flap(*thin([main])[0])] + thin(flap), -1))
 exec(open(HERE + "/parts.py").read())
 # ───────────────────────── finish ─────────────────────────

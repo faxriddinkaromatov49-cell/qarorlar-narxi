@@ -174,9 +174,10 @@ car.add("fog fin", "paint", *toward(grid([fin + up * w - nf * .022, fin + up * w
 # ───────────────────────── small parts ─────────────────────────
 def on_plane_half(fn): k = len(car.parts); fn(); clip_half(k)
 py, pz = .478, 2.2315; tilt = np.array([[1, 0, 0], [0, .9982, -.060], [0, .060, .9982]])
-car.add("plate frame", "trim", *block((0, py, pz), (.536, .128, .012), .008, tilt)); car.add("plate", "plate", *block((0, py, pz + .0065), (.520, .112, .004), .006, tilt), angle=12)
+frame_n = lambda V, F, m: (V, F, np.tile(m[:, 2], (len(V), 1))); car.add("plate frame", "trim", *frame_n(*block((0, py, pz), (.536, .128, .012), .008, tilt), tilt));      # shaded like the plate: its thin top edge would else glint in the low sun
+car.add("plate", "plate", *block((0, py, pz + .0065), (.520, .112, .004), .006, tilt), angle=12)
 zc = photo.pixel  # keep the name
-ry = .490; rz = -2.2290; tr = np.array([[-1, 0, 0], [0, 1, 0], [0, 0, -1.]]); car.add("plate frame", "trim", *block((0, ry, rz), (.536, .128, .012), .008, tr)); car.add("plate", "plate", *block((0, ry, rz - .0065), (.520, .112, .004), .006, tr), angle=12)
+ry = .490; rz = -2.2290; tr = np.array([[-1, 0, 0], [0, 1, 0], [0, 0, -1.]]); car.add("plate frame", "trim", *frame_n(*block((0, ry, rz), (.536, .128, .012), .008, tr), tr)); car.add("plate", "plate", *block((0, ry, rz - .0065), (.520, .112, .004), .006, tr), angle=12)
 P = STERN.to3d(smooth([(0, .604), (.25, .604), (.475, .606)], .05)); P = np.vstack([P, P[-1:] + [.004, 0, .0015]]); e_ = np.array([1.] * (len(P) - 1) + [0])[:, None]; V, F = toward(grid([P + e_ * [0, a, b] for a, b in ((.0100, .004), (.0060, -.0050), (-.0045, -.0060), (-.0085, .004))]), (0, 0, -1)); car.add("rear bar", "gloss-black", V, F, mirror=True, angle=70)          # dark strip over the plate, as in photo W
 def handle(h, n=10):
     """The door handle unit: scooped hollow below, painted paddle above it that stands 9 mm proud, both in one seam. Rows run along the car; (share of the way up, height over the skin)."""
@@ -200,17 +201,17 @@ for x0, x1, z0 in ((.10, .60, 1.330), (-.52, .02, 1.345)):
 say("small parts", car.triangles())
 
 # ───────────────────────── cabin ─────────────────────────
-def lining(chart, poly, panes, deep, h=.05, tol=.008, ang=.7):
+def lining(chart, poly, panes, deep, h=.05, tol=.008, ang=.7, bulge=0.):
     """Inner face of the body, seen from the cabin, with a wall round every pane that joins it to the glass."""
     pn = shapely.unary_union(panes).buffer(.0045)
     for q in polys(poly.difference(pn)):
-        if q.area > 1e-3: V, N, F = lift(q, chart, h, sink=deep); V, N, F = reduce(V, N, F, tol, ang, .0012); car.add("lining", "interior", V, F[:, ::-1], -N, mirror=True)
+        if q.area > 1e-3: V, N, F = lift(q, chart, h, sink=lambda p, q=q: deep + np.minimum(shapely.distance(q.boundary, shapely.points(p)) * .2, bulge)); V, N, F = reduce(V, N, F, tol, ang, .0012); car.add("lining", "interior", V, F[:, ::-1], -N, mirror=True)
     for clear in panes:
         g = clear if chart.kind == "side" else clear.intersection(half[chart.kind]); q = np.array(shapely.simplify(g, .0015).exterior.coords)[:-1]
         if chart.kind != "side": m = q[:, 1] < 2e-3; q[m, 1] = 0; q = np.roll(q, -int(np.nonzero(m & np.roll(m, -1))[0][0]) - 1, 0)
         else: q = np.vstack([q, q[:1]])
         P = chart.to3d(q); N = S.normal(P); t = np.gradient(P, axis=0); s = np.cross(N, t); s /= np.linalg.norm(s, axis=1, keepdims=True); mid = P.mean(0); s *= np.sign((s * (P - mid)).sum(1).mean()); car.add("collar", "interior", *toward(grid([P - N * .0046, P + s * .005 - N * (deep - .0007)]), {"to": mid - N.mean(0) * .02}), mirror=True)
-house = shapely.make_valid(Polygon(np.concatenate([SIDE.to2d(c) for c in (L.SCREEN_SIDE[10:], L.GUTTER, L.REAR_SIDE)] + [[(-1.66, .76), (-1.02, .72), (-.86, .58), (-.80, .30), (.965, .30), (.985, .90), (1.10, .98)]]))); lining(SIDE, house, [clear_f, clear_r], .022)
+house = shapely.make_valid(Polygon(np.concatenate([SIDE.to2d(c) for c in (L.SCREEN_SIDE[10:], L.GUTTER, L.REAR_SIDE)] + [[(-1.66, .76), (-1.02, .72), (-.86, .58), (-.80, .30), (.965, .30), (.985, .90), (1.10, .98)]]))); lining(SIDE, house, [clear_f, clear_r], .022, bulge=.012)      # not quite parallel to the skin: on the rear pillar it was seen exactly edge-on and shone through as dots
 roof_in = shapely.unary_union([SCREEN, REAR, mirrored(TOP, L.SCREEN_TOP[::-1], L.GUTTER, L.REAR_TOP).buffer(.030)]); lining(TOP, roof_in.intersection(half["top"]), [screen_clear, rear_clear], .020)
 def slab(rows, d): car.add("cabin", "interior", *toward(grid(rows), d), mirror=True)
 def under_glass(z0, bow, xs_): q = np.array([(z0 + bow * x * x, x) for x in xs_]); P = TOP.to3d(q); return P - S.normal(P) * .0075

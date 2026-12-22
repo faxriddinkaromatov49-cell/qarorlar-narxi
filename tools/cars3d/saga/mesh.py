@@ -146,11 +146,14 @@ def thin(P, tol, keep):
         if h[m] > tol: use[k[m] % n] = True; todo += [(a, k[m]), (k[m], b)]
     return use
 
-def lip(skin, r=.0024, depth=.010, tol=.0006, one=False):
-    """Rolled edge along every border of a panel, except along the middle line where the other half follows."""
+def lip(skin, r=.0024, depth=.010, tol=.0006, one=False, flat=False, shut=None):
+    """Rolled edge along every border of a panel, except along the middle line where the other half follows, and along the shut lines (tree of points `shut`), which are closed.
+    flat: the edge is shaded like the panel. It is thinner than a pixel: turned toward the low sun it glints as a row of dots."""
     out = []
     for L in skin.loops():
-        P, N, o, on = skin.edge(L); ends = on | np.roll(on, 1); use = thin(P, tol, ends); P, N, o, on = P[use], N[use], o[use], on[use]; u = o / np.linalg.norm(o, axis=1, keepdims=True); e = P + o * r - N * r; dp = depth(P)[:, None] if callable(depth) else depth; rings = [(P, N), (e - N * (dp - r), u)] if one else [(P, N), (e, u), (e - N * (dp - r), u)]      # one: a single quad, enough inside a shut line
+        P, N, o, on = skin.edge(L)
+        if shut is not None: q = shut.query(P)[0] < .0045; on = on | (q & np.roll(q, -1))
+        ends = on | np.roll(on, 1); use = thin(P, tol, ends); P, N, o, on = P[use], N[use], o[use], on[use]; u = o / (np.linalg.norm(o, axis=1, keepdims=True) + 1e-12); e = P + o * r - N * r; u = N if flat else u; dp = depth(P)[:, None] if callable(depth) else depth; rings = [(P, N), (e - N * (dp - r), u)] if one else [(P, N), (e, u), (e - N * (dp - r), u)]      # one: a single quad, enough inside a shut line
         if not on.any(): out.append(strip(rings)); continue
         k = int(np.nonzero(on)[0][0]) + 1; o_ = np.roll(on, -k); i = np.roll(np.arange(len(P)), -k); start = 0                       # open chains between the edges on the middle line
         for j in range(len(P)):
