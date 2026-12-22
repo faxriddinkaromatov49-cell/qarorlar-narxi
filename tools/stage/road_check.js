@@ -3,8 +3,8 @@
  * Qarorlar narxi · tools/stage/road_check.js · does the time road show what the page says?
  *   python3 -m http.server 8304 &   then   node tools/stage/road_check.js [--port 8304] [--only 1,1b,2,3,4]
  * For every decision, in both languages: state() equals QN.delay(), the number of lit slabs equals the years the card counts,
- * the caption equals the card. At ten sizes: the bumper stands at the line of the end year, no sign or post covers the car, no sign or word covers another,
- * on phones no sign, post or word touches a slab, the yellow line or the car, both arms of every arrow are equally long and thick, the words of the yellow line and of the open
+ * the caption equals the card. At eleven sizes: the bumper stands at the line of the end year, no sign or post covers the car, no sign or word covers another,
+ * on phones no sign, post or word touches a slab, the yellow line, the car or the name below, both arms of every arrow are equally long and thick, the words of the yellow line and of the open
  * decisions are there, every year is in the picture, scene, caption and buttons fit one screen, the stage reaches over the edges of the window. Then: keyboard, the link to the card, first drive, slabs behind the nose, wheels that roll,
  * reduced motion, 3D off, a stage that fails, mount → destroy → mount, graphics contexts, idle frames, budget.
  */
@@ -70,8 +70,8 @@ const toRoad = async (page) => {
     await page.close();
   }
 
-  /* 1b. what the picture shows, measured in px: ten decisions, two languages, ten sizes (three of them low laptop windows) */
-  if (part("1b")) for (const [w, h] of [[1440, 820], [1280, 800], [1536, 730], [1366, 768], [1280, 720], [1024, 768], [768, 1024], [390, 844], [360, 640], [844, 390]]) {
+  /* 1b. what the picture shows, measured in px: ten decisions, two languages, eleven sizes (three of them low laptop windows, one an iPhone with the browser's bars open) */
+  if (part("1b")) for (const [w, h] of [[1440, 820], [1280, 800], [1536, 730], [1366, 768], [1280, 720], [1024, 768], [768, 1024], [390, 844], [390, 664], [360, 640], [844, 390]]) {
     const page = await open(browser, "?3d=force&clock=manual", w, h, w < 700 || h < 500 ? { isMobile: true, hasTouch: true } : {}); await toRoad(page);
     for (const lang of ["uz", "en"]) {
       await page.click(`.lang button[data-lang="${lang}"]`); await page.waitForTimeout(150); await toRoad(page);
@@ -100,6 +100,8 @@ const toRoad = async (page) => {
           /* phones: the picture is small, so nothing may stand on the data */
           if (!wide) {
             [["the first sign", L.signE.box], ...(L.signR ? [["the last sign", L.signR.box]] : []), ...words.map((a) => [`"${a.text}"`, a])].forEach(([n, t]) => { if (share(t, L.strip) > 0) no(n + " lies on the slabs"); if (share(t, L.car) > 0) no(n + " lies on the car"); if (along(L.guide).some((p) => within(t, p))) no(n + " lies on the yellow line"); });
+            const name = document.querySelector(".tr-name"), top = document.querySelector(".tr-words").getBoundingClientRect().top, g = document.createRange(); g.selectNodeContents(name);
+            const line = g.getClientRects()[0]; words.forEach((a) => { const free = line.top - top - a.y1; if (a.x0 < line.right) { worst.name = Math.min(worst.name ?? 1e9, free); if (free < 4) no(`"${a.text}" stands on the name of the decision (${free.toFixed(1)} px)`); } });
             L.posts.forEach((q) => { if (along(q).some((p) => inside(L.strip, ...p) || inside(L.car, ...p))) no("a post stands on the slabs or the car"); });
           }
           /* both arms of an arrow: length along the outer edge, thickness square to it */
@@ -117,7 +119,7 @@ const toRoad = async (page) => {
         return { out: [...new Set(out)], worst, wider, end: Math.round(end), cap: Math.round(cap - st), top, line: document.querySelector(".road-ui .road-2016").textContent === QN.t("tl_2016") && document.querySelector(".road-ui .road-key").textContent === QN.t("troad_key") };
       });
       const n = (v) => (v || 0).toFixed(1);
-      ok(`${w}x${h} ${lang}: stop, signs, words, years`, !m.out.length, m.out.length ? m.out.slice(0, 12).join("; ") : `bumper to line at most ${n(m.worst.stop)} px${m.worst.tip != null ? ", tip " + n(m.worst.tip) : ""}, words of the yellow line at most ${n(m.worst.guide)} px from it, "${lang === "uz" ? "hali bekor qilinmagan" : "not yet repealed"}" at most ${n(m.worst.open)} px from the arrows, arms of the arrows differ by at most ${n(m.worst.arms * 100)} %`);
+      ok(`${w}x${h} ${lang}: stop, signs, words, years`, !m.out.length, m.out.length ? m.out.slice(0, 12).join("; ") : `bumper to line at most ${n(m.worst.stop)} px${m.worst.tip != null ? ", tip " + n(m.worst.tip) : ""}, words of the yellow line at most ${n(m.worst.guide)} px from it, "${lang === "uz" ? "hali bekor qilinmagan" : "not yet repealed"}" at most ${n(m.worst.open)} px from the arrows, arms of the arrows differ by at most ${n(m.worst.arms * 100)} %${m.worst.name != null ? `, words at least ${n(m.worst.name)} px above the name` : ""}`);
       const room = w < 700 ? h : h - m.top;      // on phones the page's header hides while one scrolls down
       if (h > 500 && w >= 1000 || w < 700 && h > 700) ok(`${w}x${h} ${lang}: scene, caption and buttons on one screen`, m.end <= room, `${m.end} of ${room} px`);
       if (h < 500 || w < 700) ok(`${w}x${h} ${lang}: scene and caption on one screen`, m.cap <= h, `${m.cap} of ${h} px`);

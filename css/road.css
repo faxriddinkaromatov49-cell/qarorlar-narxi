@@ -4,6 +4,9 @@
    3D bo'lmasa yoki sahna ishlamasa (html.no3d, html.no3d-road): egasining yo'l rasmi va uning izohi. */
 .road{--poster:p;--poster-x:50%;--poster-y:42%;--sahna:clamp(32rem,69vh,40rem);--izoh:5rem;--joy:28.4rem;--bosh:7.25rem;--son:3.5rem;--tag-1:6.25rem;--tag-2:4rem;position:relative}
 @supports (height:1svh){.road{--sahna:clamp(32rem,69svh,40rem)}}
+/* Telefon: rasm enga qarab kattalashadi, sahna ham shunga qarab uzayadi. Aks holda past oynada (iPhone, brauzer satrlari bilan) "hali bekor qilinmagan" so'zi qaror nomiga tegib qoladi. */
+@media (max-width:33.99rem){.road{--sahna:clamp(min(40rem,max(32rem,12rem + 96vw)),69vh,40rem)}
+  @supports (height:1svh){.road{--sahna:clamp(min(40rem,max(32rem,12rem + 96vw)),69svh,40rem)}}}
 html.try3d:not(.no3d-road) .road{padding-top:calc(var(--bosh) - 1.5rem)}   /* telefonda sarlavha rasm ustida emas, tepasida: osmon joyi */
 .road>.stage{position:relative;height:var(--sahna);overflow:hidden;pointer-events:none;
   background:url(../img/poster/road-p.webp) var(--poster-x) var(--poster-y)/cover no-repeat,linear-gradient(180deg,#162039 0,#27345a 14%,#4a5488 24%,var(--ufq-1) 31%,#1a2032 40%,var(--asfalt) 62%);

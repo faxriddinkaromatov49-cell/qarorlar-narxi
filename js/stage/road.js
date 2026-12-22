@@ -418,7 +418,8 @@ export async function mount({ el, QN, mode, first = true }) {
     const carBox = boxOf(corners), { strip, yellow, discs, posts, years } = shapes(), [g0, g1] = yellow;
     shownYears = decadeYears.map((y, i) => !(tight && !r.open && y === r.end) && discs.every((q) => hit(q, years[i]) < area(years[i]) * 0.04));      // on phones the board alone says its year, on the laptop both have room
     const keep = [[strip, 5], [yellow, 3], [hull(corners), 6], ...discs.map((q) => [outline(q), 6]), ...posts.map((q) => [q, 4]), ...[r.E, ...(r.open ? [] : [r.end])].map((y) => [[onRoad(y, x0), onRoad(y, x1)], 2]),
-      ...years.filter((_, i) => shownYears[i]).map((q) => [outline(q), 3])], M = 9;      // [outline, px to keep from it]
+      ...years.filter((_, i) => shownYears[i]).map((q) => [outline(q), 3])], M = 9,      // [outline, px to keep from it]
+      floor = tight ? Math.min(h - 8, nameEl.getBoundingClientRect().top - words.getBoundingClientRect().top - 4) : h - 8;      // on phones the name of the decision stands on the lower end of the picture
     /* spots(bw, bh) → [[x, y], …], the best place first. What each place would cost: how far down the list it is, a second line, a push away from the edge, words of the yellow line away from it, and every px too close to an outline */
     const places = (node, spots) => {
       const text = document.createRange(), pad = 2 * parseFloat(getComputedStyle(node).paddingLeft); text.selectNodeContents(node);
@@ -426,7 +427,7 @@ export async function mount({ el, QN, mode, first = true }) {
         node.style.maxWidth = wide; node.style.width = ""; const width = node.style.width = Math.ceil(text.getBoundingClientRect().width + pad + 0.5) + "px";
         const bw = node.offsetWidth, bh = node.offsetHeight;
         return spots(bw, bh).map(([sx, sy], i) => {
-          const x = clamp(sx, 8, Math.max(8, w - bw - 8)), y = clamp(sy, 8, h - bh - 8), t = { x0: x, x1: x + bw, y0: y, y1: y + bh };
+          const x = clamp(sx, 8, Math.max(8, w - bw - 8)), y = clamp(sy, 8, floor - bh), t = { x0: x, x1: x + bw, y0: y, y1: y + bh };
           return { node, wide, width, t, cost: i * 40 + narrow * (tight ? 15 : 60) + (Math.abs(x - sx) + Math.abs(y - sy)) * 6 + (tight ? Math.max(0, y + bh - ground() - 14) * 8 : 0) + (node === wordG ? Math.max(0, gap(t, yellow) - 8) * 6 : 0) + keep.reduce((q, [o, m]) => q + Math.max(0, (o === yellow && node === wordG && !tight ? -2 : m) - gap(t, o)) * 60, 0) };
         });
       });

@@ -632,6 +632,7 @@ function fitPlates() {
 }
 function fmtInput() {
   const el = $("#pay"), v = el.value.replace(/\D/g, "").slice(0, 12).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+  el.style.setProperty("--belgilar", Math.max(9, v.length));      // telefonda uzun raqam kichikroq harfda to'liq ko'rinadi (css/hero.css)
   if (v === el.value) return;
   let right = el.value.slice(el.selectionEnd).replace(/\D/g, "").length, i = v.length;      // kursor joyida qoladi: undan o'ngda avvalgidek shuncha raqam turadi
   el.value = v;
@@ -825,7 +826,14 @@ function tlCard(r) {
 /* Qator boshi: bitta tugma. Yil soni raqam belgisida, son atrofidagi so'zlar kichik. */
 function rowPlate(r) {
   const m = rowLbl(r).match(/^(.*?)\s*(\d+)\s*(.*)$/), w = (x) => x ? `<span>${esc(x)}</span>` : "";
-  return `<span class="dc-n${r.noAct ? " soft" : ""}">${m ? [w(m[1]), `<b>${m[2]}</b>`, w(m[3])].filter(Boolean).join(" ") : esc(rowLbl(r))}</span>`;
+  return `<span class="dc-n${r.noAct ? " soft" : m && !m[1] ? " bare" : ""}">${m ? [w(m[1]), `<b>${m[2]}</b>`, w(m[3])].filter(Boolean).join(" ") : esc(rowLbl(r))}</span>`;
+}
+/* "Nima ko'rindi" ustidagi kichik yo'l: jadvaldagi bekor qilingan qarorlarning o'zi, o'sha kataklar, o'sha sariq chiziq. Raqam va so'z yangi emas. */
+function findPic() {
+  const k = t().tl, rows = DELAY_ROWS().filter((r) => r.status !== "collecting" && r.E != null && r.R != null);
+  $("#find-key").innerHTML = `<i class="mk r"></i>${k.keyR}`;
+  $("#find-pic").innerHTML = `<p class="rail"><span class="guide-lbl" style="--x:${pct(2016)}%">${k.guide}</span></p>` +
+    rows.map((r) => `<p><span class="fd-name">${t().cases[r.id][0]}</span><span class="rail"><span class="bar" style="--a:${pct(r.E)}%;--b:${pct(r.R)}%;--n:${r.R - r.E}"></span><span class="yl" style="--x:${pct(r.R)}%"><i class="mk r"></i>${r.R}</span></span></p>`).join("");
 }
 /* Sahifa ochilganda hamma qator yopiq: o'nta qaror bir qarashda ko'rinadi. O'quvchi ochgan qator u yopguncha ochiq qoladi. */
 function setRow(id, open) {
@@ -854,6 +862,7 @@ function timeline() {
       `<div class="tl-card" id="tl-card-${r.id}"${on ? "" : " hidden"}>${tlCard(r)}</div></li>`;
   }).join("");
   $("#tl-rows").querySelectorAll(".tl-btn").forEach((b) => b.addEventListener("click", () => setRow(b.closest(".tl-row").dataset.id, b.getAttribute("aria-expanded") !== "true")));
+  findPic();
   const n = { done: 0, draft: 0, collecting: 0 };
   DATA.delay.forEach((r) => { n[r.status] = (n[r.status] || 0) + 1; });
   $("#delay-status").textContent = t().delay_status(n);

@@ -288,6 +288,9 @@
 .dc-n span:last-child{width:max-content;max-width:2.7em}
 html[lang=en] .dc-n span:last-child{min-width:2.4em}      /* YEARS va YEARS SO FAR: sonlar bir ustunda tursin */
 .dc-n.soft{place-content:center;padding-block:.45em .3em;grid-template-columns:auto;background:none;color:var(--belgi);box-shadow:inset 0 0 0 1.5px var(--belgi);font-size:var(--t-ui);text-align:center;text-wrap:balance}
+.dc-n.bare{grid-template-columns:auto auto;justify-content:center}      /* "kamida" yo'q: son belgining o'rtasida */
+.dc-n.bare b{grid-column:auto}
+.dc-n.bare span:last-child{min-width:0}
 .chev{justify-self:center;width:10px;height:10px;border:solid var(--chiziq);border-width:0 2.5px 2.5px 0;rotate:45deg;translate:0 -3px;transition:rotate .16s var(--ease),translate .16s var(--ease)}
 .tl-row.is-on .chev{rotate:-135deg;translate:0 3px}
 .tl-top:hover{background:linear-gradient(rgb(77 151 238/.1),rgb(77 151 238/.1))}
@@ -332,7 +335,7 @@ html[lang=en] .dc-n span:last-child{min-width:2.4em}      /* YEARS va YEARS SO F
   .tl-chips{margin-top:calc(23rem*2/3)}
   .tl-what,.tl-say,.tl-notes,.tl-act{margin-right:var(--s5)}
 }
-/* Tor ekran: nom va raqam belgisi birinchi qatorda, yo'lak uning tagida butun en bo'ylab. Sariq chiziq nom bilan belgi orasidan uzilmasdan o'tadi. */
+/* Tor ekran: nom va raqam belgisi birinchi qatorda, yo'lak uning tagida butun en bo'ylab. Sariq chiziq har yo'lakning ichida, o'sha 2016 yilda turadi. */
 @media (max-width:899px){
   .dc-head{grid-template-columns:minmax(0,1fr)}
   .tl{--lx:0px;--rx:0px;--g:12px;--in:10px;--bp:18px;--rowh:68px}
@@ -343,6 +346,8 @@ html[lang=en] .dc-n span:last-child{min-width:2.4em}      /* YEARS va YEARS SO F
   .guide-lbl{top:3px}
   .guide-lbl::after{height:43px}
   .tl-rows{background:none}
+  .tl-rows::after{display:none}      /* chiziq faqat yo'laklar ichida: raqam belgisining hoshiyasiga o'xshab qolmaydi */
+  .tl-track::after{content:"";position:absolute;z-index:1;inset:0 auto 0 calc(var(--in) + (100% - 2*var(--in))*.72222);width:3px;translate:-2px 0;background:var(--chiziq)}
   .tl-row{scroll-margin-top:38px}
   .tl-top{grid-template-columns:var(--th) minmax(0,1fr) var(--pl) var(--ch);grid-template-rows:var(--rowh) 44px;row-gap:8px;height:auto;padding-top:10px}
   .tl-th{grid-area:1/1;align-self:center}
@@ -417,6 +422,23 @@ html.try3d:not(.no3d-road) .tl-2016{display:none}
 .caveat details{margin-top:var(--s3)}
 .caveat details ul{padding-top:var(--s2)}
 .caveat #limits>p{margin:var(--s4) 0 0}
+/* Topilma ustidagi kichik yo'l: jadvaldagi bekor qilingan qarorlar, o'sha kataklar va chiziq (app.js: findPic) */
+.fd{margin:0 0 var(--s6);font-family:var(--f-ui)}
+.fd-road{--in:16px;position:relative;overflow:hidden;border-radius:var(--r-panel);background:var(--asfalt)}
+.fd-road::after{content:"";position:absolute;inset:9px auto 0 calc(var(--in) + (100% - 2*var(--in))*.72222);width:3px;translate:-2px 0;background:var(--chiziq)}
+.fd-road p{position:relative;max-width:none;height:52px;margin:0}
+.fd-road p.rail{inset:auto;height:30px;margin-inline:var(--in)}
+.fd-road .guide-lbl{top:9px;font-size:var(--t-note)}
+.fd-road .guide-lbl::after{display:none}
+.fd-road p:not(.rail)::before{content:"";position:absolute;inset:0 0 auto;height:2px;opacity:.2;background:var(--yolak) 10px 0/48px 100% repeat-x}
+.fd-name{position:absolute;top:9px;left:var(--in);color:var(--ink);font-weight:600;font-size:var(--t-note);line-height:1}
+.fd-road .yl{top:9px}
+.fd-road .bar{top:auto;bottom:9px;height:14px;translate:none}
+.fd figcaption{display:flex;flex-wrap:wrap;gap:var(--s1) var(--s5);margin-top:var(--s3);color:var(--ink-2);font-size:var(--t-ui);line-height:1.5}
+.fd figcaption>:last-child{flex:1 1 22rem;min-width:0;text-wrap:balance}
+:is(html.no3d-road,html:not(.try3d)) .fd figcaption>:last-child{display:none}      /* 3D yo'l bo'lmasa shu gap jadvalning tagida turibdi (.tl-2016) */
+.fd-key{display:flex;align-items:center;gap:var(--s2);height:1.5em}
+@media (max-width:640px){.fd-road{--in:8px;margin-inline:calc(6px - var(--pad))}}
 .tl-who{margin:0;line-height:1.6}
 /* Uch ochiladigan blok: bitta ro'yxat */
 #qarorlar .status{margin:0}
@@ -628,7 +650,7 @@ html.try3d:not(.no3d-road) .tl-2016{display:none}
   .top{position:static}
   .street picture::after,.foot::before{display:none}
   html .hero>:is(.stage,.safe),.hero .road-tools,html .hero .hero-again,html.try3d .hero>.hero-copy::before,.hero .chips{display:none}      /* sahna va tugmalar qog'ozga chiqmaydi, o'rnida bo'sh joy ham qolmasin */
-  .bar-track,.tl-rows,.tl-rows::after,.tl-track,.tl-axis,.kbar,.bar,.kf-n,.dc-n,.mk{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .bar-track,.tl-rows,.tl-rows::after,.tl-track::after,.fd-road,.fd-road::after,.tl-track,.tl-axis,.kbar,.bar,.kf-n,.dc-n,.mk{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .bar-track,.tl-track{--ink-2:#b8c0d6;color:#f2f3f7}
   .panel,.caveat,.tl-row{break-inside:avoid}
   /* qog'ozda hamma qator ochiq: rasm chapda kichik, matn yonida, bir betga ikki qator sig'adi */
