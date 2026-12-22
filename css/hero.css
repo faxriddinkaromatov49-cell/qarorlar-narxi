@@ -12,17 +12,17 @@
 main > section.hero {
   --f-xc: "Sofia Sans Extra Condensed", "QN zaxira XC", "Arial Narrow", system-ui, sans-serif;
   --f-ui: "Sofia Sans", "QN zaxira UI", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --past: 20.75rem;                /* sarlavha, ikki belgi, nomlar va maydonning yarmi uchun joy (telefon): daromad maydoni birinchi ekranda ko'rinadi */
+  --past: 20.9rem;                /* sarlavha, ikki belgi, nomlar va maydonning yarmi uchun joy (telefon): daromad maydoni birinchi ekranda ko'rinadi */
   --win-h: clamp(16rem, 100vh - var(--hh) - var(--past), 30rem);   /* yo'l ko'rinadigan oyna (telefon) */
   --under: 8.5rem;                 /* rasm belgilar tagida yana shuncha davom etadi va so'nadi */
   --pl: 2.25rem;                   /* raqam belgisi harfi */
   --poster: p; --poster-x: 50%; --poster-y: 58%;
-  --horizon: .08;                  /* ufq: .safe balandligining shu ulushida (tepadan) */
+  --horizon: .115;                 /* ufq: .safe balandligining shu ulushida (tepadan) */
   --dolly-wide: 44; --dolly-tall: 50; --vanish: .5;   /* kamera: js/stage/hero.js, restPose */
   position: relative; isolation: isolate; display: grid; margin: 0; padding: 0 0 var(--s7); max-width: none;
   grid-template-columns: [full-start] minmax(var(--pad), 1fr) [content-start copy-start road-start] minmax(0, calc(var(--max) / 2)) [mid] minmax(0, calc(var(--max) / 2)) [content-end copy-end road-end] minmax(var(--pad), 1fr) [full-end];
 }
-main > section.hero:lang(en) { --past: 21.75rem; }      /* inglizcha "qaysi daromad bilan" yozuvi ikki qator */
+main > section.hero:lang(en) { --past: 21.9rem; }      /* inglizcha "qaysi daromad bilan" yozuvi ikki qator */
 @supports (height: 1svh) { main > section.hero { --win-h: clamp(16rem, 100svh - var(--hh) - var(--past), 30rem); } }
 .hero > * { grid-column: content; min-width: 0; position: relative; z-index: 1; }
 .hero p { max-width: none; }
@@ -42,14 +42,17 @@ main > section.hero:lang(en) { --past: 21.75rem; }      /* inglizcha "qaysi daro
 .hero > .stage::after { content: ""; position: absolute; inset: 0; pointer-events: none;      /* tun tepaga qarab quyuqlashadi: sarlavha, tasma va h1 shu yerda o'qiladi */
   background:
     linear-gradient(0deg, rgb(13 19 38 / .82) 0, rgb(13 19 38 / .74) calc(var(--under) - .5rem), rgb(13 19 38 / 0) calc(var(--under) + 2rem)),   /* belgilar tagi */
-    linear-gradient(180deg, rgb(12 19 38 / .92) 0, rgb(12 19 38 / .74) calc(var(--hh)), rgb(12 19 38 / .34) calc(var(--hh) + 6rem), rgb(12 19 38 / 0) calc(var(--hh) + 11rem)); }
+    linear-gradient(180deg, rgb(12 19 38 / .6) 0, rgb(12 19 38 / 0) calc(var(--hh) + 9rem)); }
+/* tepadagi quyuqlik sarlavha bilan birga o'sadi: necha qator bo'lsa ham, uning ostidagi jim qator quyuq joyda turadi */
+html.try3d .hero > .hero-copy::before { content: ""; position: absolute; z-index: -1; inset: calc(-1 * var(--hh)) calc(-1 * var(--pad)) -3.6rem; pointer-events: none;
+  background: linear-gradient(180deg, rgb(12 19 38 / .8) 0, rgb(12 19 38 / .64) calc(100% - 6.4rem), rgb(12 19 38 / .6) calc(100% - 3.6rem), rgb(12 19 38 / .24) calc(100% - 2rem), rgb(12 19 38 / 0) 100%); }
 html.no3d .hero > .stage, html.no3d .hero > .safe, html:not(.try3d) .hero > .stage, html:not(.try3d) .hero > .safe { display: none; }
 .hero > .safe { visibility: hidden; pointer-events: none; }
 
 /* ───────── joylashuv: telefon (bitta ustun) ───────── */
 html.try3d .hero > .stage { grid-row: 1 / 4; margin-bottom: calc(-1 * var(--under)); }
 html.try3d .hero > .hero-copy { grid-row: 2; }
-html.try3d .hero > .safe { grid-row: 3; height: var(--win-h); margin: 0 0 var(--s3); }
+html.try3d .hero > .safe { grid-row: 3; height: var(--win-h); margin: 0 0 var(--s2); }
 html.try3d .hero > .cars { grid-row: 4; }
 html.try3d .hero > .calc { grid-row: 7; margin-top: var(--s4); }
 html.try3d .hero > .lede { grid-row: 10; }
@@ -82,9 +85,9 @@ html:not(.try3d) .hero .lede { min-height: 8em; }
 @media (min-width: 82rem) { html.try3d .hero .car-name { min-height: 1.35em; } }
 
 /* ───────── sarlavha va kirish matni ───────── */
-.hero > .hero-copy { padding-top: var(--s4); }
+.hero > .hero-copy { padding-top: var(--s3); }
 .hero h1 { margin: 0; max-width: 11em; padding-bottom: var(--s1); }
-.hero .by-line { margin: 0; max-width: 26rem; font-family: var(--f-ui); font-size: .9375rem; line-height: 1.35; color: var(--ink-2); text-wrap: balance; }
+.hero .by-line { margin: 0; font-family: var(--f-ui); font-size: clamp(.78rem, 3.5vw, .9375rem); line-height: 1.35; color: var(--ink-2); text-wrap: balance; }
 .hero .lede { margin: var(--s6) 0 0; max-width: 34rem; font-size: 1.1875rem; line-height: 1.6; color: var(--ink); }
 html:not(.try3d) .hero .lede { margin-top: var(--s3); }
 
@@ -256,6 +259,7 @@ html:not(.try3d) .hero .fixed { grid-row: 7; margin: var(--s3) 0 0; }
     --poster: l; --poster-x: 76%; --poster-y: 60%; --horizon: .085;
     grid-template-columns: [full-start] minmax(var(--pad), 1fr) var(--bleed) [content-start copy-start] calc(var(--cw) * .42) [copy-end road-start] calc(var(--cw) * .58) [content-end] var(--bleed) [road-end] minmax(var(--pad), 1fr) [full-end];
   }
+  html.try3d .hero > .hero-copy::before { display: none; }
   .hero > .stage { background-image: url(../img/poster/hero-l.webp), linear-gradient(180deg, var(--osmon-0) 0, #162039 10%, #27345a 20%, #4a5488 27%, var(--ufq-1) 31%, var(--ufq-2) 33%, #1c2233 33.4%, var(--asfalt) 72%); }
   .hero > .stage::after { background:
     linear-gradient(0deg, rgb(13 19 38 / .82) 0, rgb(13 19 38 / .74) calc(var(--under) - .5rem), rgb(13 19 38 / 0) calc(var(--under) + 2rem)),
@@ -268,7 +272,7 @@ html:not(.try3d) .hero .fixed { grid-row: 7; margin: var(--s3) 0 0; }
   html.try3d .hero > .cars { grid-column: road-start / road-end; grid-row: 3; margin-left: var(--s5); }
   html.try3d .hero > .lede { grid-column: copy; grid-row: 4; margin-top: var(--s7); padding-right: var(--s6); }
   html.try3d .hero > .calc-after { grid-column: road-start / content-end; grid-row: 4; margin-top: var(--s7); padding-left: var(--s5); }
-  .hero .by-line { font-size: 1.0625rem; margin-top: var(--s2); }
+  .hero .by-line { font-size: clamp(.9375rem, 1.3vw, 1.0625rem); margin-top: var(--s2); padding-bottom: var(--s4); }
   html.try3d .hero .car-name { min-height: 0; }
   html.try3d .hero .fixed, html.try3d .hero .road-key { max-width: 21rem; margin: var(--s2) auto 0; font-size: .875rem; line-height: 1.35; text-wrap: balance; }
   html.try3d .hero .fixed { color: var(--ink); }      /* shu yo'lak yozilgan raqamga bog'liq emasligi mashina nomi kabi ko'rinadi */
@@ -314,6 +318,8 @@ html:not(.try3d) .hero .fixed { grid-row: 7; margin: var(--s3) 0 0; }
 @media (min-width: 40rem) and (max-width: 52rem) and (max-height: 30rem) { main > section.hero:lang(en) { --past: 6.6rem; } }      /* tor ekranda inglizcha yozuv ikki qator */
 @supports (height: 1svh) { @media (min-width: 40rem) and (max-width: 61.99rem) and (max-height: 30rem) { main > section.hero { --win-h: clamp(9.5rem, 100svh - var(--hh) - var(--past), 20rem); } } }
 
+@media (min-width: 62rem) { main > section.hero:lang(en) h1 { font-size: min(6.7rem, 7.35vw, 13.4vh); } }      /* inglizcha sarlavha ham uch qator */
+@media (min-width: 62rem) and (max-height: 50rem) { main > section.hero:lang(uz) h1 { font-size: min(8.6vw, 13.4vh); } }
 @media (min-width: 62rem) and (max-width: 74.99rem) { .hero .calc { max-width: none; } html .hero > .calc { padding-right: var(--s4) !important; } .hero .chips button { flex: 1 1 0; padding-inline: .5rem; } }
 
 @media (prefers-reduced-motion: reduce) { .hero .grid.intro .cell i { animation: none; } }

@@ -42,7 +42,7 @@
     o.disconnect();
     var l = document.createElement("link");
     l.rel = "preload"; l.as = "image"; l.type = "image/webp"; l.setAttribute("fetchpriority", "high");
-    if (on) l.href = "img/poster/hero-" + (window.matchMedia && matchMedia("(min-width: 62rem)").matches ? "l" : "p") + ".webp";
+    if (on) l.href = "img/poster/hero-" + (window.matchMedia && matchMedia("(min-width: 62rem), (min-width: 40rem) and (max-height: 30rem)").matches ? "l" : "p") + ".webp";
     else { l.setAttribute("imagesrcset", "img/cobalt-480.webp 480w, img/cobalt-960.webp 960w, img/cobalt-1600.webp 1600w"); l.setAttribute("imagesizes", "(max-width: 700px) 46vw, 20rem"); l.href = "img/cobalt-480.webp"; }
     document.head.appendChild(l);
   }).observe(d, { attributes: true, attributeFilter: ["class"] });

@@ -66,7 +66,7 @@ const LIT = { from: 0.585, to: 0.975 };      // the slabs light up during this s
 /* In the intro the Saga comes from far behind the Cobalt, passes it and stops at the end of its slabs while the camera moves back: so it is
    whole in the picture from the first moment (it is not drawn while the frame edge would cut it, see sync).
    way: how far behind its place it starts, metres; till: when it stands, a share of the move; brake: how much it slows down. */
-const COME = { way: 150, till: 0.78, brake: 2.6 };
+const COME = { way: 260, till: 0.71, brake: 1.9 };
 const FAIR = { color: "#a9cbf6", line: 0.8, fill: 0.26 };      // the outline of the Cobalt at the sample income: strength of its contour and of its body
 const VISIT_S = 1.25;
 
@@ -518,7 +518,8 @@ export async function mount({ el, QN, mode }) {
       const b = btn[car.name]; if (!b) return;
       const box = onScreen(car), open = visit === car.name, off = view === "intro" || !box || !!visit && !open || car === cobalt && (S.over || S.bad);
       if (b.hidden !== off) b.hidden = off; if (off) return;
-      const x = clamp((side < 0 ? box.l : box.r) + side * 10, 24, w - 24), y = clamp(box.t + 0.14 * (box.b - box.t), s.t + 24, s.b - 24);
+      const near = open ? smooth(0.3, 1, visitK) : 0, out = lerp(10, -0.15 * (box.r - box.l), near);      // up close the place beside the roof, over the bonnet, is free: nearer to the car, away from the headline
+      const x = clamp((side < 0 ? box.l : box.r) + side * out, 24, w - 24), y = clamp(box.t + lerp(0.14, 0.08, near) * (box.b - box.t), s.t + 24, s.b - 24);
       const word = QN.t(open ? "car_back" : "car_zoom");
       if (b.title !== word) { b.title = word; b.setAttribute("aria-label", word); }
       b.classList.toggle("back", open); put(b, ox + x - 22, oy + y - 22); spots.push([x, y]);
