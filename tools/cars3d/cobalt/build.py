@@ -56,9 +56,10 @@ back_, front_ = (L.SCREEN_SIDE, L.GUTTER, L.REAR_SIDE, L.BOOT_SIDE, L.TAIL_OUT, 
 side = shapely.make_valid(Polygon(np.concatenate([SIDE.to2d(c) for c in back_] + [lowline] + [SIDE.to2d(c) for c in front_]))).difference(seams(SIDE, *back_, *front_))
 win = Polygon(L.WINDOWS); on_side = lambda q: SIDE.to3d(np.maximum(q, [-9, .31])); doors = seams(SIDE, on_side(np.vstack([L.DOORS, L.DOORS[:1]]))); bline = seams(SIDE, on_side(L.B_LINE)).difference(win)
 flap3 = EDGE.mark("flap", on_side(np.vstack([L.FUEL_FLAP, L.FUEL_FLAP[:1]])))
+FINE_WING = .85                                                                 # the wing and quarter panel show long reflections: tighter limits there
 SIDE_CUTS = [grow(L.WINDOWS, .0032), doors, bline.intersection(Polygon(L.DOORS)), Polygon(arch_f), Polygon(arch_r), seams(SIDE, on_side(L.PILLAR_LINE)).difference(Polygon(L.DOORS))]
 quarter = skin(SIDE, side, SIDE_CUTS, feature); big = max(range(len(quarter)), key=lambda i: len(quarter[i][2])); dense += [q for i, q in enumerate(quarter) if i != big]
-main, flap = quarter[big], skin(SIDE, Polygon(L.FUEL_FLAP).difference(seams(SIDE, flap3)))
+main, flap = (*quarter[big][:3], FINE_WING), skin(SIDE, Polygon(L.FUEL_FLAP).difference(seams(SIDE, flap3)))
 say("side", len(dense))
 # roof, bonnet, boot lid
 dense += skin(TOP, mirror_closed(TOP, L.SCREEN_TOP[::-1], L.GUTTER, L.REAR_TOP), h=.022, fine=1.25)
@@ -91,7 +92,7 @@ def rows_of(V):
         for d in (-.0045, .0005): k += 1; r[on & (np.abs(t - d) < 2e-5)] = k
     for d in (-.002, .004): k += 1; r[(z > 1.55) & (u < 1.0) & (np.abs(y - S.shoulder(u) - d) < 2e-5)] = k
     return r
-thin = lambda ds: [reduce(V, N, F, TOL * f, ANG * f, EDG * f, flat=FLAT, fold=FOLD, row=rows_of(V)) for V, N, F, f in ds]; panels = thin(dense); say("reduced to", sum(len(p[2]) for p in panels), [len(p[2]) for p in panels])
+thin = lambda ds: [reduce(V, N, F, TOL * f, ANG * f, EDG * max(f, 1), flat=FLAT, fold=FOLD, row=rows_of(V)) for V, N, F, f in ds]; panels = thin(dense); say("reduced to", sum(len(p[2]) for p in panels), [len(p[2]) for p in panels])
 def with_flap(V, N, F):
     """The finished left side panel with the opening for the fuel flap cut in: only the triangles that the flap touches are replaced, so both sides of the car stay equal elsewhere."""
     q = SIDE.to2d(V); hole = Polygon(L.FUEL_FLAP).union(seams(SIDE, flap3)); hole = shapely.simplify(shapely.make_valid(Polygon(hole.exterior)), .0005); tri = shapely.polygons(q[F]); hit = shapely.intersects(tri, hole.buffer(.006)) & (N[F].mean(1)[:, 0] > .3)
