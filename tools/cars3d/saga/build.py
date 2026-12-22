@@ -58,7 +58,7 @@ def rows(u, base=False):                                       # rows of vertice
     return np.concatenate([s + [[.002, .006, .011, .017, .024]], s + .034 + (a - .034 - s - .034) * n(6), a + fa, a + .034 + (c - .046 - a - .034) * n(22), c + fc, c + .046 + (t - .013 - c - .046) * n(15), t + [[-.008, -.004, 0, .004, .008, .013, .019]], t + .028 + .70 * n(80)], 1)
 for p in panel:                                                
     skin(SIDE, p, "paint", "side", grid=(.014, .006), err=.0009, ang=.030, rows=rows, edge=.005, lipped=dict(one=True, tol=.0014, depth=lambda P: np.where(P[:, 1] > 1.0, .0255, np.where((P[:, 1] < .66) & (np.minimum(np.hypot(P[:, 1] - YW, P[:, 2] - ZF), np.hypot(P[:, 1] - YW, P[:, 2] - ZR)) < .36), .014, .010))))
-skin(SIDE, unary_union([l.buffer(.008) for l in lines]).union(LineString(front_cut).buffer(.009)).union(LineString(back_cut).buffer(.009)).difference(dlo.buffer(.002)).difference(hole), "gap", "gapside", lipped=None, off=-.0088, err=.004, nw=.001)
+skin(SIDE, unary_union([l.buffer(.008) for l in lines]).union(LineString(front_cut).buffer(.009)).union(LineString(back_cut).buffer(.009)).difference(dlo.buffer(.002)).difference(hole), "gap", "gapside", lipped=None, off=-.0092, err=.006, nw=.001)
 
 for c in cups: skin(SIDE, c.buffer(.0035), "paint", "cup", lipped=None, off=lambda q, d: -.0025 - .013 * shape.step(d / .020), err=.0018, nw=.003, grid=(.009, .008))
 # side windows: black frame, B-pillar, divider, mirror patch, then the panes
@@ -115,7 +115,7 @@ skin(FRONT, finset(black, .001), "trim", "blacklip", off=.0015, err=.0008, nw=.0
 
 LIT = {}                                                       # name of a lamp part -> how much light each place gives off (COLOR_0), see below
 # head lamp: clear cover, silver frame, dark mask, two bowls
-skin(FRONT, lamp.buffer(-.0015), "lamp-cover", "lampcover", lipped=None, off=-.0006, err=.0008, ang=.060)
+skin(FRONT, lamp.buffer(-.0015), "lamp-cover", "lampcover", lipped=None, off=-.0006, err=.0010, ang=.080)
 topl = smooth(np.concatenate([fl(FRONT, C["lampTop"])[0], fl(FRONT, C["lampRear"][1:4])[0]]), .001); t = np.gradient(topl, axis=0); t /= np.linalg.norm(t, axis=1, keepdims=True); nn = np.stack([t[:, 1], -t[:, 0]], 1); k = np.linspace(0, 1, len(topl)); wd = np.interp(k, [0, .25, .62, .80, 1], [.010, .017, .034, .030, .014])
 if not lamp.contains(Point(topl[len(topl) // 2] + nn[len(topl) // 2] * .01)): nn = -nn
 band = Polygon(np.concatenate([topl - nn * .01, rev(topl + nn * wd[:, None])])).buffer(0); frame_zone = lamp.buffer(-.002); well = rounded(lamp.buffer(-.0062).difference(band), .006)
@@ -124,7 +124,7 @@ wx0, wy0, wx1, wy1 = well.bounds; xm = wx0 + (wx1 - wx0) * .44; bowls = [rounded
 skin(FRONT, well.buffer(.004).difference(unary_union(bowls)), "gap", "lampmask", lipped=None, off=-.034, err=.001, nw=.003)
 for i, g in enumerate(bowls):
     core = rounded(g.buffer(-.0100), .012).simplify(.0007); dish = lambda q, d=0, g=g: -.030 - .050 * (1 - np.exp(-(shapely.distance(g.exterior, shapely.points(q)) / .024) ** 1.3))
-    skin(FRONT, g.buffer(.001).difference(core), "gap", "bowlrim", lipped=None, off=dish, err=.0018, nw=.002); skin(FRONT, core, "lamp-lit", f"bowl{i}", lipped=None, off=dish, keep=True, grid=(.0240, .0215), edge=.0200); LIT[f"bowl{i}"] = None
+    skin(FRONT, g.buffer(.001).difference(core), "gap", "bowlrim", lipped=None, off=dish, err=.0018, nw=.002); skin(FRONT, core, "lamp-lit", f"bowl{i}", lipped=None, off=dish, keep=True, grid=(.0180, .0160), edge=.0120); LIT[f"bowl{i}"] = None
 
 # grille: satin frame, dark back, two rows of S links
 wv = outline(*fl(FRONT, [[0, .683, 2.083], *rev(C["weave"])[1:]], C["weaveSide"], [*C["weaveLow"], [0, .587, 2.133]], [[0, .587, 2.133], [0, .683, 2.083]]), s=.0006)
@@ -209,7 +209,7 @@ for yl, yh, x0 in ((.6385, .6660, .096), (.5985, .6235, .078)):
     for i in range(4):
         P = link(x0 + .066 * i, yl, yh, .046, .064); q = FRONT.flat(FRONT.lift(FRONT.flat(P))); ok = shapely.contains_xy(wv.buffer(-.003), q[:, 0], q[:, 1])
         if ok.sum() > 3: q = q[ok]; e = np.r_[.30, np.ones(len(q) - 2), .30]; bar(f"link{i}", "gloss-black", FRONT, q, np.full(len(q), -.0085) - .006 * (1 - e), .0066, .010, 0, scale=np.stack([e, e], 1), prof=[(1, -1), (1, .0), (.30, 1), (-.75, 1), (-1, -1)])
-for y in np.arange(.594, .684, .0105):                        # fine slats behind the links
+for y in np.arange(.597, .684, .0150):                        # fine slats behind the links
     x = np.array([.055, .12, .19, .26, .335]); q = FRONT.flat(FRONT.lift(FRONT.flat(np.stack([x, 0 * x + y, 2.10 - .3 * x * x], 1)))); ok = shapely.contains_xy(wv.buffer(.012), q[:, 0], q[:, 1])
     if ok.sum() > 1: bar("fin", "trim", FRONT, q[ok], -.026, .0019, .005, 0, prof=[(1, -1), (.35, 1), (-1, -1)], caps=False)
 for i, y in enumerate((.398, .371, .345, .320)):
@@ -223,7 +223,7 @@ q = np.array(sh.simplify(.0012).exterior.coords)[:-1]; q = q[::-1] if Polygon(q)
 import trimesh
 def ball(name, mat, c, r, sub=1): m = trimesh.creation.icosphere(sub, r); f = m.faces[m.vertices[m.faces][:, :, 2].mean(1) * np.sign(c[2]) > -.35 * r]; car.add(name, mat, m.vertices + c, f, mirror=True, angle=80)      # without the back that nobody sees
 def inlamp(u, v, off): return on(FRONT, np.array([[wx0 + (wx1 - wx0) * u, wy0 + (wy1 - wy0) * v]]), off)[0][0]
-B1, B2 = inlamp(.68, .46, -.044), inlamp(.24, .42, -.046); ball("bulb", "lamp-led", B1, .0125, 1); ball("bulb", "lamp-led", B2, .009, 0)
+B1, B2 = inlamp(.68, .46, -.044), inlamp(.24, .42, -.046); ball("bulb", "lamp-led", B1, .0125, 1); ball("bulb", "lamp-led", B2, .009, 1)
 for n, b, k, r in (("bowl0", B2, .75, .034), ("bowl1", B1, .95, .040)): LIT[n] = lambda V, b=b, k=k, r=r: .16 + k * np.exp(-(np.linalg.norm((np.abs(V) * [1, 1, 1] - b) * [1, 1, .4], axis=1) / r) ** 2)
 ball("bulb", "amber", inlamp(.30, .62, -.040), .010, 0)
 q = np.array([[xm + .017, wy1 - .012], [xm + .003, (wy0 + wy1) / 2], [xm - .011, wy0 + .008]]); bar("lampdivider", "chrome", FRONT, q, -.022, .0032, .010, 0, prof=[(1, -1), (.5, 1), (-.5, 1), (-1, -1)])
