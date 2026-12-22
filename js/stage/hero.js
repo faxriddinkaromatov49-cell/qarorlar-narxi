@@ -28,7 +28,7 @@ const GAP = 0.13;
 const SLAB_W = 1.5;
 const Z0 = 0.35;            // the lanes begin this far behind the start line
 const CAR_GAP = 0.55;       // free asphalt between the last slab and the bumper
-const HAZE_M = 365;         // "more than the lane shows": the car is parked this many months out, inside the haze
+const HAZE_M = 560;         // "more than the lane shows": the car is parked this many months out, inside the haze
 const HALF = 3.5;           // the rest view frames the road from -HALF to +HALF at the start line: lanes sit at 25% and 75%
 const LABEL = { w: 1.45, l: 3.6, gap: 0.2 };
 
@@ -56,6 +56,87 @@ const FILM = {
   ]
 };
 const VISIT_S = 1.25;
+
+/* ───────── the roadside, after the owner's road illustration: white marker posts with a black band, cotton rows ─────────
+   Small deterministic random: the poster must equal the first live frame. */
+function rng(seed) { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+/* Posts on both shoulders, one every `step` metres: they give the eye a measure of the distance. One draw call. */
+function markerPosts({ x = 5.5, from = -5, to = -330, step = 11 } = {}) {
+  const parts = [[0, 0.66, "#e9ecf2"], [0.66, 0.84, "#0d1017"], [0.84, 1.02, "#e9ecf2"]], w = 0.075, d = 0.055, pos = [], nor = [], col = [], c = new THREE.Color();
+  const quad = (a, b, e, f, n, k) => { [a, b, e, a, e, f].forEach((v) => { pos.push(...v); nor.push(...n); col.push(k.r, k.g, k.b); }); };
+  parts.forEach(([y0, y1, css], i) => {
+    const k = c.set(css), t = i === 2 ? 0.05 : 0;       // the top is cut at a slant, like the real ones
+    quad([-w, y0, d], [w, y0, d], [w, y1 - t, d], [-w, y1 - t, d], [0, 0, 1], k); quad([w, y0, -d], [-w, y0, -d], [-w, y1, -d], [w, y1, -d], [0, 0, -1], k);
+    quad([w, y0, d], [w, y0, -d], [w, y1, -d], [w, y1 - t, d], [1, 0, 0], k); quad([-w, y0, -d], [-w, y0, d], [-w, y1 - t, d], [-w, y1, -d], [-1, 0, 0], k);
+    if (i === 2) quad([-w, y1 - t, d], [w, y1 - t, d], [w, y1, -d], [-w, y1, -d], [0, 0.9, 0.42], k);
+  });
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3)); geo.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+  const n = Math.floor((from - to) / step) + 1, r = rng(41), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), one = new THREE.Vector3(1, 1, 1);
+  const mesh = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0, envMapIntensity: 1.5 }), n * 2);
+  for (let i = 0; i < n * 2; i++) {
+    const side = i % 2 ? 1 : -1, z = from - Math.floor(i / 2) * step;
+    mesh.setMatrixAt(i, M.compose(new THREE.Vector3(side * x, -0.02, z), Q.setFromEuler(E.set((r() - 0.5) * 0.05, side * -0.12, (r() - 0.5) * 0.05)), one));
+  }
+  mesh.frustumCulled = false; mesh.name = "posts";
+  return mesh;
+}
+
+/* Cotton: plants in rows along the road, drawn as upright sprites from far to near. One draw call. */
+function cottonField(stage, { x0 = 6.72, rows = 17, row = 0.96, from = 16, to = -92 } = {}) {
+  const S = 160, V = 4, cv = document.createElement("canvas"); cv.width = S * V; cv.height = S;
+  const g = cv.getContext("2d"), r = rng(7);
+  for (let v = 0; v < V; v++) {
+    g.save(); g.translate(v * S, 0); g.beginPath(); g.rect(2, 0, S - 4, S); g.clip();
+    const leaf = (x, y, a, l, c) => { g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = c; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(l * 0.55, -l * 0.5, l, 0); g.quadraticCurveTo(l * 0.55, l * 0.5, 0, 0); g.fill(); g.restore(); };
+    for (let i = 0; i < 46; i++) { const h = Math.pow(r(), 0.8), y = S * (0.98 - h * 0.74), w = S * (0.40 - h * 0.20); leaf(S / 2 + (r() * 2 - 1) * w * 0.7, y, (r() * 2 - 1) * 2.6 - 1.2, S * (0.12 + r() * 0.1), ["#16212c", "#1b2a34", "#21333b", "#1a2733"][Math.floor(r() * 4)]); }
+    const n = 4 + Math.floor(r() * 3);
+    for (let i = 0; i < n; i++) {
+      const x = S * (0.5 + (r() - 0.5) * 0.56), y = S * (0.20 + r() * 0.44), k = S * (0.058 + r() * 0.026);
+      g.fillStyle = "#3a2f33"; [0, 1, 2].forEach((q) => { g.beginPath(); g.ellipse(x + (q - 1) * k * 0.9, y + k * 0.85, k * 0.42, k * 0.75, (q - 1) * -0.7, 0, 7); g.fill(); });
+      [["#a9b0c6", 0, 0.16], ["#d9ddea", -0.10, -0.06]].forEach(([c, ox, oy]) => { g.fillStyle = c; [[-0.62, 0.1, 0.72], [0.62, 0.1, 0.72], [0, -0.42, 0.78], [0, 0.36, 0.7]].forEach(([a, b, q]) => { g.beginPath(); g.arc(x + (a + ox) * k, y + (b + oy) * k, q * k * (c === "#a9b0c6" ? 1 : 0.86), 0, 7); g.fill(); }); });
+    }
+    g.restore();
+  }
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.NoColorSpace; tex.anisotropy = 4;
+  const plants = [];
+  for (let i = 0; i < rows; i++) for (const side of [-1, 1]) for (let z = from - r(); z > to; z -= 0.52 + r() * 0.34) plants.push([side * (x0 + i * row + (r() - 0.5) * 0.3), z, 0.66 + r() * 0.34, Math.floor(r() * V), 0.72 + r() * 0.4]);
+  plants.sort((a, b) => a[1] - b[1]);
+  const pos = new Float32Array(plants.length * 3), inf = new Float32Array(plants.length * 3);
+  plants.forEach(([x, z, h, v, b], i) => { pos.set([x, h * 0.47, z], i * 3); inf.set([h, v, b], i * 3); });
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.BufferAttribute(pos, 3)); geo.setAttribute("aInfo", new THREE.BufferAttribute(inf, 3));
+  const mat = new THREE.ShaderMaterial({
+    transparent: true, premultipliedAlpha: true, depthWrite: false, fog: true,
+    uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uMap: { value: null }, uH: { value: 1 }, uEnd: { value: new THREE.Vector2(to + 34, to) } }]),
+    vertexShader: /* glsl */`
+      attribute vec3 aInfo; uniform float uH; uniform vec2 uEnd; varying vec3 vInfo;
+      #include <fog_pars_vertex>
+      void main() {
+        vec4 mvPosition = modelViewMatrix * vec4( position, 1.0 );
+        gl_Position = projectionMatrix * mvPosition;
+        gl_PointSize = aInfo.x * projectionMatrix[ 1 ][ 1 ] * uH * 0.5 / max( - mvPosition.z, 0.1 );
+        vInfo = vec3( aInfo.y, aInfo.z, smoothstep( uEnd.y, uEnd.x, position.z ) );
+        #include <fog_vertex>
+      }`,
+    fragmentShader: /* glsl */`
+      uniform sampler2D uMap; varying vec3 vInfo;
+      #include <fog_pars_fragment>
+      void main() {
+        vec4 t = texture2D( uMap, vec2( ( floor( vInfo.x + 0.5 ) + clamp( gl_PointCoord.x, 0.02, 0.98 ) ) / ${V.toFixed(1)}, 1.0 - gl_PointCoord.y ) );
+        vec3 c = t.a > 0.0 ? t.rgb / max( t.a, 1e-3 ) : vec3( 0.0 );
+        c *= vInfo.y * vec3( 0.80, 0.84, 0.94 );
+        float f = qnFog( vFogDepth, fogNear, fogFar ), a = t.a * vInfo.z;
+        gl_FragColor = vec4( mix( c, qnHorizon( normalize( vQnDir ) ), f ) * a, a );
+      }`
+  });
+  tex.premultiplyAlpha = true; mat.uniforms.uMap.value = tex;
+  const points = new THREE.Points(geo, mat); points.frustumCulled = false; points.renderOrder = -90; points.name = "cotton";
+  const fit = () => { mat.uniforms.uH.value = stage.size.h * stage.size.dpr; };
+  fit(); stage.onResize(fit);
+  return { points, setHeight(px) { mat.uniforms.uH.value = px; }, fit };
+}
 
 export async function mount({ el, QN, mode }) {
   const cfg = window.QN3D || {};
@@ -93,9 +174,10 @@ export async function mount({ el, QN, mode }) {
   if (dead) return { destroy };
 
   /* ── scene ── */
-  const world = createDuskWorld(stage, { fogNear: 16, fogFar: 230, road: { start: { z: 0, w: 0.30, half: 4.3 }, dash: { len: 3, gap: 4.5, w: 0.12, x: 0, to: -1.4 } } });
+  const world = createDuskWorld(stage, { fogNear: 18, fogFar: 400, road: { start: { z: 0, w: 0.30, half: 4.3 }, dash: { len: 3, gap: 4.5, w: 0.12, x: 0, to: -1.4 } } });
   const cobalt = makeCobalt(), saga = makeSaga({ beam: false });      // the Saga stands close: its light pool would bleach its own slabs
-  scene.add(cobalt.group, saga.group); cobHalf = cobalt.size.length / 2; sagaHalf = saga.size.length / 2;
+  const cotton = cottonField(stage);
+  scene.add(cobalt.group, saga.group, markerPosts(), cotton.points); cobHalf = cobalt.size.length / 2; sagaHalf = saga.size.length / 2;
   const laneOpts = { z0: -Z0, pitch: PITCH, gap: GAP, width: SLAB_W, max: cap, yearEvery: 12 };
   const uz = createSlabLane(Object.assign({ x: -LANE_X, color: token("--uz", "#4d97ee"), markLeft: LABEL.w + LABEL.gap + 0.12, markRight: 0.12 }, laneOpts));
   const my = createSlabLane(Object.assign({ x: LANE_X, color: token("--my", "#aab4c8"), markLeft: 0.12, markRight: LABEL.w + LABEL.gap + 0.12 }, laneOpts));
@@ -333,9 +415,9 @@ export async function mount({ el, QN, mode }) {
     const P = POSTER[kind], r = stage.renderer, keep = { view, film, litU, litM, visit, visitK };
     stage.finishTweens(); view = "intro"; film = 0; litU = 0; litM = 0; carM = targetM(S); sync();
     applyPose(camera, refPose(kind, P, -LANE_X, carZ(carM)));
-    r.setPixelRatio(1); r.setSize(P.w, P.h, false); r.render(scene, camera);
+    r.setPixelRatio(1); r.setSize(P.w, P.h, false); cotton.setHeight(P.h); r.render(scene, camera);
     const url = stage.canvas.toDataURL(type, quality);
-    r.setPixelRatio(stage.size.dpr); r.setSize(stage.size.w, stage.size.h, false);
+    r.setPixelRatio(stage.size.dpr); r.setSize(stage.size.w, stage.size.h, false); cotton.fit();
     ({ view, film, litU, litM, visit, visitK } = keep); stage.tick(0);
     return url;
   };
