@@ -16,17 +16,24 @@ Then check and look:
 | file | what is in it |
 |---|---|
 | `shape.py` | the outer surface as one smooth function: nose, tail, bonnet, roof, belt, creases, arches, all as control points in metres |
-| `curves.py` | outlines of lamps, grille, doors, windows, read from the photos and shot onto that surface, in millimetres |
+| `curves.py` | outlines of lamps, grille, doors, windows, read from the photos and shot onto that surface, in millimetres; `tl...` are the lines inside the tail lamp |
 | `cameras.json` | the cameras of the four photos, solved together with 45 feature points of the body (mean error 1.8 to 2.8 px) |
 | `build.py` | which panel is cut from which outline, how deep, in which material; bars, lamps, wheels, inside |
 | `mesh.py` | charts, panels, rolled edges, bars along a line |
-| `tight.py` | mesh reduction with a limit on the normals (copy of `../cobalt/reduce.py` as it was when the two branches ran side by side) |
+| `tight.py` | mesh reduction for the paint: limits on the normal and on how far a reflection may move, then the normals are fitted to every point a triangle replaced |
 | `reduce.mjs` | meshoptimizer for everything that is not paint |
 
 Axes: nose +Z, ground y = 0, x > 0 is the car's left. Everything is modelled on the left and mirrored, except the fuel flap
 (right side only) and the steering wheel (right-hand drive).
 
 To change the silhouette edit the control points in `shape.py`; the panels follow by themselves.
+
+## Light and shade in the lamps
+
+`LIT` in `build.py` names for every part of a lamp how much light each place gives off. The page multiplies the glow of a material with `COLOR_0`,
+so the number goes in there instead of the baked shade: near the bulb and along the light guide it is high, toward the edges it falls off.
+The part keeps its own vertices (`keep=True`) where the light changes inside it, because the reducer only looks at the shape.
+The window frame and the pillar (`frame...`) have normals that point straight down: with their real normals they mirror the low sun toward the camera and look brown.
 
 ## Tools
 
