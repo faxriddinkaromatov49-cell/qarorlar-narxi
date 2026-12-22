@@ -21,7 +21,7 @@ say("glass", car.triangles())
 # ───────────────────────── wheels ─────────────────────────
 TY = S.TYRE; n = 36
 V, F = revolve([(.206, -.088), (TY - .004, -.076), (TY, -.020), (TY - .0025, .066), (.303, .087), (.268, .0975), (.234, .0935), (.206, .086)], (0, 0, 0), (1, 0, 0), n); V, N, F = carkit.corner_normals(*toward((V, F), {"from": (0, 0, 0)}), 60)
-tread = np.hypot(V[F][..., 1].mean(1), V[F][..., 2].mean(1)) > .300
+tread = (np.hypot(V[F][..., 1].mean(1), V[F][..., 2].mean(1)) > .300) | (V[F][..., 0].mean(1) < -.070)          # tread and inner side wall
 for m_, f_ in (("rubber", F[~tread]), ("gap", F[tread])): use = np.unique(f_); idx = np.zeros(len(V), int); idx[use] = np.arange(len(use)); car.add("tyre", m_, V[use], idx[f_], N[use], wheel=True)          # tread in the darkest material: in grazing evening light plain rubber looks brown
 V, F = revolve([(.2065, .0865), (.2010, .0900), (.1935, .0800), (.180, -.040)], (0, 0, 0), (1, 0, 0), n); car.add("rim", "rim", *toward((V, F), (1, 0, 0)), wheel=True, angle=50)
 def spoke(a):
