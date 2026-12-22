@@ -5,6 +5,7 @@ from shapely.geometry import Polygon, LineString, Point, box
 from shapely.ops import unary_union
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, HERE + "/../lib"]
 import carkit, shape
+from scipy.spatial import cKDTree
 from shape import ZF, ZR, YW, RT, HALF
 from curves import C
 from mesh import *
@@ -53,7 +54,7 @@ def rows(u, base=False):                                       # rows of vertice
     if base: return c[:, 0]
     fa, fc = np.array([[-.02, -.011, -.006, -.002, .002, .006, .011, .02]]), np.array([[-.032, -.021, -.0135, -.008, -.0045, -.0015, .0015, .0045, .008, .0135, .021, .032]])
     return np.concatenate([s + (a - .034 - s) * n(8), a + fa, a + .034 + (c - .046 - a - .034) * n(16), c + fc, c + .046 + (t - c - .046) * n(5), t + .014 + .70 * n(50)], 1)
-skin(SIDE, shapely.MultiPolygon(panel), "paint", "side", grid=(.014, .006), err=.0007, nw=.0095, rows=rows, edge=.005, lipped=dict(one=True, tol=.0011, depth=lambda P: np.where(P[:, 1] > 1.0, .031, np.where((P[:, 1] < .66) & (np.minimum(np.hypot(P[:, 1] - YW, P[:, 2] - ZF), np.hypot(P[:, 1] - YW, P[:, 2] - ZR)) < .36), .014, .010))))
+skin(SIDE, shapely.MultiPolygon(panel), "paint", "side", grid=(.014, .006), err=.0007, nw=.0150, rows=rows, edge=.005, lipped=dict(one=True, tol=.0011, depth=lambda P: np.where(P[:, 1] > 1.0, .0255, np.where((P[:, 1] < .66) & (np.minimum(np.hypot(P[:, 1] - YW, P[:, 2] - ZF), np.hypot(P[:, 1] - YW, P[:, 2] - ZR)) < .36), .014, .010))))
 skin(SIDE, unary_union([l.buffer(.008) for l in lines]).union(LineString(front_cut).buffer(.009)).union(LineString(back_cut).buffer(.009)).difference(dlo.buffer(.002)).difference(hole), "gap", "gapside", lipped=None, off=-.0088, err=.004, nw=.001)
 
 for c in cups: skin(SIDE, c.buffer(.0035), "paint", "cup", lipped=None, off=lambda q, d: -.0025 - .013 * shape.step(d / .020), err=.0014, nw=.003, grid=(.007, .006))
@@ -62,11 +63,11 @@ bp = Polygon(np.concatenate([fl(SIDE, C["bpR"])[0] + [[0, .05], [0, -.05]], rev(
 qd = fl(SIDE, C["qdiv"])[0]; qd = LineString([qd[0] + (qd[0] - qd[1]) * .3, qd[1] + (qd[1] - qd[0]) * .3]).buffer(.0055)
 sail = Polygon(SIDE.flat(np.array([[.68, 1.07, .60], [.70, .85, .62], [.74, .80, .95], [.68, 1.2, .95]])))
 panes = unary_union([rounded(g, .006) for g in polys(dlo.buffer(-.013).difference(unary_union([bp, qd, sail])))])
-skin(SIDE, dlo.buffer(-.001).difference(panes.buffer(.0005)), "rubber", "frame", lipped=dict(r=.0012, depth=.029, one=True, tol=.0014), off=-.0025, err=.0010, nw=.004)
+skin(SIDE, dlo.buffer(-.001).difference(panes.buffer(.0005)), "rubber", "frame", lipped=dict(r=.0012, depth=.0240, one=True, tol=.0014), off=-.0025, err=.0010, nw=.004)
 skin(SIDE, panes.buffer(.001), "glass", "sideglass", lipped=None, off=-.0060, err=.0008, nw=.02, f=shape.side_glass)
 
 inz = np.linspace(-1.62, 1.12, 40); inner = Polygon(np.concatenate([SIDE.flat(np.stack([0 * inz + .78, 0 * inz + .70, inz], 1)), [[1.2, 1.3], [-1.7, 1.3]]]))
-skin(SIDE, inner.intersection(region.union(dlo).buffer(.004)).difference(panes.buffer(.002)), "interior", "lining", lipped=None, off=-.028, err=.006, nw=.001, flip=True, grid=(.02, .02), edge=.012)
+skin(SIDE, inner.intersection(region.union(dlo).buffer(-.0040)).difference(panes.buffer(.0015)), "interior", "lining", lipped=None, off=-.0275, err=.0018, nw=.001, flip=True, grid=(.02, .02), edge=.02)
 
 # ───────── bonnet, windscreen, roof, rear window (top view) ─────────
 half = box(0, -3, 1, 3)
@@ -79,12 +80,11 @@ screen = Polygon(np.concatenate([topline(curve_top(ws_low, .646)), smooth(toplin
 back = Polygon(np.concatenate([topline(curve_top(rw_low, .572)), smooth(topline(rw_side)), rev(topline(curve_top(rw_top, .520)))])).buffer(0)
 for p, n, w in ((screen, "screen", (.030, .022)), (back, "rear", (.034, .030))):
     pane = rounded(inset(p, w[0]), .02) if False else inset(p, w[0]); pane = inset(rounded(unary_union([pane, shapely.affinity.scale(pane, -1, 1, origin=(0, 0))]).buffer(.0005), .035).intersection(half), 0)
-    skin(TOP, p.difference(pane.buffer(.002)), "interior", n + "inside", lipped=None, off=-.0055, err=.003, nw=.001, f=shape.screen_glass, flip=True, grid=(.02, .02), edge=.015)
     skin(TOP, inset(p, .003).difference(pane.buffer(.0004)), "gloss-black", n + "edge", lipped=None, off=-.0028, err=.0008, nw=.01, f=shape.screen_glass); skin(TOP, pane, "glass", n, lipped=None, off=-.0030, err=.0008, nw=.02, f=shape.screen_glass)
 roof = Polygon(np.concatenate([topline(curve_top(ws_top, .523)), topline(gutter), rev(topline(curve_top(rw_top, .520)))])).buffer(0); skin(TOP, inset(roof), "paint", "roof", err=.0008, nw=.008, lipped=dict(one=True, depth=.027, tol=.001))
 skin(TOP, roof.buffer(.001).intersection(half), "interior", "headliner", lipped=None, off=-.026, err=.004, nw=.001, flip=True, grid=(.03, .03), edge=.02)
 skin(TOP, unary_union([LineString(topline(P)).buffer(.009) for P in (hood_side, C["lampTop"], C["grilleTop"], smooth(ws_side), gutter, smooth(rw_side), curve_top(ws_top, .523), curve_top(rw_top, .52), curve_top(rw_low, .572))]).intersection(half), "gap", "gaptop", lipped=None, off=-.0088, err=.002)
-cowl = Polygon(np.concatenate([topline(curve_top(lambda x: ws_low(x) - .01, .646)), rev(topline(curve_top(lambda x: hood_back(x) + .012, .640)))])); skin(TOP, cowl, "trim", "cowl", lipped=None, off=-.010, err=.001)
+cowl = Polygon(np.concatenate([topline(curve_top(lambda x: ws_low(x) - .001, .646)), rev(topline(curve_top(lambda x: hood_back(x) + .012, .640)))])); skin(TOP, cowl, "trim", "cowl", lipped=None, off=-.010, err=.001)
 
 # ───────── front (front chart) ─────────
 fhalf = box(0, -2, 3, 2)
@@ -163,9 +163,13 @@ skin(REAR, unary_union([LineString(boot_side).buffer(.009), LineString(boot_low)
 print("sampled", round(time.time() - T0, 1), "s", len(skins), "panels"); reduce_all()
 for s, l in skins:
     car.add(s.name, s.material, s.V, s.F, N=s.N, mirror=True, ao=np.ones(len(s.V)) if s.material in carkit.SEE_THROUGH else None)
+    if s.name in ("screenedge", "rearedge"): car.add(s.name + "in", "interior", s.V - s.N * .0006, s.F[:, ::-1], N=-s.N, mirror=True)      # the black band seen from inside
     if l is not None:
         l = dict(l); m = l.pop("mat", s.material)
         for V, N, F in lip(s, **l): car.add(s.name + "-lip", m, V, F, N=N, mirror=True)
+# the fuel flap is on the car's right side (three photos show it): on the left its shut line is closed flush
+near = cKDTree(SIDE.lift(np.array(flap.exterior.segmentize(.004).coords))); a, b = [(s.V[L], s.N[L]) for s, _ in skins if s.name.startswith("side") and s.material == "paint" for L in s.loops() if near.query(s.V[L])[0].max() < .007]
+V, N, F = zipper(a, b); car.add("flapline", "paint", V, F, N=N)
 print("panels", car.triangles())
 
 # ───────── bars, strips, plates ─────────
@@ -212,12 +216,12 @@ def plate(name, c, tilt, w=.26, h=.056):
 plate("platef", [0, .4555, 2.1590], .0); plate("plater", [0, .814, -2.1190], -.075, .25, .055)
 
 # ───────── wheel ─────────
-W = .0875; prof = [(-.055, .181), (-W, .195), (-W + .003, .245), (-W + .020, .2790), (-.050, .2905)]
+W = .0875; prof = [(-W + .006, .183), (-W, .235), (-W + .020, .2790), (-.050, .2905)]
 for g in (-.026, .026): prof += [(g - .005, .2915), (g, .2840), (g + .005, .2915)]
 prof += [(.050, .2905), (W - .018, .2790), (W - .003, .2500), (W - .0045, .2465), (W, .230), (W - .001, .203), (W - .010, .1865)]
 V, F = lathe(prof, 26); car.add("tyre", "rubber", V, F, wheel=True, angle=32)
 V, F = lathe([(W - .020, .1862), (W - .007, .1885), (W - .006, .1845), (W - .017, .1785), (-.005, .168)], 26); car.add("rimring", "rim", V, F, wheel=True, angle=40)
-V, F = lathe([(.008, .120), (.022, .118), (.022, .0)], 18); car.add("disc", "disc", V, F, wheel=True); V, F = lathe([(-.006, .178), (-.006, .0)], 18); car.add("wheelback", "gap", V, F, wheel=True); V, F = lathe([(-.056, .0), (-.056, .183)], 18); car.add("wheelinner", "gap", V, F, wheel=True)
+V, F = lathe([(.008, .120), (.022, .118), (.022, .0)], 18); car.add("disc", "disc", V, F, wheel=True); V, F = lathe([(-.006, .178), (-.006, .0)], 18); car.add("wheelback", "gap", V, F, wheel=True); V, F = lathe([(-W + .008, .0), (-W + .008, .186)], 18); car.add("wheelinner", "gap", V, F, wheel=True)
 def spoke(a, twist):
     r = np.r_[.034, .070, .110, .148, .183]; ang = a + twist * np.r_[0, .04, .16, .27, .30]; x = np.r_[.060, .067, .066, .064, .070]; wd = np.r_[.0105, .0090, .0115, .0165, .0225]
     return np.stack([x, r * np.cos(ang), r * np.sin(ang)], 1), wd
@@ -260,9 +264,14 @@ for sx in (1, -1):
     for (c, h, r) in (([.36 * sx, .72, .02], [.23, .05, .24], .04), ([.36 * sx, .93, -.24], [.22, .25, .055], .05), ([.36 * sx, 1.235, -.285], [.125, .075, .045], .04)): V, F = rbox(c, h, r); car.add("seat", "interior", V, F)
 V, F = rbox([0, .94, -.98], [.60, .20, .06], .05); car.add("bench", "interior", V, F); V, F = rbox([0, .72, -.75], [.60, .06, .25], .04); car.add("bench2", "interior", V, F)
 for x in (-.36, .36): V, F = rbox([x, 1.17, -1.02], [.12, .06, .04], .035); car.add("rest", "interior", V, F)
-V, F = rbox([0, .875, .70], [.62, .07, .22], .05); car.add("dash", "interior", V, F); V, F = rbox([-.36, .950, .64], [.18, .03, .10], .03); car.add("binnacle", "interior", V, F)
+V, F = rbox([0, .875, .70], [.62, .07, .22], .05); car.add("dash", "interior", V, F); 
+def ledge(name, a, b):                                          # a horizontal strip between two rows of points, seen from above
+    n = len(a); i = np.arange(n - 1); V, F = np.concatenate([a, b]), np.concatenate([np.stack([i, i + 1, i + n], 1), np.stack([i + 1, i + n + 1, i + n], 1)]); up = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]])[:, 1].sum() > 0; car.add(name, "interior", V, F if up else F[:, ::-1], mirror=True)
+x = np.linspace(0, .66, 9); ledge("dashtop", TOP.lift(np.stack([x, ws_low(x) + .004], 1)) - [0, .0115, 0], np.stack([x, 0 * x + .940, 0 * x + .80], 1))
+x = np.linspace(0, .58, 8); ledge("shelf", TOP.lift(np.stack([x, rw_low(x) - .003], 1)) - [0, .0100, 0], np.stack([x, 0 * x + .95, 0 * x - 1.12], 1))
+z = np.linspace(-1.60, 1.10, 14); ledge("doorfoot", np.stack([shape.width(.712, z) - .024, 0 * z + .712, z], 1), np.stack([0 * z + .45, 0 * z + .712, z], 1))
+V, F = rbox([-.36, .950, .64], [.18, .03, .10], .03); car.add("binnacle", "interior", V, F)
 t = np.linspace(0, 2 * np.pi, 16, endpoint=False); V, F = sweep(np.stack([-.36 + .18 * np.cos(t), .95 + .165 * np.sin(t), .50 + .075 * np.sin(t)], 1), [0, -.4, -.9], np.array([(.012, 0), (0, .012), (-.012, 0), (0, -.012)]), closed=True); car.add("steering", "interior", V, F)
-V = np.array([[-.64, .95, -1.12], [.64, .95, -1.12], [.60, 1.075, -1.70], [-.60, 1.075, -1.70], [-.64, .80, -1.12], [.64, .80, -1.12]]); car.add("shelf", "interior", V, np.array([[0, 1, 2], [0, 2, 3], [0, 4, 5], [0, 5, 1]]))
 
 # ───────── write ─────────
 WH = [[s * t / 2, YW, z] for z, t in ((ZF, 1.462), (ZR, 1.461)) for s in (1, -1)]

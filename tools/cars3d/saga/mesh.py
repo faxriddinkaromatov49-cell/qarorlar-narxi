@@ -105,6 +105,7 @@ def reduce_all():
     d = tempfile.mkdtemp(); open(d + "/i", "wb").write(b"".join(buf)); subprocess.run(["node", HERE + "/reduce.mjs", d + "/i", d + "/o"], check=True, env=dict(os.environ, CARS3D_NPM=NPM)); b = open(d + "/o", "rb").read(); o = 0
     for j in JOBS:
         n, = struct.unpack_from("<i", b, o); F = np.frombuffer(b, "<u4", n, o + 4).reshape(-1, 3).astype(int); o += 4 + 4 * n; u, i = np.unique(F, return_inverse=True); j.V, j.N, j.F = j.V[u], j.N[u], i.reshape(-1, 3)
+        fn = np.cross(j.V[j.F[:, 1]] - j.V[j.F[:, 0]], j.V[j.F[:, 2]] - j.V[j.F[:, 0]]); back = (fn * j.N[j.F].sum(1)).sum(1) < 0; j.F[back] = j.F[back][:, ::-1]      # slivers that folded over
     JOBS.clear()
 
 
@@ -143,6 +144,17 @@ def lip(skin, r=.0024, depth=.010, tol=.0006, one=False):
                 if len(c) > 1: out.append(strip([(a[c], b[c]) for a, b in rings], closed=False))
     return out
 
+def zipper(a, b):
+    """Closes the slot between two closed loops (points, normals) that run beside each other."""
+    P, N = a; Q, M = b
+    k = np.linalg.norm(Q - P[0], axis=1).argmin(); Q, M = np.roll(Q, -k, 0), np.roll(M, -k, 0)
+    if ((Q[1:4] - Q[0]).sum(0) * (P[1:4] - P[0]).sum(0)).sum() < 0: Q, M = np.roll(Q[::-1], 1, 0), np.roll(M[::-1], 1, 0)
+    n, m = len(P), len(Q); s, t = [np.r_[0, np.cumsum(np.linalg.norm(np.roll(x, -1, 0) - x, axis=1))] for x in (P, Q)]; s, t = s / s[-1], t / t[-1]; i = j = 0; F = []
+    while i < n or j < m:
+        if j == m or (i < n and s[i + 1] <= t[j + 1]): F.append((i % n, (i + 1) % n, n + j % m)); i += 1
+        else: F.append((i % n, n + (j + 1) % m, n + j % m)); j += 1
+    V, N, F = np.concatenate([P, Q]), np.concatenate([N, M]), np.array(F); fn = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); w = (fn * N[F].sum(1)).sum(1) < 0; F[w] = F[w][:, ::-1]; return V, N, F
+
 def sweep(C, up, prof, closed=False, caps=True, scale=None, open_=False):
     """A bar along the points C (n, 3). up (n, 3) = direction of the profile's second axis. prof (m, 2) runs counter-clockwise;
     open_ leaves out its last side, the one nobody sees."""
@@ -162,7 +174,7 @@ def lathe(prof, n=32, axis="x"):
 
 def rbox(c, h, r=.004, n=1):
     """Box with rounded edges: centre, half sizes, radius."""
-    import trimesh; c, h = np.asarray(c, float), np.asarray(h, float); r = min(r, h.min() * .98); s = trimesh.creation.icosphere(1 if n < 3 else 2, 1).vertices if False else None
+    import trimesh; c, h = np.asarray(c, float), np.asarray(h, float); r = min(r, h.min() * .98)
     a = np.linspace(0, np.pi / 2, n + 1); pts = []
     for sx in (-1, 1):
         for sy in (-1, 1):
