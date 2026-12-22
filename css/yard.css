@@ -1,4 +1,66 @@
-/* The "100 cars" export scene (#stage-yard) and the layout of its finding. Owner: piece E. */
+/* Qarorlar narxi · css/yard.css · eksport sahnasi: "100 mashina" (#stage-yard). Egasi: E.
+   Ikki tarkib: --yard:l (qatorda o'nta mashina) va --yard:p (telefon, qatorda beshta). Har tarkibda rasm nisbati
+   doim bir xil, shuning uchun afisha (poster) va birinchi jonli kadr har qanday kenglikda bitta rasm bo'ladi.
+   Yozuvlar HTML: o'rnini js/stage/yard.js sahnadagi nuqtalardan hisoblab qo'yadi, kattaligi rasm eniga qarab (cqi) o'zgaradi. */
+#mashina { overflow-x: clip; }        /* sahna ekran enicha: sahifa yon tomonga siljimasin */
 .yard { display: none; }
-.try3d .yard { display: block; }
+.try3d .yard { display: block; margin-top: var(--s6); }
 .no3d-yard .yard { display: none; }
+
+.yard .stage {
+  --yard: l; --oxirgi: var(--oxirgi-l); --rasm: url(../img/poster/yard-l.webp); --afisha: var(--oxirgi, var(--rasm));      /* --oxirgi-*: sahna olib qo'yilganda yard.js qoldirgan oxirgi kadr */
+  --chet: linear-gradient(180deg, transparent .3%, #000 9%, #000 95%, transparent 99.6%);      /* rasm sahifa foniga singib ketadi */
+  --eni: 100vw; --eng: 120rem; --en: min(var(--eni), var(--eng));
+  position: relative; width: var(--en); margin-inline: calc(50% - var(--en) / 2); aspect-ratio: 1440 / 760; overflow: hidden; container-type: inline-size;      /* o'rtada: translate emas, chunki yarim pikselda niqob chetida chiziq qoladi */
+}
+.yard .stage::before, .yard .stage canvas { -webkit-mask: var(--chet) 0 0 / 100% 100% no-repeat; mask: var(--chet) 0 0 / 100% 100% no-repeat; }
+.yard .stage::before { content: ""; position: absolute; inset: 0; background: var(--afisha) 50% 50% / 100% 100% no-repeat; }
+.yard .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; opacity: 0; transition: opacity .4s linear; }
+.yard .stage.is-live canvas { opacity: 1; }
+.yard .stage.over-lot { cursor: pointer; }      /* maydon bosilsa, uning mashinalari yana bir marta yo'lga chiqadi */
+.yard .stage.is-live::before { opacity: 0; transition: opacity 0s .4s; }      /* chetlari yarim shaffof: ikkita rasm ustma-ust turmasin */
+
+/* ───────── yozuvlar ───────── */
+.yard-labels { position: absolute; inset: 0; pointer-events: none; font-family: var(--f-ui); line-height: 1.2; color: var(--ink); }
+.yard-side, .yard-tag { position: absolute; white-space: nowrap; }
+.yard-side { width: max-content; max-width: 13.7cqi; white-space: normal; text-align: right; text-wrap: balance; translate: -100% calc(-100% - 4px); font-weight: 600; font-size: clamp(.8125rem, 1.42cqi, 1.625rem); }
+.yard-side.home { translate: -100% 6px; }
+.yard-tag { display: grid; justify-items: center; gap: clamp(4px, .55cqi, 8px); padding-bottom: 5px; translate: -50% -100%; }
+.yard-who { font-weight: 800; font-size: clamp(.875rem, 1.35cqi, 1.625rem); text-shadow: 0 0 .5em rgb(12 19 38 / .75); }
+.yard-who small { margin-left: .35em; font-weight: 400; font-size: max(13px, .9em); color: var(--ink); }
+.yard-plate { display: inline-flex; align-items: stretch; overflow: hidden; line-height: 1; color: var(--asfalt); background: var(--belgi); border: 2px solid var(--asfalt); border-radius: var(--r-plate); box-shadow: 0 0 0 2px var(--belgi); }
+.yard-plate .yc { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 0 .4em; font-weight: 800; font-size: clamp(.8125rem, .96cqi, 1.125rem); letter-spacing: .02em; background: var(--c); border-right: 2px solid var(--asfalt); }
+.yard-plate .yc i { width: .7em; height: .7em; border: 2px solid var(--asfalt); border-radius: 50%; }
+@container (max-width: 900px) { .yard-plate .yc i { display: none; } }      /* kichik raqamda halqa sig'maydi: harflar 13 px dan kichraymasin */
+.yard-plate .yv { padding: .15em .34em .07em; font-family: var(--f-xc); font-weight: 800; font-size: clamp(1.375rem, 2.7cqi, 3.25rem); letter-spacing: .02em; font-variant-numeric: lining-nums; }
+
+/* ───────── rasm tagidagi izoh: sahifaning 5/7 to'rida ───────── */
+.yard-note { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--s2) var(--ust); align-items: center; margin-top: var(--s4); font-family: var(--f-ui); font-size: .9375rem; line-height: 1.45; color: var(--ink-2); }
+.yard-note p { max-width: 62ch; margin: 0; }
+.yard-note .yard-key { grid-row: 1 / 3; align-self: start; font-weight: 600; font-size: 1.125rem; line-height: 1.35; color: var(--ink); text-wrap: balance; }
+.yard-note .yard-range { display: flex; align-items: center; gap: var(--s3); color: var(--ink); }
+.yard-note .yard-range::before { content: ""; flex: none; width: 15px; height: 27px; border: 1.5px solid var(--my); border-radius: 5px 5px 4px 4px;      /* chala bo'yalgan mashina, tepadan */
+  background: linear-gradient(0deg, var(--my) 0 46%, transparent 0), repeating-linear-gradient(135deg, var(--my) 0 2.5px, transparent 2.5px 5.5px); }
+@media (max-width: 860px) { .yard-note { grid-template-columns: minmax(0, 1fr); gap: var(--s3); } .yard-note .yard-key { grid-row: auto; } }
+
+@media (max-width: 640px) {
+  .yard .stage { --yard: p; --oxirgi: var(--oxirgi-p); --rasm: url(../img/poster/yard-p.webp); --eng: 27.5rem; aspect-ratio: 780 / 1320; }
+  .yard-side { max-width: none; white-space: nowrap; font-size: clamp(.8125rem, 3.6cqi, .9375rem); }
+  .yard-tag { gap: 5px; }
+  .yard-who { display: grid; justify-items: center; font-size: clamp(.8125rem, 3.85cqi, 1rem); line-height: 1.15; }
+  .yard-who small { margin: 0; font-size: max(13px, .9em); }
+  .yard-plate .yc { width: 9px; padding: 0; font-size: 0; }
+  .yard-plate .yc i { display: none; }
+  .yard-plate .yv { padding-inline: .28em; font-size: clamp(1rem, 5.6cqi, 1.5rem); }
+}
+/* Past oynada (noutbuk, yotqizilgan telefon) rasm oynaga to'liq sig'adigan darajada kichrayadi: uni bir qarashda ko'rish kerak. */
+@supports (height: 1svh) { @media (min-width: 641px) { .yard .stage { --eni: min(100vw, max(44rem, (100svh - 4.5rem) * 1.8947)); } } }
+/* Rasm ekrandan torroq bo'lishi mumkin joyda (past oyna, juda keng ekran, katta telefon) yon chetlari ham singib ketadi. */
+@media (min-width: 120.0625rem), (min-aspect-ratio: 5/3) and (min-width: 641px), (min-width: 27.5625rem) and (max-width: 640px) {
+  .yard .stage { --yon: linear-gradient(90deg, transparent .4%, #000 9%, #000 91%, transparent 99.5%); }
+  .yard .stage::before, .yard .stage canvas { -webkit-mask-image: var(--chet), var(--yon); mask-image: var(--chet), var(--yon); -webkit-mask-composite: source-in; mask-composite: intersect; }
+}
+/* Afishada hamma mashina hali uyda. Harakat kamaytirilgan holatda sahna darrov yakuniy ko'rinishda ochiladi, afisha ko'rsatilmaydi. */
+@media (prefers-reduced-motion: reduce) { .yard .stage { --rasm: none; } }
+.motion-off .yard .stage { --rasm: none; }
+@media print { .yard { display: none !important; } }      /* qog'ozda ustunlar shu raqamlarni aytadi */
