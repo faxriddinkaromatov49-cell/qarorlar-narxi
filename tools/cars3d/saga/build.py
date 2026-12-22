@@ -23,7 +23,7 @@ ws_low = lambda x: 1.052 - .30 * x * x; ws_top = lambda x: .425 - .36 * x * x; r
 xs = np.linspace(0, 1, 24)
 def curve_top(f, x1): x = xs * x1; return np.stack([x, 0 * x + 1, f(x)], 1)
 gutter = smooth(np.array([[.523, 0, .334], [.546, 0, .20], [.560, 0, 0], [.566, 0, -.25], [.562, 0, -.55], [.546, 0, -.85], [.520, 0, -1.042]]), .002)
-hood_side = np.concatenate([C["hoodSide"][:-1], [[.640, .93, hood_back(.640)]]])
+hood_side = np.concatenate([C["hoodSide"][:-2], [[.606, .93, hood_back(.606)]]])
 ws_side = np.array([[.646, 0, ws_low(.646)], [.612, 0, .735], [.566, 0, .52], [.523, 0, .334]])
 rw_side = np.array([[.572, 0, rw_low(.572)], [.558, 0, -1.45], [.540, 0, -1.25], [.520, 0, -1.042]])
 S3 = lambda P: SIDE.flat(TOP.lift(P[:, [0, 2]]))              # a line drawn in the top view, seen in the side chart
@@ -31,7 +31,7 @@ S3 = lambda P: SIDE.flat(TOP.lift(P[:, [0, 2]]))              # a line drawn in 
 # ───────── side of the car ─────────
 zz = np.linspace(-2.05, 2.05, 80); low = SIDE.flat(np.stack([0 * zz + .77, shape.floor(zz) + .004, zz], 1))
 side = Polygon(np.concatenate([low, [[2.2, low[-1, 1]], [2.2, 1.2], [-2.3, 1.2], [-2.3, low[0, 1]]]]))
-front_cut = np.concatenate([smooth(fl(SIDE, "fbLine")[0]), smooth(fl(SIDE, rev(C["lampRear"][:4]))[0]), smooth(S3(hood_side)), smooth(S3(ws_side)), S3(gutter), rev(smooth(S3(rw_side)))])
+front_cut = np.concatenate([smooth(fl(SIDE, "fbLine")[0]), smooth(fl(SIDE, rev(C["lampRear"][:4]))[0]), SIDE.flat(TOP.lift(smooth(hood_side[:, [0, 2]]))), smooth(S3(ws_side)), S3(gutter), rev(smooth(S3(rw_side)))])
 back_cut = np.concatenate([smooth(fl(SIDE, C["bootSide"][:5])[0]), smooth(fl(SIDE, C["tailTop"][4:])[0]), smooth(fl(SIDE, "tailOut")[0])[:14], smooth(fl(SIDE, "bqLine")[0])])
 A1, A2 = SIDE.flat(arch(ZF)), SIDE.flat(arch(ZR)); hole = unary_union([Polygon(A1), Polygon(A2), Polygon(np.concatenate([SIDE.flat(arch(ZF, .350, 0, 180)), [[ZF - .350, -.9], [ZF + .350, -.9]]])), Polygon(np.concatenate([SIDE.flat(arch(ZR, .350, 0, 180)), [[ZR - .350, -.9], [ZR + .350, -.9]]]))])
 ring = np.concatenate([[[1.30, -.9]], [[1.50, front_cut[0, 1] - .05]], front_cut, back_cut, [[-1.30, back_cut[-1, 1] - .03], [-1.30, -.9]]])
@@ -72,7 +72,7 @@ skin(SIDE, inner.intersection(region.union(dlo).buffer(-.0040)).difference(panes
 # ───────── bonnet, windscreen, roof, rear window (top view) ─────────
 half = box(0, -3, 1, 3)
 def topline(P): return P[:, [0, 2]]
-hood = Polygon(np.concatenate([smooth(topline(C["grilleTop"])[::-1]), smooth(topline(C["lampTop"])), smooth(topline(hood_side)), rev(topline(curve_top(hood_back, .640)))])).buffer(0)
+hood = Polygon(np.concatenate([smooth(topline(C["grilleTop"])[::-1]), smooth(topline(C["lampTop"])), smooth(topline(hood_side)), rev(topline(curve_top(hood_back, .606)))])).buffer(0)
 def inset(p, g=GAP):                                       # shrink, but not along the middle line
     m = shapely.affinity.scale(p, -1, 1, origin=(0, 0)); return unary_union([p.buffer(1e-4), m.buffer(1e-4)]).buffer(-g - 1e-4).intersection(half)
 skin(TOP, inset(hood), "paint", "hood", err=.0008, ang=.030, lipped=dict(one=True))
