@@ -1,9 +1,9 @@
 # ───────────────────────── glass ─────────────────────────
 def pane(chart, poly, material, sink, h=.03, tol=.0012, ang=.09, dead=False):
-    """dead = normals look inward and no shade is left: the shader finds neither lamp nor evening sky on it, so it stays black (window rubber, pillar)."""
+    """dead = normals look at the ground and COLOR_0 is 0: neither sun nor evening sky is found on it, so it stays black from every side (window rubber, pillar)."""
     for p in polys(poly):
         if p.area < 2e-4: continue
-        V, N, F = lift(p, chart, h, sink=sink); V, N, F = reduce(V, N, F, tol, ang, tol); car.add(material, material, V, F, -N if dead else N, mirror=True, ao=np.zeros(len(V)) if dead else None)
+        V, N, F = lift(p, chart, h, sink=sink); V, N, F = reduce(V, N, F, tol, ang, tol); car.add(material, material, V, F, N * 0 + [0, -1, 0] if dead else N, mirror=True, ao=np.zeros(len(V)) if dead else None)
 def glazed(chart, outline, frame_w, sink=.0045, over=.010):
     """Black border under the body edge, clear pane inside it."""
     clear = outline.buffer(-frame_w, join_style="round").buffer(-.010).buffer(.010); clip = half.get(chart.kind); a, b = outline.buffer(over, join_style="mitre").difference(clear), clear
@@ -13,14 +13,16 @@ def mirrored(chart, *curves): q = np.concatenate([chart.to2d(c) for c in curves]
 SCREEN = mirrored(TOP, L.BONNET_REAR[::-1] - [0, 0, .030], L.SCREEN_SIDE, L.SCREEN_TOP); screen_clear = glazed(TOP, SCREEN, .030)
 REAR = mirrored(TOP, L.REAR_TOP[::-1], L.REAR_SIDE, L.REAR_LOW); rear_clear = glazed(TOP, REAR, .026)
 w_all = Polygon(L.WINDOWS); clear_f = w_all.intersection(box(-.055, .5, 2, 2)).buffer(-.013).buffer(-.012).buffer(.012); clear_r = w_all.intersection(box(-.985, .5, -.240, 2)).buffer(-.013).buffer(-.012).buffer(.012)
-pane(SIDE, w_all.buffer(.010, join_style="mitre").difference(clear_f).difference(clear_r), "trim", .0045, .02, dead=True); pane(SIDE, clear_f, "glass", .0045); pane(SIDE, clear_r, "glass", .0045)
+pane(SIDE, w_all.buffer(.010, join_style="mitre").difference(clear_f).difference(clear_r), "gap", .0045, .02, dead=True); pane(SIDE, clear_f, "glass", .0045); pane(SIDE, clear_r, "glass", .0045)
 rear2 = L.BONNET_REAR[:, [2, 0]]; band = np.vstack([rear2 + [.003, 0], [[rear2[-1, 0] + .003, -.02], [rear2[-1, 0] - .048, -.02]], (rear2 - [.048, 0])[::-1]]); pane(TOP, shapely.make_valid(Polygon(band)).intersection(half["top"]), "trim", .0150, .02, .0012, .15)      # cowl under the bonnet edge
 rec = Polygon(PLATE).buffer(.0035).intersection(box(0, 0, 1, 1)); pane(STERN, rec, "paint", .0165, .03, .001, .05)
 say("glass", car.triangles())
 
 # ───────────────────────── wheels ─────────────────────────
-TY = S.TYRE; n = 32
-V, F = revolve([(.206, -.088), (TY - .004, -.076), (TY, .024), (TY - .007, .029), (TY, .034), (TY - .0015, .062), (.304, .086), (.268, .0975), (.234, .0935), (.206, .086)], (0, 0, 0), (1, 0, 0), n); car.add("tyre", "rubber", *toward((V, F), {"from": (0, 0, 0)}), wheel=True, angle=36)
+TY = S.TYRE; n = 36
+V, F = revolve([(.206, -.088), (TY - .004, -.076), (TY, -.020), (TY - .0025, .066), (.303, .087), (.268, .0975), (.234, .0935), (.206, .086)], (0, 0, 0), (1, 0, 0), n); V, N, F = carkit.corner_normals(*toward((V, F), {"from": (0, 0, 0)}), 60)
+tread = np.hypot(V[F][..., 1].mean(1), V[F][..., 2].mean(1)) > .300
+for m_, f_ in (("rubber", F[~tread]), ("gap", F[tread])): use = np.unique(f_); idx = np.zeros(len(V), int); idx[use] = np.arange(len(use)); car.add("tyre", m_, V[use], idx[f_], N[use], wheel=True)          # tread in the darkest material: in grazing evening light plain rubber looks brown
 V, F = revolve([(.2065, .0865), (.2010, .0900), (.1935, .0800), (.180, -.040)], (0, 0, 0), (1, 0, 0), n); car.add("rim", "rim", *toward((V, F), (1, 0, 0)), wheel=True, angle=50)
 def spoke(a):
     """One slim spoke: a flat bright face with rolled edges and sloping sides; it leaves the hub low and rises to the rim."""
@@ -171,7 +173,7 @@ py, pz = .478, 2.2315; tilt = np.array([[1, 0, 0], [0, .9982, -.060], [0, .060, 
 car.add("plate frame", "trim", *block((0, py, pz), (.536, .128, .012), .008, tilt)); car.add("plate", "plate", *block((0, py, pz + .0065), (.520, .112, .004), .006, tilt), angle=12)
 zc = photo.pixel  # keep the name
 ry = .490; rz = -2.2290; tr = np.array([[-1, 0, 0], [0, 1, 0], [0, 0, -1.]]); car.add("plate frame", "trim", *block((0, ry, rz), (.536, .128, .012), .008, tr)); car.add("plate", "plate", *block((0, ry, rz - .0065), (.520, .112, .004), .006, tr), angle=12)
-P = STERN.to3d(smooth([(0, .604), (.25, .604), (.475, .606)], .05)); V, F = grid([P + [0, .008, .004], P + [0, .008, -.006], P + [0, -.008, -.006], P + [0, -.008, .004]]); k = len(car.parts); car.add("rear bar", "chrome", V, F, mirror=True)
+P = STERN.to3d(smooth([(0, .604), (.25, .604), (.475, .606)], .05)); V, F = toward(grid([P + [0, .0100, .004], P + [0, .0060, -.0050], P + [0, -.0045, -.0060], P + [0, -.0085, .004]]), (0, 0, -1)); car.add("rear bar", "gloss-black", V, F, mirror=True, angle=70)          # dark strip over the plate, as in photo W
 def handle(h, n=10):
     """The door handle unit: scooped hollow below, painted paddle above it that stands 9 mm proud, both in one seam. Rows run along the car; (share of the way up, height over the skin)."""
     u = -np.cos(np.linspace(.055, .945, n + 1) * np.pi) * .0945; box_ = Polygon(L.GRIP); cut = [box_.intersection(LineString([(v, -1), (v, 1)])).bounds for v in u]; lo, hi = np.array([c[1] for c in cut]), np.array([c[3] for c in cut]); edge = np.clip(-.0045 - .003 * (1 - (u / .0945) ** 2), lo + .0015, hi - .0015); w = np.sqrt(np.clip(1 - np.abs(u / .097) ** 5, 0, 1))
@@ -212,6 +214,6 @@ slab([[(0, .33, .98), (0, .33, -.86)], [(.830, .33, .98), (.830, .33, -.86)]], (
 X4 = np.array([0, .27, .50, .665]); f_ = under_glass(1.330, -.27, X4); row = lambda k, y, z, X: np.stack([X * k, np.full(4, y), np.full(4, z)], 1)
 slab([f_, row(1.19, 1.012, 1.00, X4), row(1.21, .975, .945, X4), row(1.262, .70, .915, X4), row(1.248, .33, .930, X4)], (0, .7, -1))
 X4 = np.array([0, .24, .44, .60]); f_ = under_glass(-1.758, .27, X4); slab([row(1.383, .33, -.40, X4), row(1.40, .53, -.42, X4), row(1.40, .57, -.80, X4), row(1.40, .80, -1.10, X4), row(1.315, 1.09, -1.28, X4), f_], (0, 1, 1))
-for x in (.37,): car.add("seat", "interior", *block((x, .60, .18), (.50, .16, .50), .05, steps=1), mirror=True, angle=60); q = np.array([[1, 0, 0], [0, .966, -.259], [0, .259, .966]]); car.add("seat", "interior", *block((x, .88, -.13), (.50, .62, .13), .09, q, 1), mirror=True, angle=60); car.add("seat", "interior", *block((x, 1.24, -.235), (.26, .16, .10), .06, q, 1), mirror=True, angle=60)
+for x in (.37,): car.add("seat", "interior", *block((x, .60, .18), (.50, .16, .50), .05, steps=1), mirror=True, angle=60); q = np.array([[1, 0, 0], [0, .966, -.259], [0, .259, .966]]); car.add("seat", "interior", *block((x, .88, -.13), (.50, .62, .13), .09, q, 1), mirror=True, angle=60); car.add("seat", "interior", *block((x, 1.24, -.235), (.26, .16, .10), .06, q, 2), mirror=True, angle=60)
 sw = np.array([0, .42, -.90]); u, v, a = frame(-sw); t = np.linspace(0, 2 * np.pi, 15); car.add("wheel rim", "interior", *tube(np.array([.37, .97, .70]) + .185 * (u * np.cos(t)[:, None] + v * np.sin(t)[:, None]), .014, 4, False))
 say("cabin", car.triangles())

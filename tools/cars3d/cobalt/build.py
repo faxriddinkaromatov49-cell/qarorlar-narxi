@@ -89,8 +89,9 @@ dense += skin(NOSE, bump, [arch_in(NOSE, S.AXLE_F), *cut3, Polygon(fog).buffer(.
 say("front bumper")
 edge_r = TAIL.to3d(np.stack([np.linspace(1.15, 0, 60), np.interp(np.linspace(1.15, 0, 60), [0, .8, 1.15], [under(-2.2) + .012, under(-1.95) + .012, under(-1.6) + .012])], 1)); EDGE.mark("low", edge_r)
 bump_r = mirror_closed(TAIL, L.BOOT_LOW[::-1], L.TAIL_LOW[::-1], L.TAIL_BUMPER, edge_r)
+LEDGE, ut = (-.0070, -.0025, .0025, .0070), np.arange(.46, 1.16, .011)
 PLATE = smooth([(-.30, .589), (.462, .589, "c"), (.448, .560), (.395, .452), (.372, .424), (.330, .412), (.20, .408), (-.30, .408)], .01); recess = EDGE.mark("recess", STERN.to3d(PLATE))
-dense += skin(TAIL, bump_r, [arch_in(TAIL, S.AXLE_R), Polygon(TAIL.to2d(recess)).buffer(.004)], TAIL.to2d(SIDE.to3d(offsets(S.AXLE_R, (.018, .030, .045, .062)))), h=.012, fine=1.2)
+dense += skin(TAIL, bump_r, [arch_in(TAIL, S.AXLE_R), Polygon(TAIL.to2d(recess)).buffer(.004)], np.concatenate([TAIL.to2d(SIDE.to3d(offsets(S.AXLE_R, (.018, .030, .045, .062))))] + [np.stack([ut, S.tail_fold(ut) + d], 1) for d in LEDGE]), h=.012, fine=1.2)
 say("rear bumper", sum(len(d[2]) for d in dense), "dense triangles")
 TOL, ANG, EDG, FLAT, FOLD = .0009, .027, .0014, .42, 2.2                                                   # limits of the reduction: metres, radians, metres
 
@@ -100,6 +101,8 @@ def rows_of(V):
     for t, on in ((y - S.DOOR_CREASE(z), np.abs(z) < 1.05), (y - S.SILL_LEDGE(z), np.abs(z) < 1.05)):
         for d in (-.0045, .0005): k += 1; r[on & (np.abs(t - d) < 2e-5)] = k
     for d in (-.002, .004): k += 1; r[(z > 1.55) & (u < 1.0) & (np.abs(y - S.shoulder(u) - d) < 2e-5)] = k
+    ub = np.arctan2(x, np.maximum(-1.25 - z, 1e-3))
+    for d in LEDGE: k += 1; r[(z < -1.6) & (np.abs(y - S.tail_fold(ub) - d) < 2e-5)] = k
     d, i = fold_tree.query(V); r = np.where(d < 1e-6, k + 1 + fold_id[i], r)                       # rows along the upper fold of the boot lid
     return r
 thin = lambda ds: [reduce(V, N, F, TOL * f, ANG * f, EDG * max(f, 1), flat=FLAT, fold=FOLD, row=rows_of(V)) for V, N, F, f in ds]; panels = thin(dense); say("reduced to", sum(len(p[2]) for p in panels), [len(p[2]) for p in panels])

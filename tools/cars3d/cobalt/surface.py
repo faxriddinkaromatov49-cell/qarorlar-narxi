@@ -99,6 +99,15 @@ lower = lambda u: np.interp(u, _uu, _lo)
 shield = lambda y: np.interp(y, _yy, _ed)
 
 
+TAIL_FOLD = [(0, .455), (.50, .452), (.643, .441), (.699, .431), (.782, .425), (.908, .427), (1.07, .426), (1.30, .424)]          # ledge of the rear bumper: (angle round the tail, y), photo W
+_uv = np.linspace(0, 1.3, 1301); _tf = _curve(TAIL_FOLD, _uv, .04); tail_fold = lambda u: np.interp(u, _uv, _tf)
+
+
+def relief_tail(x, y, z):
+    """Ledge of the rear bumper: from the wheel arch to the plate the lower part stands 8 mm out and its upper edge catches the sky; it fades beside the plate."""
+    u = np.arctan2(x, np.maximum(-1.25 - z, 1e-3)); t = y - tail_fold(u); return .0080 * _ease5((.0075 - t) / .0150) * np.exp(-(np.minimum(t, 0) / .095) ** 2) * _ease((u - .44) / .20) * _ease((-1.62 - z) / .10)
+
+
 def relief_nose(x, y, z):
     """Folds of the front bumper: the shoulder that runs under the lamps and the grille, the raised shield round the grille, the lower lip."""
     u = np.arctan2(x, np.maximum(z - 1.25, 1e-3)); m = _ease((z - 1.55) / .20)
@@ -136,6 +145,7 @@ def F(P):
     v, n = Ng(x, y); f = sm(f, (z - v) * n, .20)
     v, n = Rg(x, y); f = sm(f, (v - z) * n, .07 + .11 * _ease5((.84 - y) / .29))      # the rounding of the rear corner grows downward; without a kink, or the reflections step beside the lamp
     if np.any(z > 1.5): f = f - np.where(z > 1.5, relief_nose(x, y, z), 0)
+    if np.any(z < -1.6): f = f - np.where(z < -1.6, relief_tail(x, y, z), 0)
     return sm(f, (np.interp(z, zs, _under) - y) * .98, .045)
 
 
