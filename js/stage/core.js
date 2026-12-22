@@ -35,10 +35,14 @@
  *     fractional), slabs between `from` and `to` are lit, the others show as `off` (0 = invisible);
  *     `tail` fades the far end out. A painted mark follows every `yearEvery`-th lit slab and reaches
  *     markLeft / markRight metres past the slabs (toward -X / +X).
- *     → { mesh, set(values), values, endZ(n) }
- * createGroundLabels(stage, { max, color, font }) → { mesh, set(items), setAlpha(i, a) }
+ *     bend(a, b): from then on slab n does not end n * pitch metres from z0 but v metres, with
+ *     a v / (1 + b v) = n * pitch. A camera's view of a line on the ground is such a map, so the slabs can be
+ *     made equally high in one picture (hero.js does it). Without a call the lane is even, as if (1, 0).
+ *     → { mesh, set(values), values, bend(a, b), zAt(n), endZ(n) }   zAt: after n pitches, endZ: where the last slab ends
+ * createGroundLabels(stage, { max, color, font }) → { mesh, set(items), place(), setAlpha(i, a) }
  *     Stencil texts painted on the asphalt. items: [{ text, x, z, w, l }] (centre, width across the road,
  *     length along it). Waits for the web font, redraw by calling set() again (e.g. on qn:lang).
+ *     place(): the items given to set() have new places or sizes, their texts are the same.
  * createGroundDecal(texture, w, l, { additive, opacity, color }) → Mesh     flat quad on the ground
  * glowTexture(stops), shadowTexture(draw), fontsReady(list)
  * fitPose({ points, yaw, pitch, fov, aspect, safe }) → pose      camera that frames `points` in a safe rect
@@ -528,6 +532,7 @@ export function createSlabLane(opts = {}) {
       uColor: { value: new THREE.Vector3(...rgb01(o.color)) },
       uOff: { value: new THREE.Vector4(...rgb01(o.offColor), o.off) },
       uMark: { value: new THREE.Vector4(o.yearEvery, o.markW / 2, o.markLeft, o.markRight) },
+      uBend: { value: new THREE.Vector2(1, 0) },
       uMarkColor: { value: new THREE.Vector3(...rgb01(o.markColor)) }
     }]),
     vertexShader: /* glsl */`
@@ -541,7 +546,7 @@ export function createSlabLane(opts = {}) {
       }`,
     fragmentShader: /* glsl */`
       varying vec2 vL; varying vec3 vV;
-      uniform vec4 uDim; uniform vec4 uState; uniform vec3 uColor; uniform vec4 uOff; uniform vec4 uMark; uniform vec3 uMarkColor;
+      uniform vec4 uDim; uniform vec4 uState; uniform vec3 uColor; uniform vec4 uOff; uniform vec4 uMark; uniform vec2 uBend; uniform vec3 uMarkColor;
       ${SKY_GLSL}
       #include <fog_pars_fragment>
       ${NOISE_GLSL}
@@ -556,7 +561,7 @@ export function createSlabLane(opts = {}) {
       float cover( float a, float b, float n ) { return ( slabInt( b, n ) - slabInt( a, n ) ) / max( b - a, 1e-5 ); }
       void main() {
         float P = uDim.x, g = uDim.y, L = P - g, hw = uDim.z;
-        float u = vL.x, v = vL.y;
+        float u = vL.x, v = uBend.x * vL.y / ( 1.0 + uBend.y * vL.y );                /* metres along the lane, in the lane's own scale */
         float wu = max( fwidth( u ), 1e-4 ), wv = max( fwidth( v ), 1e-4 );
         float across = qnBand( u, hw, wu );
         float n = min( uState.x, uDim.w );
@@ -602,10 +607,13 @@ export function createSlabLane(opts = {}) {
       }`
   });
   const mesh = new THREE.Mesh(geo, mat); mesh.position.set(o.x, o.y, o.z0); mesh.renderOrder = 1; mesh.frustumCulled = false;
+  const scale = mat.uniforms.uBend.value, zOf = (d) => o.z0 - d / (scale.x - scale.y * d);      // d: metres in the lane's own scale
   return {
     mesh, values, opts: o,
     set(v) { Object.assign(values, v); mat.uniforms.uState.value.set(values.count, values.from, values.to, values.tail); },
-    endZ(n) { const fl = Math.floor(n); return o.z0 - (fl * o.pitch + (n > fl ? 0.5 * o.gap + (o.pitch - o.gap) * (n - fl) : -0.5 * o.gap)); }
+    bend(a, b) { scale.set(a, b); },
+    zAt(n) { return zOf(n * o.pitch); },
+    endZ(n) { const fl = Math.floor(n); return zOf(fl * o.pitch + (n > fl ? 0.5 * o.gap + (o.pitch - o.gap) * (n - fl) : -0.5 * o.gap)); }
   };
 }
 
@@ -644,13 +652,16 @@ export function createGroundLabels(stage, opts = {}) {
     });
     tex.needsUpdate = true;
   }
-  function set(list) {
-    items = list.slice(0, o.max);
+  function place() {
     items.forEach((it, i) => {
       const x0 = it.x - it.w / 2, x1 = it.x + it.w / 2, zn = it.z + it.l / 2, zf = it.z - it.l / 2;   // text reads from the start line: top = far
       pos.set([x0, o.y, zn, x1, o.y, zn, x0, o.y, zf, x1, o.y, zf], i * 12);
     });
-    geo.attributes.position.needsUpdate = true; geo.setDrawRange(0, items.length * 6);
+    geo.attributes.position.needsUpdate = true;
+  }
+  function set(list) {
+    items = list.slice(0, o.max);
+    place(); geo.setDrawRange(0, items.length * 6);
     paint(); stage.invalidate();
     const mine = ++token_;
     if (!(document.fonts && document.fonts.check && document.fonts.check(o.font)))      // the web font is still on its way: paint again when it lands
@@ -661,7 +672,7 @@ export function createGroundLabels(stage, opts = {}) {
     for (let k = 0; k < 4; k++) col[i * 16 + k * 4 + 3] = a;
     geo.attributes.color.needsUpdate = true;
   }
-  return { mesh, set, setAlpha, get count() { return items.length; } };
+  return { mesh, set, place, setAlpha, alpha: (i) => col[i * 16 + 3], get count() { return items.length; } };
 }
 
 /* ───────────────────────── camera poses ─────────────────────────

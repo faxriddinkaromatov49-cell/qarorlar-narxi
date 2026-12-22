@@ -1,8 +1,9 @@
 /*
  * Qarorlar narxi · js/stage/hero.js · the hero stage: "36 slabs to the car".
  * Two lanes start at a white start line where the viewer stands. Left (x = -1.6): one luminous slab per month of
- * income, leading to the 3D Chevrolet Cobalt. Right (x = +1.6): the Malaysian months, leading to the 3D Proton Saga,
- * in true scale. Every number and text comes from window.QN; the stage draws none of its own.
+ * income, leading to the 3D Chevrolet Cobalt. Right (x = +1.6): the Malaysian months, leading to the 3D Proton Saga.
+ * The scale is true on the screen: at rest every month is equally high in both strips (scaleFor), so their lengths compare as on a ruler.
+ * Every number and text comes from window.QN; the stage draws none of its own.
  * The page loads this module after `load` and calls mount({ el, QN, mode }).
  *
  * Layout contract with css/hero.css: `el` (.stage) is the picture box, it reaches up to the top edge of the page; its
@@ -18,9 +19,9 @@
  * its close view and back (goTo, visitWay).
  *
  * On the road, from the page's own words: the number plates of both cars show the text of #res-uz and #res-my (carPlate); when another income
- * than the sample is typed, a faint outline of the Cobalt and of its slabs stays at the sample position, QN.sample() months out (fairPair).
+ * than the sample is typed, a thin line with its words (.fair) stays beside the strip at the sample's months, QN.sample().
  *
- * What this module writes to the page (nothing else): the place, label and state of the two round buttons and of the small tag in .road-tools,
+ * What this module writes to the page (nothing else): the place, label and state of the two round buttons and of the line in .road-tools,
  * and whether .hero-again (the opening once more) is shown. On narrow touch screens it scrolls once when the income field gets the focus.
  *
  * When the look changes, or a car file: node tools/stage/make_posters.js (the poster is the first live frame).
@@ -29,7 +30,7 @@ import {
   THREE, createStage, createDuskWorld, createSlabLane, createGroundLabels,
   fitPose, lookPose, applyPose, ease, clamp, lerp, smooth, token, fontsReady
 } from "./core.js";
-import { loadCar, loadLite, MATERIALS } from "./cars.js";
+import { loadCar, MATERIALS } from "./cars.js";
 import { loadLand, treeLine, fieldGround, groupsOf, hedgeOf, cotton } from "./land.js";
 
 const LANE_X = 1.6;         // lane centres
@@ -41,8 +42,10 @@ const CAR_GAP = 0.55;       // free asphalt between the last slab and the bumper
 const HAZE_M = 560;         // "more than the lane shows": the car is parked this many months out, inside the haze
 /* the rest view frames this much of the start line, metres to the left and to the right of the middle (wide and tall frame): in the tall frame
    the year stencils need more room on the left */
-const HALF = { l: [2.8, 2.7], p: [3.44, 2.86] };
-const LABEL = { l: { w: 1.45, l: 3.6, gap: 0.2 }, p: { w: 1.3, l: 3.7, gap: 0.16 } };      // the year stencils
+const HALF = { l: [2.8, 2.7], p: [3.12, 2.6] };
+const LABEL = { l: { w: 1.45, gap: 0.2 }, p: { w: 1.08, gap: 0.12 } };      // the year stencils, metres across the road; along it each fills the same share of its year:
+const STENCIL = { foot: 0.8, top: 0.6, low: 1.35 };      // months left free under it and up to its yellow line; where a month is lower than `low` px, every second year is painted, twice as tall
+const LINE_PX = 1.5;        // the yellow line after each full year, px at rest
 
 /* The Cobalt's beauty shot is also the poster. Reference frames (px) and cameras, relative to the parked car. */
 export const POSTER = {
@@ -74,7 +77,6 @@ const LIT = { from: 0.585, to: 0.975 };      // the slabs light up during this s
    whole in the picture from the first moment (it is not drawn while the frame edge would cut it, see sync).
    way: how far behind its place it starts, metres; till: when it stands, a share of the move; brake: how much it slows down. */
 const COME = { way: 260, till: 0.71, brake: 1.9 };
-const FAIR = { color: "#a9cbf6", line: 0.8, fill: 0.26 };      // the outline of the Cobalt at the sample income: strength of its contour and of its body
 const VISIT_S = 1.25;
 
 /* ───────── the page's result on a car's number plate ─────────
@@ -111,49 +113,6 @@ function carPlate(car, el, color, maxAniso) {
     return css.fontFamily;
   }
   return { mesh, draw, show(k) { mesh.material.opacity = k; mesh.visible = k > 0.004; } };
-}
-
-/* ───────── the fair pair: a faint outline of the Cobalt and of its slabs at the page's sample income ─────────
-   Drawn after everything else, with its own depth, so that only its nearest surface shows and nothing of the scene is lost behind it. */
-function fairPair(lite, half) {
-  const g = lite.geometry, P = g.attributes.position, N = g.attributes.normal, sum = new Map(), key = (i) => [P.getX(i), P.getY(i), P.getZ(i)].map((x) => Math.round(x * 500)).join();
-  for (let i = 0; i < P.count; i++) { const k = key(i), a = sum.get(k) || [0, 0, 0]; a[0] += N.getX(i); a[1] += N.getY(i); a[2] += N.getZ(i); sum.set(k, a); }
-  const soft = new Float32Array(P.count * 3);
-  for (let i = 0; i < P.count; i++) { const a = sum.get(key(i)), l = Math.hypot(...a) || 1; soft.set(a.map((x) => x / l), i * 3); }
-  g.setAttribute("aSoft", new THREE.BufferAttribute(soft, 3));      // one normal per corner: the contour has no gaps
-  const u = { uK: { value: 0 }, uFill: { value: FAIR.fill }, uLine: { value: FAIR.line }, uPx: { value: new THREE.Vector2(0.002, 0.002) }, uColor: { value: new THREE.Vector3(...[1, 3, 5].map((i) => parseInt(FAIR.color.slice(i, i + 2), 16) / 255)) } };
-  const base = { transparent: true, fog: false, toneMapped: false };
-  const depth = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ transparent: true, colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 4 })); depth.renderOrder = 20;      // a hair behind the body: equal depths from two programs would hatch
-  const body = new THREE.Mesh(g, new THREE.ShaderMaterial(Object.assign({ uniforms: u, depthWrite: false, depthFunc: THREE.LessEqualDepth,
-    vertexShader: "varying vec3 vN; void main() { vN = normalize( mat3( modelViewMatrix ) * normal ); gl_Position = projectionMatrix * ( modelViewMatrix * vec4( position, 1.0 ) ); }",
-    fragmentShader: "uniform float uK, uFill; uniform vec3 uColor; varying vec3 vN; void main() { vec3 n = normalize( vN ); gl_FragColor = vec4( uColor, uK * uFill * ( 0.45 + 0.9 * max( n.y, 0.0 ) + 1.3 * pow( 1.0 - abs( n.z ), 2.0 ) ) ); }" }, base))); body.renderOrder = 21;
-  const line = new THREE.Mesh(g, new THREE.ShaderMaterial(Object.assign({ uniforms: u, side: THREE.BackSide, depthWrite: false,
-    vertexShader: "attribute vec3 aSoft; uniform vec2 uPx; void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 ); vec2 n = ( projectionMatrix * modelViewMatrix * vec4( aSoft, 0.0 ) ).xy / uPx; gl_Position.xy += n / max( length( n ), 1e-5 ) * uPx * gl_Position.w; }",
-    fragmentShader: "uniform float uK, uLine; uniform vec3 uColor; void main() { gl_FragColor = vec4( uColor, uK * uLine ); }" }, base))); line.renderOrder = 22;
-  const group = new THREE.Group(); group.add(depth, body, line); group.visible = false; group.name = "fair-car";
-  /* slabs: only their edges, from the last lit one to the sample */
-  const geo = new THREE.PlaneGeometry(SLAB_W + 0.1, 1); geo.rotateX(-Math.PI / 2); geo.translate(0, 0, -0.5);
-  const su = { uK: u.uK, uColor: u.uColor, uLine: u.uLine, uSpan: { value: new THREE.Vector2(0, 0) }, uLen: { value: 1 } };
-  const slabs = new THREE.Mesh(geo, new THREE.ShaderMaterial(Object.assign({ uniforms: su, depthWrite: false,
-    vertexShader: "uniform float uLen; varying vec2 vL; void main() { vL = vec2( position.x, - position.z * uLen ); gl_Position = projectionMatrix * modelViewMatrix * vec4( position.x, 0.0, position.z * uLen, 1.0 ); }",
-    fragmentShader: `uniform float uK, uLine; uniform vec3 uColor; uniform vec2 uSpan; varying vec2 vL;
-      float band( float d, float hw, float w ) { return clamp( ( min( d + 0.5 * w, hw ) - max( d - 0.5 * w, - hw ) ) / w, 0.0, 1.0 ); }
-      float train( float x, float in_, float n ) { float P = ${PITCH.toFixed(3)}, a = ${(GAP / 2).toFixed(3)}, L = P - 2.0 * a, fl = floor( n ), xe = fl * P + a + L * ( n - fl ); x = clamp( x, 0.0, xe ); float c = floor( x / P ); return c * ( L - 2.0 * in_ ) + clamp( x - c * P - a - in_, 0.0, L - 2.0 * in_ ); }
-      float cover( float v, float w, float in_ ) { return max( train( v + 0.5 * w, in_, uSpan.y ) - train( v - 0.5 * w, in_, uSpan.y ), 0.0 ) / w * step( ceil( uSpan.x - 0.001 ) * ${PITCH.toFixed(3)}, v ); }
-      void main() {
-        float wu = max( fwidth( vL.x ), 1e-4 ), wv = max( fwidth( vL.y ), 1e-4 ), hw = ${(SLAB_W / 2).toFixed(3)};
-        float all = cover( vL.y, wv, 0.0 ) * band( vL.x, hw, wu ), inner = cover( vL.y, wv, 0.05 ) * band( vL.x, hw - 0.022, wu );
-        gl_FragColor = vec4( uColor, uK * ( max( all - inner, 0.0 ) * uLine + inner * 0.05 ) );
-      }` }, base))); slabs.position.set(-LANE_X, 0.007, -Z0); slabs.renderOrder = 0.9; slabs.frustumCulled = false; slabs.visible = false; slabs.name = "fair-slabs";
-  return {
-    group, slabs, size: lite.size,
-    set({ k, months, lit, z, px, front }) {
-      u.uK.value = k; group.visible = slabs.visible = k > 0.004; if (!group.visible) return;
-      u.uFill.value = FAIR.fill * (front ? 0.55 : 1); u.uPx.value.set(px[0], px[1]);
-      group.position.set(-LANE_X, 0, z); group.scale.setScalar(half * 2 / lite.size.length);
-      const len = Math.ceil(months) * PITCH + 0.2; slabs.visible = lit < months; su.uSpan.value.set(lit, months); su.uLen.value = len;
-    }
-  };
 }
 
 /* ───────── the roadside, after the owner's road illustration: white marker posts with a black band, cotton rows ─────────
@@ -244,18 +203,18 @@ export async function mount({ el, QN, mode }) {
   let film = 1;             // the intro: 0 = beauty shot, 1 = rest view
   let visit = null, visitK = 0;   // the car being looked at closely, and how far the camera is on its way there
   let lastZ = null, lastS = null, labelItems = [], cobHalf = 2.24, sagaHalf = 2.17;
-  let fair = null, fairK = 0, fairM = 0;      // the outline at the sample income: the thing itself, how strong it is now, its months
+  let sampleM = 0, sampleK = 0;               // the line at the sample income: its months, how strong it is now
+  let monthPx = 0, every = 1, lastYear = 0, yearKey = "";      // the height of one month at rest; which years are painted (chooseYears)
   const cap = S.cap || 120;
   const targetM = (s) => (s.bad ? 0 : s.over ? HAZE_M : s.months);
-  const laneEnd = (m) => -(Z0 + m * PITCH);
-  const carZ = (m) => laneEnd(m) - CAR_GAP - cobHalf;
-  const sagaZ = () => laneEnd(S.monthsMY) - CAR_GAP - sagaHalf;
+  const carZ = (m) => -(Z0 + m * PITCH) - CAR_GAP - cobHalf;      // the Cobalt's own months are even steps in the world; everything else follows the scale of the lanes (scaleFor)
+  const sagaZ = () => my.zAt(S.monthsMY) - CAR_GAP - sagaHalf;
 
   /* test hooks (contract section 6); they exist from the start, the scene fills them in */
   const hook = hooks.hero = {
     ready: stage.ready,
     info: stage.info,
-    state: () => ({ view, visit, months: S.months, monthsMY: S.monthsMY, carZ: built ? cobalt.group.position.z : carZ(targetM(S)), over: S.over, bad: S.bad, moving: stage.moving(), lit: litU, litMY: litM, lang: S.lang, fair: fairK, fairMonths: fairM, plates: plates.map((p) => p && p.mesh.userData.text) }),
+    state: () => ({ view, visit, months: S.months, monthsMY: S.monthsMY, carZ: built ? cobalt.group.position.z : carZ(targetM(S)), over: S.over, bad: S.bad, moving: stage.moving(), lit: litU, litMY: litM, lang: S.lang, sample: sampleK, monthPx, painted: labelItems.filter((it, i) => labels.alpha(i) > 0.5).map((it) => it.k), plates: plates.map((p) => p && p.mesh.userData.text) }),
     manual: (on) => stage.manual(on),
     tick: (ms) => stage.tick(ms)
   };
@@ -292,17 +251,33 @@ export async function mount({ el, QN, mode }) {
 
   let labelKind = "";
   function buildLabels() {
-    const L = LABEL[labelKind = kindOf()], mark = L.w + L.gap + 0.12;
-    uz.mesh.material.uniforms.uMark.value.z = mark; my.mesh.material.uniforms.uMark.value.w = mark;
+    const L = LABEL[labelKind = kindOf()];
     labelItems = [];
     const add = (sign, lit, n) => {
       for (let k = 1; k * 12 <= n + 1e-9 && labelItems.length < 12; k++) labelItems.push({
-        text: QN.yearLabel(k), k, lit, w: L.w, l: L.l,
-        x: sign * (LANE_X + SLAB_W / 2 + L.gap + L.w / 2), z: laneEnd(k * 12) + 0.2 + L.l / 2
+        text: QN.yearLabel(k), k, lit, w: L.w,
+        x: sign * (LANE_X + SLAB_W / 2 + L.gap + L.w / 2), z: 0, l: 1      // place and length: placeLabels
       });
     };
     add(-1, "u", cap); add(1, "m", Math.min(S.monthsMY, cap));
     labels.set(labelItems);
+  }
+  /* all years, or every second one counted back from the last: decided once for the income on the page, not on the way there */
+  function chooseYears() {
+    const goal = Math.min(targetM(S), cap), key = [goal, drawnKey, labelKind].join(); if (key === yearKey) return;
+    yearKey = key; restPose(goal); every = monthPx < STENCIL.low ? 2 : 1; lastYear = Math.floor(goal / 12 + 1e-6);
+  }
+  function placeLabels() {
+    const L = LABEL[labelKind], u = uz.mesh.material.uniforms.uMark.value, m = my.mesh.material.uniforms.uMark.value;
+    u.y = m.y = 0.5 * PITCH * clamp(LINE_PX / monthPx, 0.17, 1);
+    u.z = m.w = every > 1 ? 0.12 : L.w + L.gap + 0.12;      // the line runs on under the letters only where they stand between two lines
+    labelItems.forEach((it, i) => {
+      const lane = it.lit === "u" ? uz : my, near = lane.zAt((it.k - every) * 12 + STENCIL.foot), far = lane.zAt(it.k * 12 - STENCIL.top);
+      it.z = (near + far) / 2; it.l = near - far;
+      const on = every === 1 || it.k > 1 && (lastYear - it.k) % 2 === 0;
+      labels.setAlpha(i, on ? clamp(((it.lit === "u" ? litU : litM) - (it.k * 12 - 1.2)) / 1.2) * 0.92 : 0);
+    });
+    labels.place();
   }
 
   /* ── the rest view ── */
@@ -335,10 +310,25 @@ export async function mount({ el, QN, mode }) {
     const pitch = Math.atan(hy * tv);
     const vx = lerp(safe.x0, safe.x1, num("--vanish", 0.5));                                 // the road's vanishing point
     const yaw = Math.atan(vx * tv * aspect * Math.cos(pitch));
-    const pts = [new THREE.Vector3(-hl, 0, 0.42), new THREE.Vector3(hr, 0, 0.42)];             // the start line with both lane feet
-    boxPoints(pts, saga, sagaZ());
-    boxPoints(pts, cobalt, carZ(mm));
-    return fitPose({ points: pts, yaw: yaw * 180 / Math.PI, pitch: pitch * 180 / Math.PI, fov: 2 * Math.atan(tv) * 180 / Math.PI, aspect, safe });
+    const fit = () => {
+      const pts = [new THREE.Vector3(-hl, 0, 0.42), new THREE.Vector3(hr, 0, 0.42)];           // the start line with both lane feet
+      boxPoints(pts, saga, sagaZ());
+      boxPoints(pts, cobalt, carZ(mm));
+      return fitPose({ points: pts, yaw: yaw * 180 / Math.PI, pitch: pitch * 180 / Math.PI, fov: 2 * Math.atan(tv) * 180 / Math.PI, aspect, safe });
+    };
+    my.bend(1, 0); scaleFor(fit(), mm);      // the Saga stands where its months end, that depends on the scale, the scale on the view: once more is enough
+    const pose = fit(); scaleFor(pose, mm);
+    return pose;
+  }
+  /* The scale of both strips for a view with m months in the left lane. A line on the road is seen at the height A v / (1 + B v) above its start,
+     v metres from there: far metres look shorter. Each lane is bent by the inverse map, so in this view every month is equally high, near or far,
+     left or right. The Cobalt keeps its place in the world (m even steps), which sets the height of a month. */
+  function scaleFor(pose, m) {
+    const up = new THREE.Vector3(0, 1, 0).applyQuaternion(pose.q), back = new THREE.Vector3(0, 0, 1).applyQuaternion(pose.q);
+    const [U, M] = [-LANE_X, LANE_X].map((x) => { const r = new THREE.Vector3(x, 0, -Z0).sub(pose.p), d = -back.dot(r); return { A: -(up.z * d + up.dot(r) * back.z) / (d * d), B: back.z / d }; });
+    const a = 1 + U.B * m * PITCH;
+    uz.bend(a, U.B); my.bend(a * M.A / U.A, M.B);
+    monthPx = U.A * PITCH / a * stage.size.h / (pose.f[2] - pose.f[3]);
   }
 
   /* ── close views ──
@@ -431,7 +421,8 @@ export async function mount({ el, QN, mode }) {
     if (stage.size.w < 2 || stage.size.h < 2) return;
     drawnKey = safeKey();
     if (view !== "intro") { litU = Math.min(carM, cap); litM = Math.min(S.monthsMY, cap); }
-    const z = carZ(carM);
+    chooseYears();
+    const rest = restPose(carM), z = carZ(carM);      // first: it sets the scale of both strips
     if (lastZ !== null && z !== lastZ) cobalt.roll(z - lastZ);
     lastZ = z;
     cobalt.group.position.set(-LANE_X, 0, z);
@@ -441,45 +432,53 @@ export async function mount({ el, QN, mode }) {
     beds[0](litU); beds[1](litM); plates.forEach((p) => p && p.show(plateK));
     uz.set({ count: litU, from: 0, to: litU, tail: smooth(cap + 1, cap + 16, carM) });
     my.set({ count: litM, from: 0, to: litM, tail: 0 });
-    labelItems.forEach((it, i) => labels.setAlpha(i, clamp(((it.lit === "u" ? litU : litM) - (it.k * 12 - 1.2)) / 1.2) * 0.92));
-    const rest = restPose(carM);
+    placeLabels();
     applyPose(camera, film < 1 ? filmPose(film, rest) : visit && visitK > 0 ? visitWay(visit, visitK, rest) : rest);
     const b = film < FILM[kindOf()].keys[0].t ? onScreen(saga) : null, { w, h } = stage.size;      // on its way in, the Saga is drawn only once it is whole in the picture
     saga.group.visible = film >= FILM[kindOf()].keys[0].t || !!b && b.l > 1 && b.r < w - 1 && b.t > 1 && b.b < h - 1;
-    showFair(z); placeTools();
+    placeTools();
   }
 
-  /* ── on top of the picture: the outline of the sample pair, the round buttons beside the cars ── */
-  const boxV = new THREE.Vector3();
-  function onScreen(car, p = car.group.position, size = car.size) {       // the box of a car in the picture, px of the stage; null when it is not all in front of the camera
-    const { w, h } = stage.size, o = { l: Infinity, r: -Infinity, t: Infinity, b: -Infinity };
+  /* ── on top of the picture: the line at the sample income, the round buttons beside the cars ── */
+  const boxV = new THREE.Vector3(), inPicture = (x, y, z) => { boxV.set(x, y, z).applyMatrix4(camera.matrixWorldInverse); if (boxV.z > -0.3) return null; boxV.applyMatrix4(camera.projectionMatrix); return [(boxV.x + 1) / 2 * stage.size.w, (1 - boxV.y) / 2 * stage.size.h]; };
+  function onScreen(car, p = car.group.position, size = car.size, foot = 0) {       // the box of a car in the picture, px of the stage; null when it is not all in front of the camera
+    const o = { l: Infinity, r: -Infinity, t: Infinity, b: -Infinity };
     for (const x of [-0.5, 0.5]) for (const y of [0, 1]) for (const z of [-0.5, 0.5]) {
-      boxV.set(p.x + x * size.width, y * size.height, p.z + z * size.length).applyMatrix4(camera.matrixWorldInverse); if (boxV.z > -0.3) return null;
-      boxV.applyMatrix4(camera.projectionMatrix);
-      const px = (boxV.x + 1) / 2 * w, py = (1 - boxV.y) / 2 * h;
-      o.l = Math.min(o.l, px); o.r = Math.max(o.r, px); o.t = Math.min(o.t, py); o.b = Math.max(o.b, py);
+      const q = inPicture(p.x + x * size.width, y ? size.height : foot, p.z + z * size.length); if (!q) return null;
+      o.l = Math.min(o.l, q[0]); o.r = Math.max(o.r, q[0]); o.t = Math.min(o.t, q[1]); o.b = Math.max(o.b, q[1]);
     }
     return o;
   }
   const tools = el.parentElement ? el.parentElement.querySelector(".road-tools") : null, again = stage.still ? null : document.querySelector(".hero-again");
   const btn = {}, tag = tools && tools.querySelector(".fair");
   if (tools) tools.querySelectorAll(".car-btn").forEach((b) => { btn[b.dataset.car] = b; });
-  function showFair(z) {
-    fairM = QN.sample ? QN.sample() : 0;
-    const zf = carZ(fairM), far = Math.abs(z - zf), one = 2 * cobHalf;
-    fairK = !fairM || S.bad || view === "intro" || visitK > 0 ? 0 : smooth(1, 1.22, far / one);
-    if (fair) fair.set({ k: fairK, months: fairM, lit: litU, z: zf, px: [2.6 / stage.size.w, 2.6 / stage.size.h], front: zf > z });
-    else if (fairK > 0) needFair();
-  }
-  let asked = false;
-  function needFair() {      // 12 KB, asked for only when somebody types another income
-    if (asked) return; asked = true;
-    loadLite().then((lite) => { if (dead) return; fair = fairPair(lite, cobHalf); scene.add(fair.group, fair.slabs); stage.invalidate(); }).catch(() => {});
-  }
   const put = (node, x, y) => { node.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`; };
+  /* The line at the sample income starts beside the strip (or the car that hides the place); its words stand right of it between the two cars.
+     Where that is too narrow (phones) they hang under the line when the strip runs past it, else they stand on it, over the roof of the red car. */
+  let wordSize = null;
+  function placeWords(p, ox, oy) {
+    const { w } = stage.size, floor = inPicture(0, 0, 0)[1] - 3, past = carM > sampleM;
+    const body = (car) => { const s = car.size, at = car.group.position; return [onScreen(car, at, { width: s.width, height: 0.72 * s.height, length: s.length }), onScreen(car, at, { width: 0.72 * s.width, height: s.height, length: 0.5 * s.length }, 0.7 * s.height)].filter(Boolean); };
+    const left = body(cobalt), right = body(saga), level = (b) => p[1] > b.t - 3 && p[1] < b.b + 3;
+    const x = Math.max(p[0] + 3, ...left.filter(level).map((b) => b.r + 5)), end = Math.min(w - 8, ...right.filter(level).map((b) => b.l - 5));
+    const lean = past ? (inPicture(-LANE_X + SLAB_W / 2, 0, uz.zAt(sampleM + 1))[0] - p[0]) / monthPx : 0;      // the strip leans towards the words: so much for each px up
+    if (!wordSize) { tag.style.cssText += "; --line: 0px; --up: 0px; --in: 0px"; wordSize = ["", "under", "over"].map((name) => { tag.className = "fair " + name; return [tag.offsetWidth, tag.offsetHeight]; }); }
+    const [beside, under, over] = wordSize; let spot = null;
+    const test = (name, [tw, th], t, line, up = 0) => {
+      const inset = line ? 0 : Math.max(0, p[1] - t) * lean, l = x + line + inset;
+      if (spot || l + tw > w - 6 || t + th > floor || [...left, ...right].some((b) => l < b.r + 4 && l + tw > b.l - 4 && t < b.b && t + th > b.t)) return;
+      spot = { name, y: t, line: line || Math.min(tw + inset, end - x), up, inset };
+    };
+    for (let n = 44; n >= 16; n -= 4) test("", beside, p[1] - beside[1] / 2, n);
+    if (past) test("under", under, p[1], 0);
+    for (let up = 0; up <= 60; up += 3) { test("over", over, p[1] - up - over[1], 0, up); test("over slim", under, p[1] - up - under[1], 0, up); }
+    if (!spot) spot = { name: "over", y: p[1] - over[1], line: over[0], up: 0, inset: 0 };
+    tag.className = "fair " + spot.name; [["--line", spot.line], ["--up", spot.up], ["--in", spot.inset]].forEach(([k, v]) => tag.style.setProperty(k, v.toFixed(1) + "px"));
+    put(tag, ox + x, oy + spot.y);
+  }
   function placeTools() {
     if (!tools) return;
-    const { w, h } = stage.size, ox = el.offsetLeft, oy = el.offsetTop, s = safeRect(), top = parseFloat(css().getPropertyValue("--hh")) || 0, spots = [];
+    const { w, h } = stage.size, ox = el.offsetLeft, oy = el.offsetTop, s = safeRect();
     tools.classList.toggle("on", view !== "intro");
     [[cobalt, -1], [saga, 1]].forEach(([car, side]) => {
       const b = btn[car.name]; if (!b) return;
@@ -489,21 +488,16 @@ export async function mount({ el, QN, mode }) {
       const x = clamp((side < 0 ? box.l : box.r) + side * out, 24, w - 24), y = clamp(box.t + lerp(0.14, 0.08, near) * (box.b - box.t), s.t + 24, s.b - 24);
       const word = QN.t(open ? "car_back" : "car_zoom");
       if (b.title !== word) { b.title = word; b.setAttribute("aria-label", word); }
-      b.classList.toggle("back", open); put(b, ox + x - 22, oy + y - 22); spots.push([x, y]);
+      b.classList.toggle("back", open); put(b, ox + x - 22, oy + y - 22);
     });
     if (tag) {
-      const k = fair ? fairK : 0; tag.style.opacity = k.toFixed(2); tag.style.visibility = k > 0.02 ? "" : "hidden";
-      if (k > 0.02) {
-        const box = onScreen(null, { x: -LANE_X, z: carZ(fairM) }, cobalt.size), tw = tag.offsetWidth, th = tag.offsetHeight;
-        let x = Math.max(4, box.l + 0.06 * (box.r - box.l) - 8 - tw), y = clamp(box.t - 0.1 * th, s.t, h);
-        spots.forEach(([bx, by]) => {      // a button is in the way: stand on its other side, or above it where the screen ends
-          if (bx + 22 <= x || bx - 22 >= x + tw || by + 22 <= y || by - 22 >= y + th) return;
-          if (bx - 24 - tw >= 4) x = bx - 24 - tw; else y = Math.max(s.t, by - 20 - th);
-        });
-        put(tag, ox + x, oy + y);
-      }
+      sampleM = QN.sample ? QN.sample() : 0;
+      const p = inPicture(-LANE_X + SLAB_W / 2, 0, uz.zAt(sampleM));
+      sampleK = !sampleM || !p || S.bad || view === "intro" || visitK > 0 ? 0 : smooth(1, 1.22, Math.abs(carM - sampleM) * PITCH / (2 * cobHalf));
+      tag.style.opacity = sampleK.toFixed(2); tag.style.visibility = sampleK > 0.02 ? "" : "hidden";
+      if (sampleK > 0.02) placeWords(p, ox, oy);
     }
-    if (again) { const ok = canPlay(); if (again.hidden) again.hidden = false; again.classList.toggle("off", !ok); }
+    if (again) { if (again.hidden) again.hidden = false; again.classList.toggle("off", view === "intro" || !canPlay()); }      // offered when the move has ended
   }
   stage.onUpdate(sync);
   let ro = null;
@@ -551,7 +545,7 @@ export async function mount({ el, QN, mode }) {
     if (view === "intro") toRest(); else { leave(); drive(); }
     keepInView();
   };
-  const onLang = () => { S = QN.state(); buildLabels(); writePlates(); };
+  const onLang = () => { S = QN.state(); wordSize = null; buildLabels(); writePlates(); };
   document.addEventListener("qn:calc", onCalc);
   document.addEventListener("qn:lang", onLang);
 
@@ -578,7 +572,7 @@ export async function mount({ el, QN, mode }) {
   function keepInView() {
     if (!typing || !pay || !built) return;
     const seen = vv ? vv.height : window.innerHeight, y0 = window.scrollY, room = parseFloat(css().getPropertyValue("--hh")) || 0;
-    const z = S.bad ? 0 : S.over ? fairM : S.months, p = restPose(carM), keep = { p: camera.position.clone(), q: camera.quaternion.clone(), m: camera.projectionMatrix.clone(), i: camera.projectionMatrixInverse.clone() };
+    const z = S.bad ? 0 : S.over ? sampleM : S.months, p = restPose(carM), keep = { p: camera.position.clone(), q: camera.quaternion.clone(), m: camera.projectionMatrix.clone(), i: camera.projectionMatrixInverse.clone() };
     applyPose(camera, restPose(targetM(S))); const box = onScreen(null, { x: -LANE_X, z: carZ(z) }, cobalt.size); applyPose(camera, p);
     camera.position.copy(keep.p); camera.quaternion.copy(keep.q); camera.projectionMatrix.copy(keep.m); camera.projectionMatrixInverse.copy(keep.i); camera.updateMatrixWorld(true);
     if (!box) return;
@@ -642,13 +636,13 @@ export async function mount({ el, QN, mode }) {
   carM = targetM(S); built = true;
   const playIntro = canPlay();      // (an income kept by the browser may not allow it)
   if (playIntro) { view = "intro"; film = 0; litU = 0; litM = 0; }
-  stage.onResize(() => { if (kindOf() !== labelKind) buildLabels(); sync(); });      // also when nothing is drawn (out of sight): the buttons must not keep places of another width
+  stage.onResize(() => { if (kindOf() !== labelKind) buildLabels(); wordSize = null; sync(); });      // also when nothing is drawn (out of sight): the buttons must not keep places of another width
   stage.drawNow();
   if (playIntro) intro();
   /* the page's result appears softly on the two plates, as soon as the letters are there */
   const pv = document.querySelector("#res-uz .pv");
   writePlates();
-  fontsReady(pv ? [`800 60px ${getComputedStyle(pv).fontFamily}`] : []).then(() => { if (dead) return; writePlates(); stage.tween({ key: "plates", delay: 120, dur: 600, ease: ease.inOutSine, update: (k) => { plateK = k; } }); });
+  fontsReady(pv ? [`800 60px ${getComputedStyle(pv).fontFamily}`] : []).then(() => { if (dead) return; wordSize = null; writePlates(); stage.tween({ key: "plates", delay: 120, dur: 600, ease: ease.inOutSine, update: (k) => { plateK = k; } }); });
 
   /* tool hooks: show("beauty" | "rest" | "cobalt" | "saga") cuts to a view; poster(kind) returns the beauty frame at poster size */
   hook.show = (v) => {
