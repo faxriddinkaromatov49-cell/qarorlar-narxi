@@ -1,7 +1,8 @@
 """Error-bounded reduction of a dense panel. A vertex is pulled into a neighbour only when every dense point it stood for stays within three limits:
 distance to the new triangle (tol), angle between the true normal and the interpolated one (ang, radians: this keeps reflections clean) and,
 on a border, distance to the new border edge (edge). The angle limit is tighter on nearly flat metal, where a small error bends a wide reflection,
-and looser in folds, where stripes are narrow anyway (flat = 1 switches that off). Vertices keep the exact position and normal of the smooth surface."""
+and looser in folds, where stripes are narrow anyway (flat = 1 switches that off). row = a number per point: points of one row (the edge of a fold) are
+only pulled along that row, so a fold stays one clean line. Vertices keep the exact position and normal of the smooth surface."""
 import numpy as np
 from numba import njit
 CAP = 40
@@ -31,7 +32,7 @@ def _score(s, V, N, A, B, C, m, tol, ang, edge):
 
 
 @njit(cache=True)
-def _run(V, N, F, bn, bp, loop, start, size, lof, pos, fixed, mid, tol, ang, edge, steps, long):
+def _run(V, N, F, bn, bp, loop, start, size, lof, pos, fixed, mid, tol, ang, edge, steps, long, row):
     n, m = len(V), len(F); vt = np.full((n, CAP), -1, np.int32); vc = np.zeros(n, np.int32); live = np.ones(m, np.bool_); here = np.ones(n, np.bool_); head = np.full(m, -1, np.int32); nxt = np.full(n, -1, np.int32); dirty = np.ones(n, np.bool_)
     for t in range(m):
         for k in range(3): v = F[t, k]; vt[v, vc[v]] = t; vc[v] += 1
@@ -70,6 +71,7 @@ def _run(V, N, F, bn, bp, loop, start, size, lof, pos, fixed, mid, tol, ang, edg
                 best, take, bm = 1e18, -1, 0
                 for ic in range(nc):
                     a = cand[ic]; mm = 0; ok = True; shared = 0
+                    if row[b] > 0 and row[a] != row[b] and bn[b] < 0: continue
                     if vc[a] + vc[b] - 2 > CAP - 2: continue
                     for i in range(vc[b]):
                         t = vt[b, i]
@@ -125,7 +127,7 @@ def _run(V, N, F, bn, bp, loop, start, size, lof, pos, fixed, mid, tol, ang, edg
     return F, live
 
 
-def reduce(V, N, F, tol=.0009, ang=.035, edge=.0009, corner=24, long=.40, flat=1.0, fold=1.0):
+def reduce(V, N, F, tol=.0009, ang=.035, edge=.0009, corner=24, long=.40, flat=1.0, fold=1.0, row=None):
     from panels import border
     V = np.ascontiguousarray(V, float); N = np.ascontiguousarray(N, float); F = np.ascontiguousarray(F, np.int32).copy(); n = len(V); bn = np.full(n, -1, np.int32); bp = bn.copy(); lof = bn.copy(); pos = bn.copy(); fixed = np.zeros(n, bool); mid = np.abs(V[:, 0]) < 1e-6; L = border(F); start, size, o = [], [], 0
     for k, l in enumerate(L):
@@ -135,5 +137,5 @@ def reduce(V, N, F, tol=.0009, ang=.035, edge=.0009, corner=24, long=.40, flat=1
         E = np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]); E = np.vstack([E, E[:, ::-1]]); k = np.linalg.norm(N[E[:, 0]] - N[E[:, 1]], axis=1) / (np.linalg.norm(V[E[:, 0]] - V[E[:, 1]], axis=1) + 1e-6); w = np.bincount(E[:, 0], minlength=n) + 1e-9; k = np.bincount(E[:, 0], k, n) / w                 # bending, radians per metre
         for _ in range(4): k = np.bincount(E[:, 0], k[E[:, 1]], n) / w
         ang = ang * np.exp(np.interp(np.log(k + 1e-6), np.log([.7, 2.0, 12.0]), np.log([flat, 1.0, fold])))
-    ang = np.broadcast_to(np.asarray(ang, float), (n,)).copy(); mid = mid & (bn >= 0); G, live = _run(V, N, F, bn, bp, np.concatenate(L).astype(np.int32), np.array(start, np.int32), np.array(size, np.int32), lof, pos, fixed, mid, tol, ang, edge, np.array([.04, .1, .2, .35, .5, .65, .8, .9, 1.0]), long)
+    ang = np.broadcast_to(np.asarray(ang, float), (n,)).copy(); mid = mid & (bn >= 0); G, live = _run(V, N, F, bn, bp, np.concatenate(L).astype(np.int32), np.array(start, np.int32), np.array(size, np.int32), lof, pos, fixed, mid, tol, ang, edge, np.array([.04, .1, .2, .35, .5, .65, .8, .9, 1.0]), long, np.zeros(n, np.int32) if row is None else np.asarray(row, np.int32))
     G = G[live]; use = np.unique(G); m = np.full(n, -1); m[use] = np.arange(len(use)); return V[use], N[use], m[G]

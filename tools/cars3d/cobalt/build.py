@@ -23,7 +23,7 @@ class Edges:
 EDGE = Edges(); face3 = lambda pts, step=.008: FACE.to3d(smooth(pts, step) * [1, 1])
 holes3 = {}
 for name in ("GRILLE_UP", "GRILLE_LOW", "INTAKE"): holes3[name] = EDGE.mark("mouth" if name == "INTAKE" else "hole", face3(getattr(L, name)))
-EDGE.mark("lamp", L.HEAD); EDGE.mark("lamp", L.TAIL_L); arches = {c: EDGE.mark("arch", SIDE.to3d(L.arch(c)[1:-1])) for c in (S.AXLE_F, S.AXLE_R)}
+EDGE.mark("lamp", L.HEAD); EDGE.mark("lamp", L.TAIL_L); arches = {c: EDGE.mark("arch", SIDE.to3d(np.vstack([[[c + S.ARCH_R, y] for y in (.285, .300, .315)], L.arch(c)[1:-1], [[c - S.ARCH_R, y] for y in (.315, .300, .285)]]))) for c in (S.AXLE_F, S.AXLE_R)}
 for c in (L.SCREEN_SIDE, L.SCREEN_TOP, L.REAR_TOP, L.REAR_SIDE, L.REAR_LOW[8:], SIDE.to3d(L.WINDOWS)): EDGE.mark("window", c)
 z = np.arange(-2.2, 2.2, .01); low = np.stack([np.full(len(z), .80), under(z) + .010, z], 1); EDGE.mark("low", low)
 for zz in (2.0, 2.1, 2.2, -2.0, -2.1, -2.2): EDGE.mark("low", np.stack([np.linspace(0, .8, 60), np.full(60, under(zz) + .010), np.full(60, zz)], 1))
@@ -48,7 +48,7 @@ def mirror_closed(chart, *curves):
 say("lines ready"); dense = []
 arch_f = np.concatenate([L.arch(S.AXLE_F, .006)]); arch_r = L.arch(S.AXLE_R, .006)
 def offsets(c, ks): return np.concatenate([L.arch(c, k)[6:-6] for k in ks])
-zc = np.arange(-.92, 1.03, .016); crease = np.concatenate([np.stack([zc, f(zc) + d], 1) for f in (S.DOOR_CREASE, S.SILL_LEDGE) for d in (-.045, -.026, -.013, -.0045, .0005)])
+zc = np.arange(-.92, 1.03, .009); crease = np.concatenate([np.stack([zc, f(zc) + d], 1) for f in (S.DOOR_CREASE, S.SILL_LEDGE) for d in (-.045, -.026, -.013, -.0045, .0005)])
 feature = np.concatenate([offsets(S.AXLE_F, (.018, .030, .045, .062)), offsets(S.AXLE_R, (.018, .030, .045, .062)), crease])
 # side: wing, doors, pillars with roof rail, quarter, sill
 zz = np.linspace(-1.56, 1.62, 60); lowline = np.stack([zz, under(zz) + .010], 1)
@@ -83,7 +83,15 @@ PLATE = smooth([(-.30, .589), (.462, .589, "c"), (.448, .560), (.395, .452), (.3
 dense += skin(TAIL, bump_r, [arch_in(TAIL, S.AXLE_R), Polygon(TAIL.to2d(recess)).buffer(.004)], TAIL.to2d(SIDE.to3d(offsets(S.AXLE_R, (.018, .030, .045, .062)))), h=.012, fine=1.2)
 say("rear bumper", sum(len(d[2]) for d in dense), "dense triangles")
 TOL, ANG, EDG, FLAT, FOLD = .0009, .027, .0014, .42, 2.2                                                   # limits of the reduction: metres, radians, metres
-thin = lambda ds: [reduce(V, N, F, TOL * f, ANG * f, EDG * f, flat=FLAT, fold=FOLD) for V, N, F, f in ds]; panels = thin(dense); say("reduced to", sum(len(p[2]) for p in panels), [len(p[2]) for p in panels])
+
+def rows_of(V):
+    """Numbers the points that lie on the edges of the folds (door crease, sill ledge, bumper shoulder, grille shield)."""
+    x, y, z = np.abs(V[:, 0]), V[:, 1], V[:, 2]; u = np.arctan2(x, np.maximum(z - 1.25, 1e-3)); r = np.zeros(len(V), int); k = 0
+    for t, on in ((y - S.DOOR_CREASE(z), np.abs(z) < 1.05), (y - S.SILL_LEDGE(z), np.abs(z) < 1.05)):
+        for d in (-.0045, .0005): k += 1; r[on & (np.abs(t - d) < 2e-5)] = k
+    for d in (-.002, .004): k += 1; r[(z > 1.55) & (u < 1.0) & (np.abs(y - S.shoulder(u) - d) < 2e-5)] = k
+    return r
+thin = lambda ds: [reduce(V, N, F, TOL * f, ANG * f, EDG * f, flat=FLAT, fold=FOLD, row=rows_of(V)) for V, N, F, f in ds]; panels = thin(dense); say("reduced to", sum(len(p[2]) for p in panels), [len(p[2]) for p in panels])
 def with_flap(V, N, F):
     """The finished left side panel with the opening for the fuel flap cut in: only the triangles that the flap touches are replaced, so both sides of the car stay equal elsewhere."""
     q = SIDE.to2d(V); hole = Polygon(L.FUEL_FLAP).union(seams(SIDE, flap3)); hole = shapely.simplify(shapely.make_valid(Polygon(hole.exterior)), .0005); tri = shapely.polygons(q[F]); hit = shapely.intersects(tri, hole.buffer(.006)) & (N[F].mean(1)[:, 0] > .3)

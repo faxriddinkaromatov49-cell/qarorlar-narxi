@@ -164,10 +164,10 @@ house = shapely.make_valid(Polygon(np.concatenate([SIDE.to2d(c) for c in (L.SCRE
 roof_in = shapely.unary_union([SCREEN, REAR, mirrored(TOP, L.SCREEN_TOP[::-1], L.GUTTER, L.REAR_TOP).buffer(.030)]); lining(TOP, roof_in.intersection(half["top"]), [screen_clear, rear_clear], .020)
 def slab(rows, d): car.add("cabin", "interior", *toward(grid(rows), d), mirror=True)
 def under_glass(z0, bow, xs_): q = np.array([(z0 + bow * x * x, x) for x in xs_]); P = TOP.to3d(q); return P - S.normal(P) * .0075
-slab([[(0, .33, .98), (0, .33, -.86)], [(.846, .33, .98), (.846, .33, -.86)]], (0, 1, 0))
+slab([[(0, .33, .98), (0, .33, -.86)], [(.830, .33, .98), (.830, .33, -.86)]], (0, 1, 0))
 X4 = np.array([0, .27, .50, .665]); f_ = under_glass(1.330, -.27, X4); row = lambda k, y, z, X: np.stack([X * k, np.full(4, y), np.full(4, z)], 1)
-slab([f_, row(1.19, 1.012, 1.00, X4), row(1.21, .975, .945, X4), row(1.272, .70, .915, X4), row(1.272, .33, .930, X4)], (0, .7, -1))
-X4 = np.array([0, .24, .44, .60]); f_ = under_glass(-1.758, .27, X4); slab([row(1.41, .33, -.40, X4), row(1.41, .53, -.42, X4), row(1.41, .57, -.80, X4), row(1.40, .80, -1.10, X4), row(1.315, 1.09, -1.28, X4), f_], (0, 1, 1))
+slab([f_, row(1.19, 1.012, 1.00, X4), row(1.21, .975, .945, X4), row(1.262, .70, .915, X4), row(1.248, .33, .930, X4)], (0, .7, -1))
+X4 = np.array([0, .24, .44, .60]); f_ = under_glass(-1.758, .27, X4); slab([row(1.383, .33, -.40, X4), row(1.40, .53, -.42, X4), row(1.40, .57, -.80, X4), row(1.40, .80, -1.10, X4), row(1.315, 1.09, -1.28, X4), f_], (0, 1, 1))
 for x in (.37,): car.add("seat", "interior", *block((x, .60, .18), (.50, .16, .50), .05, steps=1), mirror=True, angle=60); q = np.array([[1, 0, 0], [0, .966, -.259], [0, .259, .966]]); car.add("seat", "interior", *block((x, .88, -.13), (.50, .62, .13), .09, q, 1), mirror=True, angle=60); car.add("seat", "interior", *block((x, 1.24, -.235), (.26, .16, .10), .06, q, 2), mirror=True, angle=60)
 sw = np.array([0, .42, -.90]); u, v, a = frame(-sw); t = np.linspace(0, 2 * np.pi, 17); car.add("wheel rim", "interior", *tube(np.array([.37, .97, .70]) + .185 * (u * np.cos(t)[:, None] + v * np.sin(t)[:, None]), .014, 5, False))
 say("cabin", car.triangles())
