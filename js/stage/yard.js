@@ -21,6 +21,7 @@ import {
   THREE, createStage, createDuskWorld, fitPose, applyPose, clamp, token
 } from "./core.js";
 import { loadLite } from "./cars.js";
+import { loadLand, STRIP } from "./land.js";
 
 /* cols: cars per row · bay: one parking bay, metres · gap: metres between two lots · strip: free asphalt beyond the line and before it (on phones
    the two side labels stand there, so it is wide) · safe: where the cars
@@ -131,6 +132,7 @@ export async function mount({ el, QN, mode, first = true }) {
   let lite;
   try { lite = await loadLite(); } catch (e) { stage.destroy(); if (hooks.yard === hook) delete hooks.yard; throw e; }
   if (dead) return { destroy };
+  const soil = await loadLand(stage); if (dead) return { destroy };
 
   /* light, haze and sky colours come from the shared evening; its ground and dome are made for a low camera and stay hidden */
   const world = createDuskWorld(stage, { silhouettes: false });
@@ -348,52 +350,39 @@ export async function mount({ el, QN, mode, first = true }) {
     return { kind, S, group, cars, shadow, glare, beam, wake, outline, ground, sky, carMat, lotW, stepX, cx, zNear, zFar, zEnd, halfAll, zAway, longest, homeRows, awayRows, uLamp, N, movers, length: lite.size.length };
   }
 
-  /* Sky, far trees and a few warm lights, drawn on the picture plane above the line where the land dissolves (uH, NDC). */
+  /* The evening behind the yard, drawn on the picture plane above the line where the land dissolves (uH, NDC): the sky, and the ready strip of
+     country of js/stage/land.js twice, small and pale far behind, then nearer: the same trees, houses and hedge as beside the two roads. */
   function backdrop(group, kind) {
     const uH = { value: 0.6 }, uAspect = { value: 2 };
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, fog: true,
-      uniforms: Object.assign(THREE.UniformsUtils.merge([THREE.UniformsLib.fog]), { uH, uAspect }),
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), soil.owns(new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, fog: true,
+      uniforms: Object.assign(THREE.UniformsUtils.merge([THREE.UniformsLib.fog]), { uH, uAspect, uLand: { value: soil.texture }, uTree: { value: kind === "l" ? 0.46 : 0.40 } }),
       vertexShader: `varying vec2 vN; void main() { vN = position.xy; gl_Position = vec4( position.xy, 1.0, 1.0 ); }`,
       fragmentShader: /* glsl */`
-        varying vec2 vN; uniform float uH; uniform float uAspect;
+        varying vec2 vN; uniform float uH, uAspect, uTree; uniform sampler2D uLand;
         #include <fog_pars_fragment>
         ${NOISE}
-        /* poplars in rows, with gaps: height of the silhouette (share of the sky's height) at x */
-        float poplars( float x, float s, float seed ) {
-          float h = 0.0;
-          for ( int i = - 1; i <= 1; i ++ ) {
-            float c = floor( x * s ) + float( i ), r = yHash( vec2( c, seed ) ), r2 = yHash( vec2( c, seed + 7.0 ) ), row = yNoise( vec2( c * 0.11, seed ) );
-            float d = abs( x * s - c - 0.5 - ( r2 - 0.5 ) * 0.5 ) / ( 0.34 + 0.20 * r2 );
-            h = max( h, smoothstep( 0.42, 0.60, row ) * ( 0.62 + 0.38 * r ) * pow( max( 1.0 - pow( d, 1.55 ), 0.0 ), 0.62 ) );
-          }
-          return h;
-        }
-        /* low flat houses */
-        float houses( float x, float s, float seed ) {
-          float c = floor( x * s ), r = yHash( vec2( c, seed ) ), f = abs( fract( x * s ) - 0.5 );
-          return step( 0.52, r ) * ( step( f, 0.26 + 0.18 * r ) * ( 0.62 + 0.38 * yHash( vec2( c, seed + 3.0 ) ) ) + step( f, 0.10 ) * 0.34 * step( 0.76, r ) );
+        /* x, y: from the horizon, in halves of the picture's height; h: height of the strip in the same measure; haze: at the foot, at the top */
+        vec4 country( float x, float y, float h, vec3 mist, vec2 haze ) {
+          float t = y / h; vec2 uv = vec2( x / ( h * ${STRIP.aspect.toFixed(4)} ), mix( ${STRIP.v1.toFixed(5)}, ${STRIP.v0.toFixed(5)}, clamp( t, 0.0, 1.0 ) ) );
+          vec4 c = texture2D( uLand, uv ) * step( 0.0, t ) * step( t, 1.0 );
+          float lamp = smoothstep( 0.24, 0.36, ( c.r - c.b ) / max( c.a, 1e-3 ) ) * step( 0.42, yHash( vec2( floor( uv.x + 0.31 ), 5.0 ) ) );      /* not in every house somebody is at home */
+          c.rgb = mix( c.rgb, mist * c.a, mix( haze.x, haze.y, smoothstep( 0.0, 0.75, t ) ) * ( 1.0 - 0.8 * lamp ) );
+          return c;
         }
         void main() {
-          float v = ( vN.y - uH ) / ( 1.0 - uH ), x = vN.x * uAspect, px = fwidth( v );
+          float v = ( vN.y - uH ) / ( 1.0 - uH ), x = vN.x * uAspect, y = vN.y - uH, h = uTree * ( 1.0 - uH );
           vec3 c = qnSkyAt( max( v, 0.0 ) * 9.0, vN.x * 34.0 );
           float cl = yNoise( vec2( x * 1.3 + 4.0, v * 7.0 ) ) * 0.65 + yNoise( vec2( x * 3.4, v * 17.0 + 7.0 ) ) * 0.35;
           c = mix( c, mix( QN_S3, QN_MAUVE, 0.55 ), smoothstep( 0.55, 0.8, cl ) * smoothstep( 0.25, 0.6, v ) * 0.28 );
-          /* the far band, as on the first screen: blue silhouettes that grow out of the haze */
-          vec3 dark = vec3( 0.078, 0.102, 0.192 ); float foot = smoothstep( - 0.01, 0.10, v );
-          float back = max( poplars( x, 44.0, 3.0 ) * 0.20, 0.016 + 0.045 * yNoise( vec2( x * 6.0, 1.0 ) ) );
-          float front = max( poplars( x + 5.0, 25.0, 19.0 ) * 0.36, houses( x + 1.7, 3.4, 23.0 ) * 0.125 );
-          c = mix( c, dark, ( 1.0 - smoothstep( back - px, back + px, v ) ) * 0.36 * foot );
-          c = mix( c, dark, ( 1.0 - smoothstep( front - px, front + px, v ) ) * 0.74 * foot );
-          /* a few lit windows */
-          float g = x * 15.0, id = floor( g ), on = step( 0.76, yHash( vec2( id, 41.0 ) ) );
-          vec2 q = vec2( ( fract( g ) - 0.3 - 0.4 * yHash( vec2( id, 5.0 ) ) ) / 15.0, ( v - 0.055 - 0.035 * yHash( vec2( id, 8.0 ) ) ) * ( 1.0 - uH ) );
-          float r = length( q ) / ( 2.0 * fwidth( vN.y ) + 1e-5 );
-          c += vec3( 1.0, 0.76, 0.46 ) * on * exp( - r * r * 0.9 ) * 0.70;
-          /* the land under the haze gets darker towards the yard */
-          c = mix( vec3( 0.105, 0.112, 0.160 ), c, smoothstep( - 0.42, 0.0, v ) );
+          vec3 mist = mix( vec3( 0.275, 0.292, 0.462 ), vec3( 0.415, 0.352, 0.505 ), exp( - vN.x * vN.x * 2.2 ) );
+          vec4 far = country( x + 3.1, y + 0.006, h * 0.66, mist, vec2( 0.80, 0.62 ) ), near = country( x + 0.35, y + 0.010, h, mist, vec2( 0.60, 0.24 ) );
+          c = c * ( 1.0 - far.a ) + far.rgb; c = c * ( 1.0 - near.a ) + near.rgb;
+          /* the fields in front of it, darker towards the yard */
+          vec3 land = mix( vec3( 0.098, 0.110, 0.158 ), mix( vec3( 0.090, 0.108, 0.180 ), mist, 0.60 ), smoothstep( - 0.40, 0.0, v ) );
+          c = mix( c, land, 1.0 - smoothstep( - 0.045, - 0.008, v ) );
           c += ( yHash( gl_FragCoord.xy ) - 0.5 ) / 255.0;
           gl_FragColor = vec4( c, 1.0 );
-        }` }));
+        }` })));
     m.frustumCulled = false; m.renderOrder = -10; group.add(m);
     return { mesh: m, uH, uAspect };
   }

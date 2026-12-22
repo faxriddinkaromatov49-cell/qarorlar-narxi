@@ -24,6 +24,7 @@ import {
   fitPose, lookPose, applyPose, ease, clamp, lerp, smooth, token
 } from "./core.js";
 import { loadCar } from "./cars.js";
+import { loadLand, treeLine, fieldGround, groupsOf, hedgeOf, cotton } from "./land.js";
 
 const LANE_X = 1.6;         // lane centres
 const PITCH = 0.58;         // one slab + one gap, metres
@@ -92,91 +93,47 @@ function markerPosts({ x = 5.5, from = -20, to = -350, step = 11 } = {}) {
   return mesh;
 }
 
-/* The far band of core.js, seen here through a long lens: turned so that poplars and lamp posts, not low buildings, stand
-   at the end of the road, and drawn as one flat paper-cut layer (nearest shapes first, each pixel once), as in the illustration. */
-function farBand(scene) {
-  const sink = { value: 0 };         // metres by which the faded foot of every shape reaches down into the haze
-  scene.children.forEach((o) => {
-    if (o.renderOrder !== -150 && o.renderOrder !== -149) return;
-    o.rotation.y = 162 * Math.PI / 180;
-    if (!o.isMesh) return;
-    o.geometry.setIndex(Array.from({ length: o.geometry.attributes.position.count }, (_, i) => i).reverse());
-    Object.assign(o.material, { depthWrite: true, depthTest: true, depthFunc: THREE.LessDepth });
-    o.material.onBeforeCompile = (s) => {
-      s.uniforms.uSink = sink;
-      s.vertexShader = "uniform float uSink;\n" + s.vertexShader.replace("#include <project_vertex>", "transformed.y -= uSink * step( position.y, 0.5 );\n#include <project_vertex>\n gl_Position.z = gl_Position.w * 0.99999; vColor.a *= smoothstep( 0.8, 5.0, position.y );");
-    };
-  });
-  return { tall(on) { sink.value = on ? 9 : 0; } };
+/* The country beside the road (js/stage/land.js), as it looks along the road through a long lens: whole trees on the horizon, small and far.
+   Toward the end of the road they stand farther away and lower than at the sides, so they are small both in the rest view (a lens of 16 degrees)
+   and in the close views of the cars (54 degrees). Under them the field runs on in rows to their feet. */
+function farBand(stage, soil) {
+  const far = (az) => lerp(900, 620, smooth(9, 17, Math.abs(az))), high = (az) => lerp(9.6, 21, smooth(7, 20, Math.abs(az)));      // metres
+  const arc = (side, k = 1, open = 1.15) => (t) => { const az = open + t / 900 * 57.3, a = az * Math.PI / 180, d = far(az) * k; return az > 76 ? null : { x: side * d * Math.sin(a), z: -d * Math.cos(a), tall: high(az) }; };
+  const country = treeLine(soil, { seed: 2026, air: LAND_AIR, place(add, r) {
+    for (const side of [-1, 1]) {
+      const end = 1180, lit = () => -side;                                                             // the glow stands at the end of the road
+      groupsOf(add, r, { from: 0, to: end, line: arc(side, 1.24, 1.0), gap: [5, 30], far: 0.46, lit, houses: 0, poles: 0, size: [0.62, 0.95] });      // pale trees far behind
+      hedgeOf(add, r, { from: -2, to: end, line: arc(side, 1.16, 0.2), high: (p) => p.tall * 0.50, far: 0.34 });
+      groupsOf(add, r, { from: 3, to: end, line: arc(side), gap: [9, 46], lit, houses: 5, poles: 0.10 });
+      hedgeOf(add, r, { from: -4, to: end, line: arc(side, 0.985, 0.2), high: (p) => p.tall * 0.27, behind: -6 });
+    }
+    for (let y = 138; y > 20.4; y -= Math.min(3.9, y * 0.09)) {                                         // rows of cotton, evenly spaced in the picture, closer together far away
+      const d = 19357 / y - 43, reach = d * Math.sin((d < 260 ? 62 : 24) / 57.3);
+      for (const side of [-1, 1]) for (let s = 7.0 + r() * 0.4; s < reach;) {
+        const h = 1.15 * (0.9 + r() * 0.25), w = h * 26.9 / 4, k = Math.floor(r() * 4), x = s + w / 2, q = d * (1 + (r() - 0.5) * 0.02);      // the first card ends exactly at the edge of the field
+        add("row", side * x, -Math.sqrt(q * q - x * x), h, { part: [k / 4, (k + 1) / 4], tone: 0.62 + r() * 0.16 });
+        s += w * 0.96;
+      }
+    }
+  } });
+  stage.scene.add(fieldGround([[-6.9, -1100, -20, -1048], [6.9, 1100, -20, -1048], [-7.3, 7.3, -60, -905]], { air: LAND_AIR, row: ROW, dusk: [120, 420, 0.12, 900] }), country.mesh);
+  /* the wide lens of the close views makes everything far away small: there the trees are a little taller than in the rest view */
+  return { tall(on) { country.set({ grow: (lens) => (on ? 2.0 * lerp(1.0, 1.05, smooth(2.5, 6, lens)) : lerp(1.62, 1.12, smooth(4, 12, lens))) }); } };
 }
+const LAND_AIR = { near: 40, far: 520, most: 0.74, tall: 9, open: [240, 860, 5, 27] }, ROW = 1.8;
 
-/* Cotton: plants in rows along the road, drawn as upright sprites from far to near. One draw call.
-   In a tall frame (phones) the camera stands higher and sees farther: there the field runs on, thinning out, until the haze takes it below the trees. */
-function cottonField(stage, { x0 = 6.9, rows = 30, row = 1.34, from = 14, to = -250, deep = -600 } = {}) {
-  const S = 160, V = 4, cv = document.createElement("canvas"); cv.width = S * V; cv.height = S;
-  const g = cv.getContext("2d"), r = rng(7);
-  for (let v = 0; v < V; v++) {
-    g.save(); g.translate(v * S, 0); g.beginPath(); g.rect(2, 0, S - 4, S); g.clip();
-    const leaf = (x, y, a, l, c) => { g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = c; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(l * 0.55, -l * 0.5, l, 0); g.quadraticCurveTo(l * 0.55, l * 0.5, 0, 0); g.fill(); g.restore(); };
-    for (let i = 0; i < 46; i++) { const h = Math.pow(r(), 0.8), y = S * (0.98 - h * 0.74), w = S * (0.40 - h * 0.20); leaf(S / 2 + (r() * 2 - 1) * w * 0.7, y, (r() * 2 - 1) * 2.6 - 1.2, S * (0.12 + r() * 0.1), ["#16212c", "#1b2a34", "#21333b", "#1a2733"][Math.floor(r() * 4)]); }
-    const n = 4 + Math.floor(r() * 3);
-    for (let i = 0; i < n; i++) {
-      const x = S * (0.5 + (r() - 0.5) * 0.56), y = S * (0.20 + r() * 0.44), k = S * (0.058 + r() * 0.026);
-      g.fillStyle = "#3a2f33"; [0, 1, 2].forEach((q) => { g.beginPath(); g.ellipse(x + (q - 1) * k * 0.9, y + k * 0.85, k * 0.42, k * 0.75, (q - 1) * -0.7, 0, 7); g.fill(); });
-      [["#a9b0c6", 0, 0.16], ["#d9ddea", -0.10, -0.06]].forEach(([c, ox, oy]) => { g.fillStyle = c; [[-0.62, 0.1, 0.72], [0.62, 0.1, 0.72], [0, -0.42, 0.78], [0, 0.36, 0.7]].forEach(([a, b, q]) => { g.beginPath(); g.arc(x + (a + ox) * k, y + (b + oy) * k, q * k * (c === "#a9b0c6" ? 1 : 0.86), 0, 7); g.fill(); }); });
-    }
-    g.restore();
-  }
-  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.NoColorSpace; tex.anisotropy = 4;
-  const plants = [];
-  for (let i = 0; i < rows; i++) for (const side of [-1, 1]) {
-    const x = x0 + i * row;
-    for (let z = from - r(), far = 0; z > to; z -= (0.42 + r() * 0.26) * (1 + 2.6 * far)) {      // farther away one plant stands for a few
-      far = smooth(20, 150, Math.hypot(x, z));
-      plants.push([side * (x + (r() - 0.5) * 0.16), z, (0.66 + r() * 0.26) * (1 + 0.2 * far), Math.floor(r() * V), 0.78 + r() * 0.24]);
-    }
-  }
-  /* the last stretch: one sprite stands for a clump of plants, the rows spread out with the distance so that they fill the picture */
-  for (let z = to + 95; z > deep; z -= 3.4 + r() * 1.6 - z * 0.004) for (const side of [-1, 1]) {
-    const wide = 15 - z * 0.19, n = 15;
-    for (let i = 0; i < n; i++) { const x = x0 + 0.4 + (i + r() * 0.9) / n * wide; plants.push([side * x, z - r() * 4, 1.05 + r() * 0.5 - z * 0.0016, V + Math.floor(r() * V), 0.72 + r() * 0.2]); }      // V and up: tall frame only
+/* Cotton: plants in rows along the road, near enough to be seen one by one. One draw call. */
+function cottonField(stage, soil, { x0 = 7.2, rows = 23, row = ROW, from = 14, to = -165 } = {}) {
+  const r = rng(7), plants = [];
+  for (let i = 0; i < rows; i++) for (const side of [-1, 1]) for (let z = from - r(); z > to;) {
+    const x = x0 + i * row, d = Math.hypot(x, z - 10), thin = smooth(24, 150, d);
+    const ripe = 0.42 + 0.30 * Math.sin(z * 0.11 + x * 0.5) * Math.sin(z * 0.031 + x * 0.17 + 2), k = r();                          // some patches are open, some not yet
+    plants.push([side * (x + (r() - 0.5) * 0.16), z, (0.78 + r() * 0.30) * (1 + 0.16 * thin), k < ripe * 0.55 ? 0 : k < ripe ? 2 : 1, (i % 2 ? 0.74 : 0.92) + r() * 0.22, 0]);
+    z -= (0.50 + r() * 0.30) * (1 + 2.4 * thin);      // farther away one plant stands for a few
   }
   plants.sort((a, b) => a[1] - b[1]);
-  const pos = new Float32Array(plants.length * 3), inf = new Float32Array(plants.length * 3);
-  plants.forEach(([x, z, h, v, b], i) => { pos.set([x, h * 0.47, z], i * 3); inf.set([h, v, b], i * 3); });
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute("position", new THREE.BufferAttribute(pos, 3)); geo.setAttribute("aInfo", new THREE.BufferAttribute(inf, 3));
-  const mat = new THREE.ShaderMaterial({
-    transparent: true, premultipliedAlpha: true, depthWrite: false, fog: true,
-    uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uMap: { value: null }, uH: { value: 1 }, uTall: { value: 0 }, uEnd: { value: new THREE.Vector2(to + 90, to) } }]),
-    vertexShader: /* glsl */`
-      attribute vec3 aInfo; uniform float uH, uTall; uniform vec2 uEnd; varying vec3 vInfo;
-      #include <fog_pars_vertex>
-      void main() {
-        vec4 mvPosition = modelViewMatrix * vec4( position, 1.0 );
-        gl_Position = projectionMatrix * mvPosition;
-        float last = step( ${(V - 0.5).toFixed(1)}, aInfo.y ), on = mix( 1.0, uTall, last );
-        gl_PointSize = on * aInfo.x * projectionMatrix[ 1 ][ 1 ] * uH * 0.5 / max( - mvPosition.z, 0.1 );
-        vInfo = vec3( aInfo.y - ${V.toFixed(1)} * last, aInfo.z, on * smoothstep( uEnd.y, uEnd.x, position.z ) );
-        #include <fog_vertex>
-      }`,
-    fragmentShader: /* glsl */`
-      uniform sampler2D uMap; varying vec3 vInfo;
-      #include <fog_pars_fragment>
-      void main() {
-        vec4 t = texture2D( uMap, vec2( ( floor( vInfo.x + 0.5 ) + clamp( gl_PointCoord.x, 0.02, 0.98 ) ) / ${V.toFixed(1)}, 1.0 - gl_PointCoord.y ) );
-        vec3 c = t.a > 0.0 ? t.rgb / max( t.a, 1e-3 ) : vec3( 0.0 );
-        c *= vInfo.y * vec3( 0.74, 0.78, 0.88 ) * mix( 1.0, 0.62, smoothstep( 12.0, 52.0, vFogDepth ) );      /* quiet in the distance: the lanes lead */
-        float f = qnFog( vFogDepth, fogNear, fogFar ), a = t.a * vInfo.z;
-        gl_FragColor = vec4( mix( c, qnHorizon( normalize( vQnDir ) ), f ) * a, a );
-      }`
-  });
-  tex.premultiplyAlpha = true; mat.uniforms.uMap.value = tex;
-  const points = new THREE.Points(geo, mat); points.frustumCulled = false; points.renderOrder = -90; points.name = "cotton";
-  const fit = () => { mat.uniforms.uH.value = stage.size.h * stage.size.dpr; };
-  fit(); stage.onResize(fit);
-  const tall = (on) => { mat.uniforms.uTall.value = on ? 1 : 0; mat.uniforms.uEnd.value.set(on ? deep + 330 : to + 90, on ? deep : to); };
-  return { points, setHeight(px) { mat.uniforms.uH.value = px; }, fit, tall };
+  const c = cotton(soil, plants, { air: LAND_AIR, near: 0.80, far: 0.54, quiet: [12, 62] });
+  return { points: c.points, setHeight: c.setHeight, fit: c.fit, tall() {} };
 }
 
 export async function mount({ el, QN, mode }) {
@@ -213,12 +170,13 @@ export async function mount({ el, QN, mode }) {
   try { [makeCobalt, makeSaga] = await Promise.all([loadCar("cobalt"), loadCar("saga")]); }
   catch (e) { stage.destroy(); if (hooks.hero === hook) delete hooks.hero; throw e; }
   if (dead) return { destroy };
+  const soil = await loadLand(stage); if (dead) return { destroy };
 
   /* ── scene ── */
   const world = createDuskWorld(stage, { fogNear: 18, fogFar: 400, road: { start: { z: 0, w: 0.30, half: 4.3 }, dash: { len: 3, gap: 4.5, w: 0.12, x: 0, to: -1.4 } } });
   const cobalt = makeCobalt(), saga = makeSaga();
   [cobalt, saga].forEach((c) => c.group.children.forEach((o) => { if (o.isSprite && o.position.z < 0) o.visible = false; }));      // the cars are seen from the front only: the glare of the tail lamps is not needed here
-  const band = farBand(scene), cotton = cottonField(stage), land = (kind) => [band, cotton].forEach((o) => o.tall(kind === "p"));
+  const band = farBand(stage, soil), cotton = cottonField(stage, soil), land = (kind) => [band, cotton].forEach((o) => o.tall(kind === "p"));
   scene.add(cobalt.group, saga.group, markerPosts(), cotton.points); cobHalf = cobalt.size.length / 2; sagaHalf = saga.size.length / 2;
   const laneOpts = { z0: -Z0, pitch: PITCH, gap: GAP, width: SLAB_W, max: cap, yearEvery: 12 };
   const uz = createSlabLane(Object.assign({ x: -LANE_X, color: token("--uz", "#4d97ee"), markLeft: LABEL.w + LABEL.gap + 0.12, markRight: 0.12 }, laneOpts));
