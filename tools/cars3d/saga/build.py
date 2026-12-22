@@ -57,7 +57,7 @@ def rows(u, base=False):                                       # rows of vertice
     fa, fc = np.array([[-.02, -.011, -.006, -.002, .002, .006, .011, .02]]), np.array([[-.032, -.021, -.0135, -.008, -.0045, -.0015, .0015, .0045, .008, .0135, .021, .032]])
     return np.concatenate([s + [[.002, .006, .011, .017, .024]], s + .034 + (a - .034 - s - .034) * n(6), a + fa, a + .034 + (c - .046 - a - .034) * n(22), c + fc, c + .046 + (t - .013 - c - .046) * n(15), t + [[-.008, -.004, 0, .004, .008, .013, .019]], t + .028 + .70 * n(80)], 1)
 for p in panel:                                                
-    skin(SIDE, p, "paint", "side", grid=(.014, .006), err=.0009, ang=.030, rows=rows, edge=.005, lipped=dict(one=True, tol=.0014, depth=lambda P: np.where(P[:, 1] > 1.0, .0255, np.where((P[:, 1] < .66) & (np.minimum(np.hypot(P[:, 1] - YW, P[:, 2] - ZF), np.hypot(P[:, 1] - YW, P[:, 2] - ZR)) < .36), .014, .010))))
+    skin(SIDE, p, "paint", "side", grid=(.014, .006), err=.0009, ang=.030, rows=rows, edge=.005, lipped=dict(one=True, tol=.0014, depth=lambda P: np.where(P[:, 1] > 1.0, .0248, np.where((P[:, 1] < .66) & (np.minimum(np.hypot(P[:, 1] - YW, P[:, 2] - ZF), np.hypot(P[:, 1] - YW, P[:, 2] - ZR)) < .36), .014, .010))))
 skin(SIDE, unary_union([l.buffer(.008) for l in lines]).union(LineString(front_cut).buffer(.009)).union(LineString(back_cut).buffer(.009)).difference(dlo.buffer(.002)).difference(hole), "gap", "gapside", lipped=None, off=-.0092, err=.006, nw=.001)
 
 for c in cups: skin(SIDE, c.buffer(.0035), "paint", "cup", lipped=None, off=lambda q, d: -.0025 - .013 * shape.step(d / .020), err=.0018, nw=.003, grid=(.009, .008))
@@ -109,9 +109,9 @@ black = outline(*fl(FRONT, lipU, lipL), s=.0008)
 pocket = outline(*fl(FRONT, [[.487, .440, 2.095], [.53, .452, 2.075], [.60, .463, 2.03], [.67, .467, 1.967], [.742, .457, 1.865]], [[.742, .457, 1.865], [.738, .437, 1.868]], [[.738, .437, 1.868], [.690, .412, 1.93], [.640, .392, 1.98], [.600, .378, 2.01]], [[.600, .378, 2.01], [.578, .405, 2.03], [.560, .428, 2.05]], [[.560, .428, 2.05], [.53, .436, 2.07], [.487, .440, 2.095]]), r=.003, s=.0008)
 slot = outline(*fl(FRONT, [[.592, .327, 2.01], [.630, .334, 1.98], [.672, .358, 1.94], [.712, .392, 1.90], [.735, .418, 1.87]], [[.735, .418, 1.87], [.722, .380, 1.885], [.700, .345, 1.90], [.672, .314, 1.925], [.645, .300, 1.95]], [[.645, .300, 1.95], [.618, .310, 1.98], [.592, .327, 2.01]]), r=.004, s=.0008)
 grille_open = Polygon(np.concatenate([smooth(np.concatenate([FRONT.flat(C["grilleTop"])[::-1]])), [FRONT.flat(C["lampIn"])[3]], rev(chrome_top[chrome_top[:, 0] < .40]), [[0, chrome_top[0, 1]]]])).buffer(0).difference(lamp.buffer(.0016)); grille_open = max(polys(grille_open), key=lambda g: g.area)
-skin(FRONT, finset(bump.difference(unary_union([intake, black, pocket, slot]).buffer(.0005))), "paint", "bumper", err=.0008, ang=.028, lipped=dict(r=.003, depth=.014, tol=.0010, one=True))
+skin(FRONT, finset(bump.difference(unary_union([intake, black, pocket, slot]).buffer(.0005))), "paint", "bumper", err=.0008, ang=.028, lipped=dict(r=.003, depth=.014, tol=.0013, one=True))
 black = black.difference(intake.buffer(.0005))
-skin(FRONT, finset(black, .001), "trim", "blacklip", off=.0015, err=.0008, nw=.006, lipped=dict(r=.003, depth=.02, one=True, tol=.001))
+skin(FRONT, finset(black, .001), "trim", "blacklip", off=.0015, err=.0008, nw=.006, lipped=dict(r=.003, depth=.02, one=True, tol=.0016))
 
 LIT = {}                                                       # name of a lamp part -> how much light each place gives off (COLOR_0), see below
 # head lamp: clear cover, silver frame, dark mask, two bowls
@@ -119,7 +119,7 @@ skin(FRONT, lamp.buffer(-.0015), "lamp-cover", "lampcover", lipped=None, off=-.0
 topl = smooth(np.concatenate([fl(FRONT, C["lampTop"])[0], fl(FRONT, C["lampRear"][1:4])[0]]), .001); t = np.gradient(topl, axis=0); t /= np.linalg.norm(t, axis=1, keepdims=True); nn = np.stack([t[:, 1], -t[:, 0]], 1); k = np.linspace(0, 1, len(topl)); wd = np.interp(k, [0, .25, .62, .80, 1], [.010, .017, .034, .030, .014])
 if not lamp.contains(Point(topl[len(topl) // 2] + nn[len(topl) // 2] * .01)): nn = -nn
 band = Polygon(np.concatenate([topl - nn * .01, rev(topl + nn * wd[:, None])])).buffer(0); frame_zone = lamp.buffer(-.002); well = rounded(lamp.buffer(-.0062).difference(band), .006)
-skin(FRONT, frame_zone.difference(well), "chrome", "lamprim", lipped=dict(r=.003, depth=.052, mat="lamp-dark", tol=.0010, one=True), off=lambda q, d: -.006 - .006 * np.exp(-(shapely.distance(well, shapely.points(q)) / .012) ** 2), err=.0006, ang=.11, edge=.005)
+skin(FRONT, frame_zone.difference(well), "chrome", "lamprim", lipped=dict(r=.003, depth=.052, mat="lamp-dark", tol=.0015, one=True), off=lambda q, d: -.006 - .006 * np.exp(-(shapely.distance(well, shapely.points(q)) / .012) ** 2), err=.0006, ang=.11, edge=.005)
 wx0, wy0, wx1, wy1 = well.bounds; xm = wx0 + (wx1 - wx0) * .44; bowls = [rounded(g, .010) for g in polys(well.buffer(-.0080).difference(LineString([(xm + .022, wy1 + .02), (xm - .016, wy0 - .02)]).buffer(.0085))) if g.area > 4e-4]
 skin(FRONT, well.buffer(.004).difference(unary_union(bowls)), "gap", "lampmask", lipped=None, off=-.034, err=.001, nw=.003)
 for i, g in enumerate(bowls):
@@ -129,7 +129,7 @@ for i, g in enumerate(bowls):
 # grille: satin frame, dark back, two rows of S links
 wv = outline(*fl(FRONT, [[0, .683, 2.083], *rev(C["weave"])[1:]], C["weaveSide"], [*C["weaveLow"], [0, .587, 2.133]], [[0, .587, 2.133], [0, .683, 2.083]]), s=.0006)
 wv = finset(rounded(unary_union([wv, shapely.affinity.scale(wv, -1, 1, origin=(0, 0))]).buffer(.001), .012).intersection(fhalf), 0)
-skin(FRONT, finset(grille_open, .002).difference(wv), "trim", "grilleframe", off=lambda q, d: -.004 + .004 * np.exp(-(shapely.distance(wv, shapely.points(q)) / .008) ** 2), err=.0006, lipped=dict(r=.004, depth=.030))
+skin(FRONT, finset(grille_open, .002).difference(wv), "trim", "grilleframe", off=lambda q, d: -.004 + .004 * np.exp(-(shapely.distance(wv, shapely.points(q)) / .008) ** 2), err=.0008, lipped=dict(r=.004, depth=.030, tol=.0012, one=True))
 skin(FRONT, wv.buffer(.01).intersection(fhalf), "gap", "grilleback", lipped=None, off=-.034, err=.003)
 skin(FRONT, Polygon(np.concatenate([under, rev(chrome_top[chrome_top[:, 0] < under[0, 0] + .02])])).buffer(.012).intersection(fhalf), "gap", "underback", lipped=None, off=-.020, err=.003)
 skin(FRONT, intake.buffer(.02).intersection(fhalf), "gap", "intakeback", lipped=None, off=-.055, err=.004)
@@ -155,7 +155,7 @@ slit = outline(*Rf([[.713, .592, -1.985], [.732, .555, -1.960], [.746, .510, -1.
 skin(REAR, slit.buffer(.012), "gap", "slitback", lipped=None, off=-.013, err=.002)
 skin(REAR, finset(rbump.difference(blackr).difference(slit)), "paint", "rearbumper", err=.0008, ang=.022, grid=(.018, .006), rows=bumper_rows, lipped=dict(one=True, tol=.0008)); vents = outline(*Rf([[.405, .455, -2.145], [.480, .457, -2.128], [.560, .448, -2.095], [.600, .425, -2.066], [.628, .392, -2.030]], [[.628, .392, -2.030], [.520, .392, -2.09], [.420, .392, -2.13], [.385, .398, -2.14]], [[.385, .398, -2.14], [.390, .440, -2.145], [.405, .455, -2.145]]), r=.006, s=.001)
 skin(REAR, vents.buffer(.004), "gap", "ventback", lipped=None, off=-.018, err=.003)
-skin(REAR, finset(blackr.difference(vents), .0005), "trim", "rearblack", off=.001, err=.0010, nw=.004, lipped=dict(r=.004, depth=.02, one=True, tol=.001))
+skin(REAR, finset(blackr.difference(vents), .0005), "trim", "rearblack", off=.001, err=.0010, nw=.004, lipped=dict(r=.004, depth=.02, one=True, tol=.0015))
 # tail lamp, traced in the photo (curves.py, tl...): a dark frame flush with the body, 30 mm behind it a floor, on it a smooth red panel round the indicator window,
 # two cells with a light guide round them, the folded tip, a red reflector and the clear reversing window. LIT (COLOR_0) says how much light each place gives off.
 split = LineString(smooth(Rf(C["bootSide"][4:7])[0])); lens = tail.buffer(-.0020).difference(split.buffer(.0028)); tl = lambda n: Rf(C[n])[0]
@@ -279,7 +279,7 @@ from skimage.measure import marching_cubes
 h = .045; gx, gy, gz = np.arange(-.02, .90, h), np.arange(.14, 1.12, h), np.arange(-2.25, 2.25, h); G = np.stack(np.meshgrid(gx, gy, gz, indexing="ij"), -1); Q = G.reshape(-1, 3)
 f = shape.body(Q) + .075; f = np.maximum(f, Q[:, 1] - np.where(Q[:, 2] < -1.42, shape.deck(Q[:, 2]) - .085, np.minimum(shape.belt_y(Q[:, 2]) - .10, .86))); f = np.maximum(f, .20 - Q[:, 1])
 for zc in (ZF, ZR): f = np.maximum(f, np.minimum(.385 - np.hypot(Q[:, 1] - YW, Q[:, 2] - zc), Q[:, 0] - .48))
-V, F, _, _ = marching_cubes(f.reshape(G.shape[:3]), 0, spacing=(h, h, h)); V += [gx[0], gy[0], gz[0]]; V[:, 0] = np.maximum(V[:, 0], 0); F = F if trimesh.Trimesh(V, F).volume > 0 else F[:, ::-1]; m = Loose(V, F, .030); reduce_all()
+V, F, _, _ = marching_cubes(f.reshape(G.shape[:3]), 0, spacing=(h, h, h)); V += [gx[0], gy[0], gz[0]]; V[:, 0] = np.maximum(V[:, 0], 0); F = F if trimesh.Trimesh(V, F).volume > 0 else F[:, ::-1]; m = Loose(V, F, .055); reduce_all()
 car.add("shell", "gap", m.V, m.F, mirror=True, angle=60)
 
 # ───────── mirrors, handles, wipers, aerial, inside ─────────
