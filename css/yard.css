@@ -10,21 +10,20 @@
 .yard .stage {
   --yard: l; --afisha: url(../img/poster/yard-l.webp);
   --chet: linear-gradient(180deg, transparent 0, #000 9%, #000 95%, transparent 100%);      /* rasm sahifa foniga singib ketadi */
-  position: relative; width: 100vw; max-width: 120rem; margin-inline: 50%; translate: -50% 0; aspect-ratio: 1440 / 760; overflow: hidden; cursor: pointer; container-type: inline-size;
+  position: relative; width: 100vw; max-width: 120rem; margin-inline: 50%; translate: -50% 0; aspect-ratio: 1440 / 760; overflow: hidden; container-type: inline-size;
 }
 .yard .stage::before, .yard .stage canvas { -webkit-mask-image: var(--chet); mask-image: var(--chet); }
 .yard .stage::before { content: ""; position: absolute; inset: 0; background: var(--afisha) 50% 50% / 100% 100% no-repeat; }
 .yard .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; opacity: 0; transition: opacity .4s linear; }
 .yard .stage.is-live canvas { opacity: 1; }
+.yard .stage.over-lot { cursor: pointer; }      /* maydon bosilsa, uning mashinalari yana bir marta yo'lga chiqadi */
 .yard .stage.is-live::before { opacity: 0; transition: opacity 0s .4s; }      /* chetlari yarim shaffof: ikkita rasm ustma-ust turmasin */
 
 /* ───────── yozuvlar ───────── */
 .yard-labels { position: absolute; inset: 0; pointer-events: none; font-family: var(--f-ui); line-height: 1.2; color: var(--ink); }
 .yard-side, .yard-tag { position: absolute; white-space: nowrap; }
-.yard-side { translate: 0 calc(-100% - 4px); font-weight: 600; font-size: clamp(.8125rem, 1.42cqi, 1.625rem); }
-.yard-side.home { translate: 0 5px; }
-.yard-labels.beside .yard-side { width: max-content; max-width: 13.7cqi; white-space: normal; text-align: right; text-wrap: balance; translate: -100% calc(-100% - 4px); }
-.yard-labels.beside .yard-side.home { translate: -100% 6px; }
+.yard-side { width: max-content; max-width: 13.7cqi; white-space: normal; text-align: right; text-wrap: balance; translate: -100% calc(-100% - 4px); font-weight: 600; font-size: clamp(.8125rem, 1.42cqi, 1.625rem); }
+.yard-side.home { translate: -100% 6px; }
 .yard-tag { display: grid; justify-items: center; gap: clamp(4px, .55cqi, 8px); padding-bottom: 5px; translate: -50% -100%; }
 .yard-who { font-weight: 800; font-size: clamp(.875rem, 1.35cqi, 1.625rem); text-shadow: 0 0 .5em rgb(12 19 38 / .75); }
 .yard-who small { margin-left: .35em; font-weight: 400; font-size: max(13px, .9em); color: var(--ink); }
@@ -33,17 +32,18 @@
 .yard-plate .yc i { width: 8px; height: 8px; border: 2px solid var(--asfalt); border-radius: 50%; }
 .yard-plate .yv { padding: .15em .34em .07em; font-family: var(--f-xc); font-weight: 800; font-size: clamp(1.375rem, 2.7cqi, 3.25rem); letter-spacing: .02em; font-variant-numeric: lining-nums; }
 
-/* ───────── rasm tagidagi izoh ───────── */
-.yard-note { display: grid; gap: var(--s2); margin-top: var(--s3); font-family: var(--f-ui); font-size: .9375rem; line-height: 1.45; color: var(--ink-2); }
-.yard-note p { max-width: 72ch; margin: 0; }
-.yard-note .yard-key { font-weight: 600; font-size: 1.0625rem; color: var(--ink); }
+/* ───────── rasm tagidagi izoh: sahifaning 5/7 to'rida ───────── */
+.yard-note { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--s2) var(--ust); align-items: center; margin-top: var(--s4); font-family: var(--f-ui); font-size: .9375rem; line-height: 1.45; color: var(--ink-2); }
+.yard-note p { max-width: 62ch; margin: 0; }
+.yard-note .yard-key { grid-row: 1 / 3; align-self: start; font-weight: 600; font-size: 1.125rem; line-height: 1.35; color: var(--ink); text-wrap: balance; }
 .yard-note .yard-range { display: flex; align-items: center; gap: var(--s3); color: var(--ink); }
 .yard-note .yard-range::before { content: ""; flex: none; width: 15px; height: 27px; border: 1.5px solid var(--my); border-radius: 5px 5px 4px 4px;      /* chala bo'yalgan mashina, tepadan */
   background: linear-gradient(0deg, var(--my) 0 46%, transparent 0), repeating-linear-gradient(135deg, var(--my) 0 2.5px, transparent 2.5px 5.5px); }
+@media (max-width: 860px) { .yard-note { grid-template-columns: minmax(0, 1fr); gap: var(--s3); } .yard-note .yard-key { grid-row: auto; } }
 
 @media (max-width: 640px) {
   .yard .stage { --yard: p; --afisha: url(../img/poster/yard-p.webp); max-width: 27.5rem; aspect-ratio: 780 / 1320; }
-  .yard-side { font-size: clamp(.8125rem, 3.6cqi, .9375rem); }
+  .yard-side { max-width: none; white-space: nowrap; font-size: clamp(.8125rem, 3.6cqi, .9375rem); }
   .yard-tag { gap: 5px; }
   .yard-who { display: grid; justify-items: center; font-size: clamp(.8125rem, 3.85cqi, 1rem); line-height: 1.15; }
   .yard-who small { margin: 0; font-size: max(13px, .9em); }
@@ -59,3 +59,4 @@
 /* Afishada hamma mashina hali uyda. Harakat kamaytirilgan holatda sahna darrov yakuniy ko'rinishda ochiladi, afisha ko'rsatilmaydi. */
 @media (prefers-reduced-motion: reduce) { .yard .stage { --afisha: none; } }
 .motion-off .yard .stage { --afisha: none; }
+@media print { .yard { display: none !important; } }      /* qog'ozda ustunlar shu raqamlarni aytadi */

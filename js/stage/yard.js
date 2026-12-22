@@ -307,13 +307,13 @@ export async function mount({ el, QN, mode, first = true }) {
     /* the crossing is open: a striped boom stands upright at each corner of a lot, a small lit booth between the lots */
     const arm = kind === "l" ? 5.2 : 4.6, booth = kind === "l" ? 3.2 : 2.3;
     cx.forEach((x, li) => [-1, 1].forEach((s) => {
-      if (kind === "p" && li * 2 + (s + 1) / 2 > 0 && li * 2 + (s + 1) / 2 < 3) return;        // phones: the side labels stand there
+      const corner = li * 2 + (s + 1) / 2; if (kind === "p" && corner > cx.length * 2 - 4 && corner < cx.length * 2 - 1) return;        // phones: the side labels stand there
       const px = x + s * (lotW / 2 + 0.75), n = 7;
       parts.push({ x: px, y: 0, z: -0.62, w: 0.5, h: 1.05, d: 0.5, c: "#3a4364" });
       for (let i = 0; i < n; i++) parts.push({ x: px, y: 1.05 + arm * i / n, z: -0.62, w: 0.20, h: arm / n, d: 0.20, c: i % 2 ? "#2a3150" : white });
     }));
     const panes = [];
-    for (let i = kind === "p" ? 1 : 0; i < cx.length - 1; i++) {
+    for (let i = 0; i < cx.length - (kind === "p" ? 2 : 1); i++) {
       const x = (cx[i] + cx[i + 1]) / 2, z = -2.6;
       parts.push({ x, y: 0, z, w: booth, h: 2.5, d: 2.2, c: "#8f93a3" }, { x, y: 2.5, z: z + 0.15, w: booth + 0.7, h: 0.18, d: 3.0, c: "#a9afc0" });
       panes.push({ x, y: 1.05, z: z + 1.12, w: booth * 0.74, h: 0.95, d: 0.04, c: "#ffd79a" });
@@ -410,9 +410,9 @@ export async function mount({ el, QN, mode, first = true }) {
     if (!built || !sides.length) return;
     const b = built, at = (n, p) => { n.style.left = (p[0] * 100).toFixed(3) + "%"; n.style.top = (p[1] * 100).toFixed(3) + "%"; };
     tags.forEach((n, i) => { const deep = Math.ceil(lots[i].cars.length / b.S.cols); at(n, project(b.cx[i], 0, b.zAway(deep - 1) - b.S.bay.l / 2 - 2.6)); });
-    const x = b.cx[0] - b.lotW / 2, out = b.kind === "l";        // beside the first lot, or (phones) in the free strip in front of it
-    at(sides[0], project(x - (out ? 2.6 : 0), 1.0, 0)); at(sides[1], project(x - (out ? 2.6 : 0), 0, 0.5));
-    labels.classList.toggle("beside", out);
+    /* beside the first lot; on phones in the free strip of the last lot, where the fewest cars pass */
+    const wide = b.kind === "l", x = wide ? b.cx[0] - b.lotW / 2 - 2.6 : b.cx[b.cx.length - 1] + b.lotW / 2;
+    at(sides[0], project(x, 1.0, 0)); at(sides[1], project(x, 0, 0.5));
   }
 
   /* ───────────────────────── the one movement ───────────────────────── */
@@ -434,15 +434,20 @@ export async function mount({ el, QN, mode, first = true }) {
   /* the scene waits, everybody at home, until enough of it is on screen */
   let started = view === "rest", watch = null;
   function start() { if (started || dead) return; started = true; if (watch) { watch.disconnect(); watch = null; } play(); }
-  function onTap(e) {
-    if (!built) return;
-    if (view === "drive") { settle(); return; }
-    const r = stage.canvas.getBoundingClientRect(), nx = (e.clientX - r.left) / r.width, ny = (e.clientY - r.top) / r.height;
-    const hit = built.cx.findIndex((x) => { const z = built.zNear * 0.4, a = project(x - built.lotW / 2 - 1, 0, z)[0], c = project(x + built.lotW / 2 + 1, 0, z)[0]; return nx >= a && nx <= c; });
-    if (hit >= 0 && ny > 0.1) { started = true; drive([hit]); }
+  function lotAt(e) {              // the lot under the pointer, -1 = none
+    if (!built) return -1;
+    const r = stage.canvas.getBoundingClientRect(), n = new THREE.Vector3((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2, 0.5).unproject(camera).sub(camera.position);
+    if (n.y > -1e-3) return -1;
+    const k = -camera.position.y / n.y, x = camera.position.x + n.x * k, z = camera.position.z + n.z * k;
+    return z > built.zNear + 2 || z < built.zFar - 4 ? -1 : built.cx.findIndex((c) => Math.abs(x - c) < built.lotW / 2 + 1);
   }
+  function onTap(e) {
+    if (view === "drive") { settle(); return; }
+    const hit = lotAt(e); if (hit >= 0) { started = true; drive([hit]); }
+  }
+  const onMove = (e) => { if (e.pointerType === "mouse") el.classList.toggle("over-lot", lotAt(e) >= 0); };
   const onKey = () => settle();
-  el.addEventListener("click", onTap); window.addEventListener("keydown", onKey, { passive: true });
+  el.addEventListener("click", onTap); el.addEventListener("pointermove", onMove, { passive: true }); window.addEventListener("keydown", onKey, { passive: true });
   const onLang = () => { writeLabels(); };
   document.addEventListener("qn:lang", onLang);
 
@@ -483,7 +488,7 @@ export async function mount({ el, QN, mode, first = true }) {
   function destroy() {
     if (dead) return; dead = true;
     if (watch) watch.disconnect();
-    el.removeEventListener("click", onTap); window.removeEventListener("keydown", onKey); document.removeEventListener("qn:lang", onLang);
+    el.removeEventListener("click", onTap); el.removeEventListener("pointermove", onMove); el.classList.remove("over-lot"); window.removeEventListener("keydown", onKey); document.removeEventListener("qn:lang", onLang);
     if (built) { dropScene(); world.dispose(); }
     labels.remove(); free();
   }
