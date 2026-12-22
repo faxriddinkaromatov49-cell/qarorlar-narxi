@@ -8,7 +8,7 @@
 .no3d-yard .yard { display: none; }
 
 .yard .stage {
-  --yard: l; --afisha: var(--oxirgi-l, url(../img/poster/yard-l.webp));      /* --oxirgi-*: sahna olib qo'yilganda yard.js qoldirgan oxirgi kadr */
+  --yard: l; --oxirgi: var(--oxirgi-l); --rasm: url(../img/poster/yard-l.webp); --afisha: var(--oxirgi, var(--rasm));      /* --oxirgi-*: sahna olib qo'yilganda yard.js qoldirgan oxirgi kadr */
   --chet: linear-gradient(180deg, transparent .3%, #000 9%, #000 95%, transparent 99.6%);      /* rasm sahifa foniga singib ketadi */
   --eni: 100vw; --eng: 120rem; --en: min(var(--eni), var(--eng));
   position: relative; width: var(--en); margin-inline: calc(50% - var(--en) / 2); aspect-ratio: 1440 / 760; overflow: hidden; container-type: inline-size;      /* o'rtada: translate emas, chunki yarim pikselda niqob chetida chiziq qoladi */
@@ -43,7 +43,7 @@
 @media (max-width: 860px) { .yard-note { grid-template-columns: minmax(0, 1fr); gap: var(--s3); } .yard-note .yard-key { grid-row: auto; } }
 
 @media (max-width: 640px) {
-  .yard .stage { --yard: p; --afisha: var(--oxirgi-p, url(../img/poster/yard-p.webp)); --eng: 27.5rem; aspect-ratio: 780 / 1320; }
+  .yard .stage { --yard: p; --oxirgi: var(--oxirgi-p); --rasm: url(../img/poster/yard-p.webp); --eng: 27.5rem; aspect-ratio: 780 / 1320; }
   .yard-side { max-width: none; white-space: nowrap; font-size: clamp(.8125rem, 3.6cqi, .9375rem); }
   .yard-tag { gap: 5px; }
   .yard-who { display: grid; justify-items: center; font-size: clamp(.8125rem, 3.85cqi, 1rem); line-height: 1.15; }
@@ -60,8 +60,6 @@
   .yard .stage::before, .yard .stage canvas { -webkit-mask-image: var(--chet), var(--yon); mask-image: var(--chet), var(--yon); -webkit-mask-composite: source-in; mask-composite: intersect; }
 }
 /* Afishada hamma mashina hali uyda. Harakat kamaytirilgan holatda sahna darrov yakuniy ko'rinishda ochiladi, afisha ko'rsatilmaydi. */
-@media (prefers-reduced-motion: reduce) { .yard .stage { --afisha: var(--oxirgi-l, none); } }
-@media (prefers-reduced-motion: reduce) and (max-width: 640px) { .yard .stage { --afisha: var(--oxirgi-p, none); } }
-.motion-off .yard .stage { --afisha: var(--oxirgi-l, none); }
-@media (max-width: 640px) { .motion-off .yard .stage { --afisha: var(--oxirgi-p, none); } }
+@media (prefers-reduced-motion: reduce) { .yard .stage { --rasm: none; } }
+.motion-off .yard .stage { --rasm: none; }
 @media print { .yard { display: none !important; } }      /* qog'ozda ustunlar shu raqamlarni aytadi */
