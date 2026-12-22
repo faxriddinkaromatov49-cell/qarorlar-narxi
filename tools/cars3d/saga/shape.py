@@ -46,7 +46,7 @@ _X = np.array([
     [.690, .696, .700, .702, .694, .674, .640, .604, .560, .540, .540],
     [.640, .645, .645, .640, .625, .600, .560, .520, .480, .460, .460]])
 _g = RectBivariateSpline(_Y, _Z, _X, kx=3, ky=3); _yy, _zz = np.arange(.0, 1.301, .01), np.arange(-2.4, 2.401, .02)
-_t = gaussian_filter(_g(np.clip(_yy, .10, 1.15), np.clip(_zz, -2.3, 2.3)), (1.2, 4), mode="nearest"); _W = RectBivariateSpline(_yy, _zz, _t, kx=3, ky=3)
+_t = gaussian_filter(_g(np.clip(_yy, .10, 1.15), np.clip(_zz, -2.3, 2.3)), (1.2, 7), mode="nearest"); _W = RectBivariateSpline(_yy, _zz, _t, kx=3, ky=3)
 crease_y = Curve([(-2.2, .935), (-1.71, .925), (-1.07, .893), (0, .831), (.8, .781), (1.6, .73)], .12)   # through the door handles into the tail lamp
 crease_a = Curve([(-2.2, .0015), (-1.7, .0035), (-1.2, .0045), (-.2, .0048), (.3, .0040), (.8, .0022), (1.25, .0004), (1.5, 0), (2.3, 0)], .10)    # it fades out over the front wheel
 crease_w = Curve([(-2.2, .0065), (-.2, .0065), (.3, .009), (.8, .020), (1.25, .034), (2.3, .040)], .10)       # and gets wider there
@@ -55,8 +55,8 @@ def width(y, z):
     w = _W.ev(np.clip(y, .0, 1.3), np.clip(z, -2.4, 2.4))
     h = y - crease_y(z); w = w + crease_a(z) * np.tanh(h / crease_w(z)) * np.exp(-np.abs(h) / np.where(h > 0, .055, .075))
     lo = y - (.395 + .012 * z); w = w + .0030 * np.tanh(lo / .012) * np.exp(-np.abs(lo) / .055) * step((z + .80) / .35) * step((1.0 - z) / .55)   # lower door crease
-    for zc, a, wide in ((ZF, .0190, .205), (ZR, .0125, .145)):               # wheel arches stand out
-        r = np.hypot(z - zc, (y - YW) * .98); w = w + a * step((.345 + wide - r) / wide) * step((y - .10) / .15) * (1 - .7 * step((z - zc + .02) / .36) * (zc > 0))   # less in front of the front wheel, the bumper curves away there
+    for zc, a, wide in ((ZF, .0160, .36), (ZR, .0095, .36)):                  # wheel arches: one swell that starts flat and grows up to the edge of the opening; no shelf, no second bend, so a light band turns once
+        w = w + a * np.clip((.35 + wide - np.hypot(z - zc, y - YW)) / wide, 0, 1.12) ** 3
     return w
 
 # ── ends ──

@@ -162,7 +162,7 @@ skin(REAR, tail.buffer(.012), "gap", "tailback", lipped=None, off=-.009, err=.00
 skin(REAR, unary_union([LineString(boot_side).buffer(.009), LineString(boot_low).buffer(.009), LineString(REAR.flat(BQ)).buffer(.009)]).intersection(fhalf), "gap", "gaprear", lipped=None, off=-.0088, err=.002)
 
 # ───────── reduce, then roll the edges ─────────
-print("sampled", round(time.time() - T0, 1), "s", len(skins), "panels"); reduce_all()
+print("sampled", round(time.time() - T0, 1), "s", len(skins), "panels"); reduce_all(); import tight; e = np.concatenate(tight.REPORT); print("drawn normals against the surface: half under %.2f, 95 %% under %.2f, 99 %% under %.2f, largest %.2f degrees" % tuple(np.percentile(e, [50, 95, 99, 100])))
 for s, l in skins:
     car.add(s.name, s.material, s.V, s.F, N=s.N, mirror=True, ao=np.full(len(s.V), .36 if s.material == "lamp-cover" else 1.) if s.material in carkit.SEE_THROUGH else None)      # the clear lamp cover is baked darker, else its sky reflection hides the reflectors
     if s.name in ("screenedge", "rearedge"): car.add(s.name + "in", "interior", s.V - s.N * .0006, s.F[:, ::-1], N=-s.N, mirror=True)      # the black band seen from inside

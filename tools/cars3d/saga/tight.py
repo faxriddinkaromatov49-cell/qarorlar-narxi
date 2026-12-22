@@ -122,14 +122,39 @@ def _run(V, N, F, bn, bp, loop, start, size, lof, pos, fixed, mid, tol, ang, edg
                     t = vt[a, i]
                     for k in range(3): dirty[F[t, k]] = True
             if moved < 2: break
-    return F, live
+    return F, live, head, nxt
 
 
-def reduce(V, N, F, L, tol=.0009, ang=.035, edge=.0009, corner=24, long=.40):
+def reduce(V, N, F, L, tol=.0009, ang=.035, edge=.0009, corner=24, long=.40, polish=True):
     """L: the border loops of F as lists of vertex numbers"""
     V = np.ascontiguousarray(V, float); N = np.ascontiguousarray(N, float); F = np.ascontiguousarray(F, np.int32).copy(); n = len(V); bn = np.full(n, -1, np.int32); bp = bn.copy(); lof = bn.copy(); pos = bn.copy(); fixed = np.zeros(n, bool); mid = np.abs(V[:, 0]) < 1e-6; start, size, o = [], [], 0
     for k, l in enumerate(L):
         bn[l] = np.roll(l, -1); bp[l] = np.roll(l, 1); lof[l] = k; pos[l] = np.arange(len(l)); start.append(o); size.append(len(l)); o += len(l); e = np.roll(V[l], -1, 0) - V[l]; e /= np.linalg.norm(e, axis=1, keepdims=True) + 1e-12
         turn = np.degrees(np.arccos(np.clip((e * np.roll(e, 1, 0)).sum(1), -1, 1))); fixed[l[turn > corner]] = True; m = mid[l]; fixed[l[m & ~(np.roll(m, 1) & np.roll(m, -1))]] = True
-    mid = mid & (bn >= 0); G, live = _run(V, N, F, bn, bp, np.concatenate(L).astype(np.int32), np.array(start, np.int32), np.array(size, np.int32), lof, pos, fixed, mid, tol, ang, edge, np.array([.04, .1, .2, .35, .5, .65, .8, .9, 1.0]), long)
-    G = G[live]; use = np.unique(G); m = np.full(n, -1); m[use] = np.arange(len(use)); return V[use], N[use], m[G]
+    mid = mid & (bn >= 0); G, live, head, nxt = _run(V, N, F, bn, bp, np.concatenate(L).astype(np.int32), np.array(start, np.int32), np.array(size, np.int32), lof, pos, fixed, mid, tol, ang, edge, np.array([.04, .1, .2, .35, .5, .65, .8, .9, 1.0]), long)
+    M = fit(V, N, G, live, head, nxt, bn >= 0, np.abs(V[:, 0]) < 1e-6) if polish else N
+    G = G[live]; use = np.unique(G); m = np.full(n, -1); m[use] = np.arange(len(use)); return V[use], M[use], m[G]
+
+
+def fit(V, N, F, live, head, nxt, border, mid, rounds=8):
+    """Vertex normals that serve the whole triangle: instead of the true normal at each corner (all errors on one side), the corner normals
+    are solved so that the interpolated normal is as close as possible to the true ones of every dense point the triangle replaced. The largest
+    error falls to about half at the same number of triangles. Borders count more, so that neighbours still agree across a shut line."""
+    from scipy.sparse import coo_matrix, diags
+    from scipy.sparse.linalg import splu
+    S, T = [], []
+    for t in np.nonzero(live)[0]:
+        s = head[t]
+        while s >= 0: S.append(s); T.append(t); s = nxt[s]
+    if not S: return N
+    S, T = np.array(S), np.array(T); A, B, C = (V[F[T, k]] for k in range(3)); u, v, w = B - A, C - A, V[S] - A
+    uu, uv, vv, wu, wv = (u * u).sum(1), (u * v).sum(1), (v * v).sum(1), (w * u).sum(1), (w * v).sum(1); d = uu * vv - uv * uv + 1e-24; q, r = (vv * wu - uv * wv) / d, (uu * wv - uv * wu) / d
+    b = np.clip(np.stack([1 - q - r, q, r], 1), 0, 1); b /= b.sum(1, keepdims=True)
+    use = np.unique(F[live]); at = np.full(len(V), -1); at[use] = np.arange(len(use)); k, m = len(S), len(use)
+    M = coo_matrix((np.concatenate([b.ravel(), np.ones(m)]), (np.concatenate([np.repeat(np.arange(k), 3), k + np.arange(m)]), np.concatenate([at[F[T]].ravel(), np.arange(m)]))), shape=(k + m, m)).tocsr()
+    want = np.concatenate([N[S], N[use]]); base = np.concatenate([np.where(border[S], 3., 1.), np.where(border[use], 3., 1.)]); x = N[use].copy(); g = np.ones(k + m)
+    for _ in range(rounds):                                     # weights grow with the error: close to the smallest possible maximum
+        W = diags(base * g); x = splu((M.T @ W @ M).tocsc()).solve(M.T @ (W @ want)); x[mid[use], 0] = 0; x /= np.linalg.norm(x, axis=1, keepdims=True); y = M @ x; y /= np.linalg.norm(y, axis=1, keepdims=True); e = np.linalg.norm(y - want, axis=1) * np.sqrt(base); g = g * (.35 + e / (np.percentile(e, 90) + 1e-9)); g /= g.mean()
+    out = N.copy(); out[use] = x; REPORT.append(np.degrees(np.linalg.norm(y - want, axis=1))); return out
+
+REPORT = []                                                     # errors in degrees, for the build log
