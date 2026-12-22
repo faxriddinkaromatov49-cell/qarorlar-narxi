@@ -70,7 +70,7 @@ skin(SIDE, dlo.buffer(-.001).difference(panes.buffer(.0005)), "rubber", "frame",
 skin(SIDE, panes.buffer(.001), "glass", "sideglass", lipped=None, off=-.0060, err=.0008, nw=.02, f=shape.side_glass)
 
 inz = np.linspace(-1.62, 1.12, 40); inner = Polygon(np.concatenate([SIDE.flat(np.stack([0 * inz + .78, 0 * inz + .70, inz], 1)), [[1.2, 1.3], [-1.7, 1.3]]]))
-skin(SIDE, inner.intersection(region.union(dlo).buffer(-.0040)).difference(panes.buffer(.0020)).simplify(.0016), "interior", "lining", lipped=None, off=-.0268, err=.0020, nw=.001, flip=True, grid=(.02, .02), edge=.02)
+skin(SIDE, inner.intersection(region.union(dlo).buffer(-.0040)).difference(panes.buffer(.0020)).simplify(.0016), "interior", "lining", lipped=None, off=-.0268, err=.0017, nw=.001, flip=True, grid=(.02, .02), edge=.02)
 
 # ───────── bonnet, windscreen, roof, rear window (top view) ─────────
 half = box(0, -3, 1, 3)
@@ -116,12 +116,12 @@ skin(FRONT, finset(black, .001), "trim", "blacklip", off=.0015, err=.0008, nw=.0
 LIT = {}                                                       # name of a lamp part -> how much light each place gives off (COLOR_0), see below
 # head lamp: clear cover, silver frame, dark mask, two bowls
 skin(FRONT, lamp.buffer(-.0015), "lamp-cover", "lampcover", lipped=None, off=-.0006, err=.0010, ang=.080)
-topl = smooth(np.concatenate([fl(FRONT, C["lampTop"])[0], fl(FRONT, C["lampRear"][1:4])[0]]), .001); t = np.gradient(topl, axis=0); t /= np.linalg.norm(t, axis=1, keepdims=True); nn = np.stack([t[:, 1], -t[:, 0]], 1); k = np.linspace(0, 1, len(topl)); wd = np.interp(k, [0, .25, .62, .80, 1], [.010, .017, .034, .030, .014])
+topl = smooth(np.concatenate([fl(FRONT, C["lampTop"])[0], fl(FRONT, C["lampRear"][1:4])[0]]), .001); t = np.gradient(topl, axis=0); t /= np.linalg.norm(t, axis=1, keepdims=True); nn = np.stack([t[:, 1], -t[:, 0]], 1); k = np.linspace(0, 1, len(topl)); wd = np.interp(k, [0, .25, .62, .80, 1], [.0060, .017, .034, .030, .0060])
 if not lamp.contains(Point(topl[len(topl) // 2] + nn[len(topl) // 2] * .01)): nn = -nn
 band = Polygon(np.concatenate([topl - nn * .01, rev(topl + nn * wd[:, None])])).buffer(0); frame_zone = lamp.buffer(-.002); well = rounded(lamp.buffer(-.0062).difference(band), .006)
-skin(FRONT, frame_zone.difference(well), "chrome", "lamprim", lipped=dict(r=.003, depth=.052, mat="lamp-dark", tol=.0015, one=True), off=lambda q, d: -.006 - .006 * np.exp(-(shapely.distance(well, shapely.points(q)) / .012) ** 2), err=.0006, ang=.11, edge=.005)
+skin(FRONT, frame_zone.difference(well), "chrome", "lamprim", lipped=dict(r=.003, depth=.052, mat="lamp-dark", tol=.0015, one=True), off=lambda q, d: -.006 - .006 * np.exp(-(shapely.distance(well, shapely.points(q)) / .012) ** 2), err=.0006, ang=.07, edge=.005)
 wx0, wy0, wx1, wy1 = well.bounds; xm = wx0 + (wx1 - wx0) * .44; bowls = [rounded(g, .010) for g in polys(well.buffer(-.0080).difference(LineString([(xm + .022, wy1 + .02), (xm - .016, wy0 - .02)]).buffer(.0085))) if g.area > 4e-4]
-skin(FRONT, well.buffer(.004).difference(unary_union(bowls)), "gap", "lampmask", lipped=None, off=-.034, err=.001, nw=.003)
+skin(FRONT, well.buffer(.004).difference(unary_union(bowls)), "gap", "lampmask", lipped=None, off=-.034, err=.0022, nw=.001)
 for i, g in enumerate(bowls):
     core = rounded(g.buffer(-.0100), .012).simplify(.0007); dish = lambda q, d=0, g=g: -.030 - .050 * (1 - np.exp(-(shapely.distance(g.exterior, shapely.points(q)) / .024) ** 1.3))
     skin(FRONT, g.buffer(.001).difference(core), "gap", "bowlrim", lipped=None, off=dish, err=.0018, nw=.002); skin(FRONT, core, "lamp-lit", f"bowl{i}", lipped=None, off=dish, keep=True, grid=(.0180, .0160), edge=.0120); LIT[f"bowl{i}"] = None
