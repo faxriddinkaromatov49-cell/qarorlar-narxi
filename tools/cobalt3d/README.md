@@ -1,5 +1,8 @@
 # cobalt3d
 
+**The first version of the car, kept for reference.** Since the 3D redesign the site uses the finer model made in `tools/cars3d/cobalt/`.
+Do not copy the output of this program over `3d/cobalt.glb`.
+
 Generates a low-poly Chevrolet Cobalt sedan (second generation, sold in Uzbekistan from 2013) as one GLB file.
 No logo or badge. Everything is computed from the numbers in `src/shape.rs`.
 
@@ -35,9 +38,7 @@ Mirrors, handles, plates, aerial and wheels are in `src/parts.rs`.
 - Nodes: `cobalt` > `body`, `trim`, `glass`, `grille`, `headlights`, `taillights`, `mirrors`, `plates`,
   `wheel-front-left`, `wheel-front-right`, `wheel-back-left`, `wheel-back-right` (each with a `tire-…` and a `rim-…`).
 - The geometry is in metres. The `cobalt` node is scaled so the car is 2.55 units long, like `3d/sedan.glb`.
-- Wheel nodes sit on their axles, so `car3d.js` can keep turning them with `rotation.x`.
-- The site uses a copy: after a rebuild, run `cp out/cobalt.glb ../../3d/cobalt.glb`. `car3d.js` sets the colour of the
-  material named `paint` itself (`PAINT.cobalt`), so change the colour there too.
+- Wheel nodes sit on their axles, so a viewer can turn them with `rotation.x`.
 
 ## Pictures and checks
 

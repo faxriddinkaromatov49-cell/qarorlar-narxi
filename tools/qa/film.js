@@ -15,7 +15,13 @@ const USAGE = `node tools/qa/film.js [options]
   --width N        default 1280
   --height N       default 800
   --phone          the same as --width 390 --height 844
-  --scenario NAME  intro (the opening camera move), calc (10 000 000, then 1 500 000, then the first chip) or both (default)
+  --scenario LIST  parts of the film, joined with commas:
+                   intro   the opening camera move
+                   calc    10 000 000, then 1 500 000, then the first chip
+                   export  scrolls to the export scene, the cars cross the line
+                   road    scrolls to the road of years, the car drives, then the reader chooses another decision
+                   board   scrolls to the table of the ten decisions and opens one row
+                   both    intro,calc (default)          tour   all five
   --lang uz|en     default uz
   --step MS        film time between two pictures, default 33.3. 66 or 100 is 2 or 3 times quicker to make, but less smooth
   --scale N        2 = twice as many pixels (default 1)`;
@@ -46,9 +52,14 @@ function takeOver() {
         held.set(a, t + ms);
       }
     }
-    const h = window.__qnStage.hero;
-    if (wake || h.state().moving) h.tick(ms); // a scene at rest is not drawn again: that is the slow part
-    return { moving: !!h.state().moving, dead: document.documentElement.classList.contains("no3d") };
+    let moving = false;
+    for (const name of ["hero", "yard", "road"]) {
+      const h = window.__qnStage[name];
+      if (!h || !h.state || !h.tick) continue;
+      if (wake === name || h.state().moving) h.tick(ms); // a scene at rest is not drawn again: that is the slow part
+      moving = moving || !!h.state().moving;
+    }
+    return { moving, dead: /(^|\s)no3d/.test(document.documentElement.className) };
   };
   grab();
 }
@@ -98,7 +109,9 @@ async function main() {
     },
     scenario = opt.scenario || "both",
     lang = opt.lang || "uz";
-  if (!["intro", "calc", "both"].includes(scenario)) stop(`Unknown scenario: ${scenario}\n\n${USAGE}`);
+  const parts = { both: ["intro", "calc"], tour: ["intro", "calc", "export", "road", "board"] }[scenario] || scenario.split(","),
+    odd = parts.find((p) => !["intro", "calc", "export", "road", "board"].includes(p));
+  if (odd !== undefined) stop(`Unknown scenario: ${odd}\n\n${USAGE}`);
   if (!["uz", "en"].includes(lang)) stop(`Unknown language: ${lang}\n\n${USAGE}`);
   if (spawnSync("ffmpeg", ["-version"]).error) stop("ffmpeg was not found, so no film can be made");
   viaProxy(opt.base);
@@ -107,7 +120,7 @@ async function main() {
     copies = Math.max(1, Math.round(((opt.step || 0) * FPS) / 1000)),
     step = (copies * 1000) / FPS;
   const root = path.resolve(opt.root || path.join(__dirname, "..", "..")),
-    out = path.resolve(opt.out || `/tmp/qa-out/film-${scenario}-${w}x${h}.mp4`);
+    out = path.resolve(opt.out || `/tmp/qa-out/film-${scenario.replace(/,/g, "-")}-${w}x${h}.mp4`);
   if (!opt.base && !fs.existsSync(path.join(root, "index.html"))) stop(`There is no index.html in ${root}`);
   fs.mkdirSync(path.dirname(out), { recursive: true });
   fs.rmSync(out, { force: true });
@@ -145,6 +158,22 @@ async function main() {
       1
     );
   }
+  /* a film that begins further down the page: the first screen comes to rest, and the scene of the first part is loaded just below the window */
+  const SCENE = { export: "yard", road: "road" },
+    below = (q) =>
+      page.evaluate((q) => {
+        const r = document.querySelector(q).getBoundingClientRect();
+        scrollTo({ top: r.top + scrollY - innerHeight * 1.02, behavior: "instant" });
+      }, q),
+    load = async (name) => {
+      await below("#stage-" + name);
+      const up = await waitStage(s, name);
+      if (up !== "ok") throw new Error(up);
+      await below("#stage-" + name); // the page may have grown while the scene was loading
+    };
+  if (parts[0] !== "intro") for (let i = 0; i < 8 && (await page.evaluate(() => (__qnStage.hero.tick(4000), __qnStage.hero.state().moving))); i++);
+  if (SCENE[parts[0]]) await load(SCENE[parts[0]]);
+  if (parts[0] === "board") await below("#dc-list");
   await page.clock.pauseAt(await page.evaluate(() => Date.now() + 40));
   await page.evaluate(takeOver);
 
@@ -191,13 +220,14 @@ async function main() {
   let t = 0,
     count = 0,
     moving = true,
-    touched = 0;
+    touched = -1e9,
+    live = "hero"; // the scene that answers the last touch
   const frame = async () => {
     // one step of film time, one picture
     const ms = Math.round(t + step) - Math.round(t);
     t += step;
     await page.clock.runFor(ms);
-    const r = await page.evaluate(([ms, wake]) => window.__film(ms, wake), [step, t - touched < 400]);
+    const r = await page.evaluate(([ms, wake]) => window.__film(ms, wake), [step, t - touched < 400 ? live : ""]);
     moving = r.moving;
     if (r.dead) throw new Error("the 3D scene stopped working during the film");
     const jpg = await page.screenshot({ type: "jpeg", quality: 92 });
@@ -229,42 +259,75 @@ async function main() {
     await play(200);
     await toRest(); // the page recalculates 150 ms after the last key
   };
-  const film = {
-    intro: toRest,
-    async calc() {
-      const from = await page.evaluate(() => scrollY),
-        to = await page.evaluate(bestView);
+  const glide = async (to, ms = 700) => {
+      const from = await page.evaluate(() => scrollY);
       for (let k = 0; Math.abs(to - from) > 2 && k < 1; ) {
-        k = Math.min(1, k + step / 700);
+        k = Math.min(1, k + step / ms);
         await page.evaluate((y) => scrollTo({ top: y, behavior: "instant" }), from + (to - from) * k * k * (3 - 2 * k));
         await frame();
       }
-      await type("10000000");
-      await type("1500000");
-      const b = await page.locator("#chips button").first().boundingBox();
+    },
+    /* the scroll position that shows everything from one element to another: in the middle when it fits, else from its top edge */
+    placeOf = (first, last = first) =>
+      page.evaluate(
+        ([first, last]) => {
+          const top = document.querySelector(first).getBoundingClientRect().top + scrollY,
+            tall = document.querySelector(last).getBoundingClientRect().bottom + scrollY - top,
+            bar = document.querySelector("header.top").getBoundingClientRect().height;
+          return Math.max(0, top - bar - Math.max(0, (innerHeight - bar - tall) / 2));
+        },
+        [first, last]
+      ),
+    press = async (q) => {
+      let b = await page.locator(q).first().boundingBox();
+      if (b.y + b.height > h - 12) {
+        await glide((await page.evaluate(() => scrollY)) + b.y + b.height - h + 48, 500);
+        b = await page.locator(q).first().boundingBox();
+      }
       await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
       await play(200);
       await page.mouse.down();
       await play(100);
       await page.mouse.up();
       touched = t;
+    };
+  const film = {
+    intro: toRest,
+    async calc() {
+      live = "hero";
+      await glide(await page.evaluate(bestView));
+      await type("10000000");
+      await type("1500000");
+      await press("#chips button");
       await toRest();
+    },
+    async export() {
+      live = "yard";
+      await glide(await placeOf("#stage-yard"), 1100);
+      await toRest(); // the cars set off by themselves when the picture is on the screen
+    },
+    async road() {
+      live = "road";
+      await glide(await placeOf("#stage-road", ".tr-pick"), 1100);
+      await toRest(); // the first drive begins by itself
+      await press(`.tr-pick button[data-id="${w < 700 ? "P5" : "H1"}"]`); // on a phone the neighbour, which is in sight
+      await toRest();
+    },
+    async board() {
+      await glide(await placeOf("#dc-list"), 900);
+      await play(500);
+      await press('#dc-list .dc[data-id="P4"] button');
+      await play(600);
+      await glide(await page.evaluate(() => document.querySelector('#dc-list .dc[data-id="P4"]').getBoundingClientRect().top + scrollY - 108), 900); // below the header and the years
+      await play(WAIT.hold);
     }
   };
   let failed = "";
   try {
-    if (scenario !== "calc") await film.intro();
-    else
-      for (
-        let i = 0;
-        i < 8 &&
-        (await page.evaluate(() => {
-          __qnStage.hero.tick(4000);
-          return __qnStage.hero.state().moving;
-        }));
-        i++
-      );
-    if (scenario !== "intro") await film.calc();
+    for (const [i, part] of parts.entries()) {
+      if (i && SCENE[part]) await load(SCENE[part]);
+      await film[part]();
+    }
   } catch (e) {
     failed = String((e && e.message) || e).split("\n")[0];
   }

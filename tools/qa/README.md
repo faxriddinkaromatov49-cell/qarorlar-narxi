@@ -69,6 +69,7 @@ journal into it.** Put those into a private file outside the repo, one regular e
 node tools/qa/film.js                 # 1280x800, opening move and calculator
 node tools/qa/film.js --phone         # the same at 390x844
 node tools/qa/film.js --scenario calc --step 66 --out /tmp/calc.mp4
+node tools/qa/film.js --scenario tour # all three scenes and one opened row, about 40 s of film
 ```
 
 Every picture is a screenshot of the real page (HTML over the 3D scene). The page's clock is moved by hand, so the film plays at
