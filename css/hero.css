@@ -146,6 +146,7 @@ html.try3d .hero .fixed { grid-row: 5; grid-column: 1 / -1; }
 
 /* oddiy holat (3D yo'q): ikki rasm o'sha kechki yo'lda turadi, osmon sahifa tepasigacha chiqadi, tagida belgi va oylar to'ri */
 html:not(.try3d) .hero .road-key, html:not(.try3d) .hero .model-credit { display: none; }
+html.try3d .hero .ill-credit:not(.model-credit) { display: none; }      /* sahna ishlaganda bu yerda chizilgan rasm yo'q */
 html:not(.try3d) .hero::before { content: ""; position: absolute; z-index: 0; inset: calc(-1 * var(--hh)) 0 auto; height: 34rem; background: linear-gradient(180deg, var(--osmon-0) 0, rgb(12 19 38 / .72) 34%, rgb(12 19 38 / 0) 100%); pointer-events: none; }
 html:not(.try3d) .hero .cars { text-align: left; align-content: start; grid-template-rows: auto auto auto auto auto auto; position: relative; }
 html:not(.try3d) .hero .cars::before { content: ""; grid-column: 1 / -1; grid-row: 2; align-self: stretch; margin-inline: calc(-1 * var(--pad));

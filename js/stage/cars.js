@@ -16,8 +16,10 @@
  *
  * ── the .glb contract (tools/cars3d/SPEC.md) ─────────────────────────────────────────────────────────
  * Real metres, nose +Z, ground y = 0. Every mesh has a material NAMED after a key of MATERIALS; its own glTF colours
- * are ignored. COLOR_0 (optional) is baked ambient occlusion, 0..1 in every channel. The body meshes hang under the
- * node `car` (or the scene root); its extras may give { lampHead: [x,y,z], lampTail: [x,y,z], wheelRadius }.
+ * are ignored. COLOR_0 (optional) is baked ambient occlusion, 0..1 in every channel; it also scales the light a lamp part gives off, so
+ * a lamp can be bright round its bulb and darker toward its edges. The body meshes hang under the
+ * node `car` (or the scene root); its extras may give { lampHead: [x,y,z], lampTail: [x,y,z], wheelRadius }: the middle of the lens
+ * surface of the +X lamp, where its glare is drawn.
  * Wheels: either one mesh node `wheel` (axle along X, outer face toward +X, centre at the origin) with
  * extras.wheels = [[x,y,z] × 4] on `car`, or four nodes `wheel-…` standing on their axles.
  *
@@ -47,7 +49,9 @@ export const MATERIALS = {
   "lamp-dark":    { color: "#0d1015", rough: 0.30, metal: 0.20, coat: 0.6, env: 1.10 },               // the dark mask around it
   "lamp-led":     { color: "#fff4dc", rough: 0.40, metal: 0.00, coat: 0.0, env: 0.00, glow: 3.2 },    // lit source
   amber:          { color: "#c4650e", rough: 0.25, metal: 0.10, coat: 1.0, env: 1.10, glow: 0.06 },
+  "lamp-lit":     { color: "#c3cad6", rough: 0.24, metal: 0.90, coat: 0.0, env: 1.20, glow: 0.45, glowColor: "#ffe6c0" },   // the part of the reflector that a bulb lights
   "tail-red":     { color: "#5a0508", rough: 0.22, metal: 0.00, coat: 1.0, env: 1.20, glow: 0.90, glowColor: "#ff1c1c" },
+  "tail-dark":    { color: "#3a0306", rough: 0.20, metal: 0.00, coat: 1.0, env: 1.20, glow: 0.16, glowColor: "#ff1c1c" },     // red lens with no bulb behind it
   "tail-led":     { color: "#ff3a30", rough: 0.40, metal: 0.00, coat: 0.0, env: 0.00, glow: 2.6, glowColor: "#ff2a22" },
   "tail-clear":   { color: "#b9bec6", rough: 0.18, metal: 0.10, coat: 1.0, env: 1.10 },
   plate:          { color: "#f4f5f3", rough: 0.50, metal: 0.00, coat: 0.0, env: 0.90 },
@@ -89,7 +93,7 @@ function surfaceMaterial(transparent) {
       .replace("#include <color_fragment>", "diffuseColor.rgb = vBase.r < - 0.5 ? uPaint : vBase.rgb;" + (transparent ? " diffuseColor.a = vGlow.a;" : ""))
       .replace("#include <roughnessmap_fragment>", "float roughnessFactor = vSurf.x;")
       .replace("#include <metalnessmap_fragment>", "float metalnessFactor = vSurf.y;")
-      .replace("#include <emissivemap_fragment>", "totalEmissiveRadiance = vGlow.rgb * uGlow;")
+      .replace("#include <emissivemap_fragment>", "totalEmissiveRadiance = vGlow.rgb * uGlow * vBase.a;")
       .replace("#include <lights_physical_fragment>", "#include <lights_physical_fragment>\nmaterial.clearcoat = vSurf.z;")
       /* baked occlusion darkens the ambient light fully and the reflections partly (a deep gap reflects nothing) */
       .replace("#include <aomap_fragment>", `
@@ -140,6 +144,19 @@ function mergeParts(parts) {
   return out;
 }
 
+/* The glare of a lamp: an additive picture that faces the camera. It is a fault of the eye, not a thing in the world, so up close it is
+   small and leaves the lamp to be seen, and from afar it is wide. Its depth is taken 30 cm nearer to the camera: the bumper round
+   the lamp does not cut it, while the rest of the car still hides a lamp on its far side. */
+function glareMaterial(map, opacity) {
+  const m = new THREE.SpriteMaterial({ map, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity, toneMapped: false });
+  m.defines = { QN_FOG_FADE: "" };
+  m.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader
+    .replace("#ifndef USE_SIZEATTENUATION", "float qnD = max( length( mvPosition.xyz ), 1.0 ); scale *= clamp( qnD / 14.0, 0.5, 1.15 );\n#ifndef USE_SIZEATTENUATION")
+    .replace("gl_Position = projectionMatrix * mvPosition;", "gl_Position = projectionMatrix * mvPosition; { vec4 q = projectionMatrix * vec4( mvPosition.xyz * ( 1.0 - 0.3 / qnD ), 1.0 ); gl_Position.z = q.z / q.w * gl_Position.w; }"); };
+  m.customProgramCacheKey = () => "qn-glare";
+  return m;
+}
+
 /* ───────────────────────── a car ───────────────────────── */
 export async function loadCar(name) {
   const spec = CARS[name], gltf = await fetchCar(name), root = gltf.scene;
@@ -179,8 +196,8 @@ export async function loadCar(name) {
   const bb = geoSolid.boundingBox.clone(), dim = bb.getSize(new THREE.Vector3()); dim.y = bb.max.y;
 
   /* shared by every copy of this car */
-  const lampGlow = glowTexture([[0, "rgba(255,246,226,1)"], [0.09, "rgba(255,238,206,0.72)"], [0.22, "rgba(255,226,182,0.2)"], [0.5, "rgba(255,214,160,0.05)"], [1, "rgba(255,210,150,0)"]]);
-  const tailGlow = glowTexture([[0, "rgba(255,70,60,0.9)"], [0.25, "rgba(255,40,40,0.28)"], [1, "rgba(255,30,30,0)"]]);
+  const lampGlow = glowTexture([[0, "rgba(255,248,232,0.95)"], [0.05, "rgba(255,241,214,0.6)"], [0.14, "rgba(255,230,190,0.2)"], [0.4, "rgba(255,218,168,0.06)"], [1, "rgba(255,210,150,0)"]]);
+  const tailGlow = glowTexture([[0, "rgba(255,70,60,0.7)"], [0.22, "rgba(255,40,40,0.2)"], [1, "rgba(255,30,30,0)"]]);
   const DW = 1.72, DL = 1.42;        // the shadow decal is this much wider and longer than the car
   /* Both ground textures are worked out per pixel: the canvas blur filter is missing in Safari, where they would get hard edges. */
   const pixels = (alpha, r, gr, b) => (g, w, h) => {
@@ -222,8 +239,8 @@ export async function loadCar(name) {
     let beam = null;
     if (withBeam) { beam = createGroundDecal(pool, BEAM.w, BEAM.l, { additive: true, opacity: BEAM.k, order: 0.5 }); beam.position.set(0, 0.006, dim.z / 2 + BEAM.l / 2 - 0.25); group.add(beam); }
     const glows = [];
-    const sprite = (tex, x, y, z, s, op) => { const mt = new THREE.SpriteMaterial({ map: tex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: op, toneMapped: false }); mt.defines = { QN_FOG_FADE: "" }; const sp = new THREE.Sprite(mt); sp.position.set(x, y, z); sp.scale.setScalar(s); sp.renderOrder = 10; sp.userData.op = op; group.add(sp); glows.push(sp); return sp; };
-    [1, -1].forEach((s) => { sprite(lampGlow, s * head.x, head.y, head.z + 0.06, 0.85, 1).userData.axis = [s * 0.45, 1]; sprite(tailGlow, s * tail.x, tail.y, tail.z - 0.05, 0.7, 0.8).userData.axis = [s * 0.45, -1]; });
+    const sprite = (tex, x, y, z, s, op) => { const mt = glareMaterial(tex, op); const sp = new THREE.Sprite(mt); sp.position.set(x, y, z); sp.scale.setScalar(s); sp.renderOrder = 10; sp.userData.op = op; group.add(sp); glows.push(sp); return sp; };
+    [1, -1].forEach((s) => { sprite(lampGlow, s * head.x, head.y, head.z, 0.9, 1).userData.axis = [s * 0.45, 1]; sprite(tailGlow, s * tail.x, tail.y, tail.z, 0.8, 0.8).userData.axis = [s * 0.45, -1]; });
     let glow = glow0;
     const axis = new THREE.Vector3(), toEye = new THREE.Vector3();
     glows.forEach((sp) => { sp.onBeforeRender = (r, sc, camera) => {      // a lamp shines along its axis: seen from the side its glare is weaker, from the other end of the car (through the glass) it is gone
