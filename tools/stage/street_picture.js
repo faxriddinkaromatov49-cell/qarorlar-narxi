@@ -37,7 +37,7 @@ async function street({ kind, shot, scale, samples, tune }) {
   const { THREE, createDuskWorld, lookPose, applyPose, glowTexture, createGroundDecal, clamp, lerp, smooth } = await import("/js/stage/core.js");
   const { loadCar } = await import("/js/stage/cars.js");
   const landLib = await import("/js/stage/land.js").catch(() => null);
-  const W = Math.round(shot.w * scale), H = Math.round(shot.h * scale), T = Object.assign({ exposure: 0.80, rim: 3.4, fill: 0.42, hemi: 0.26, post: 0.62, glow: 1.5, env: 1.18, paint: "#dfe2e6", shine: 2.6 }, tune);
+  const W = Math.round(shot.w * scale), H = Math.round(shot.h * scale), T = Object.assign({ exposure: 0.86, rim: 2.2, fill: 0.12, hemi: 0.05, post: 0.62, glow: 1.5, env: 1.05, paint: "#dfe2e6", shine: 3.4 }, tune);
   const rng = (seed) => { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
 
   const canvas = document.createElement("canvas"), renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
