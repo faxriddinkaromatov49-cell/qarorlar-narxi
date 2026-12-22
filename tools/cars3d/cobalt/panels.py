@@ -78,12 +78,12 @@ def triangulate(poly, h, extra=None):
 
 
 def lift(poly, chart, h=.014, extra=None, sink=0.0):
-    """Region of a chart to a dense mesh on the body (sink = metres below the skin), counter-clockwise from outside."""
+    """Region of a chart to a dense mesh on the body (sink = metres below the skin, a number or a function of the chart points), counter-clockwise from outside."""
     q, F = triangulate(poly, h, extra); P = chart.to3d(q); bad = np.isnan(P[:, 0])
     if bad.any(): F = F[~bad[F].any(1)]; P[bad] = 0
     flat = np.abs(chart.to2d(P)[:, 1] if chart.kind in ("top", "front", "back") else P[:, 0]) < 2e-4; N = S.normal(P); mid = (np.abs(P[:, 0]) < 2e-4); P[mid, 0] = 0; N[mid, 0] = 0; N /= np.linalg.norm(N, axis=1, keepdims=True) + 1e-20
     fn = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]); flip = (fn * N[F[:, 0]]).sum(1) < 0
-    F = np.where(flip[:, None], F[:, ::-1], F); return P - N * sink, N, F
+    F = np.where(flip[:, None], F[:, ::-1], F); return P - N * (sink(q)[:, None] if callable(sink) else sink), N, F
 
 
 def border(F):
