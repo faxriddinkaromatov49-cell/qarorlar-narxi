@@ -122,9 +122,9 @@ function fairPair(lite, half) {
   g.setAttribute("aSoft", new THREE.BufferAttribute(soft, 3));      // one normal per corner: the contour has no gaps
   const u = { uK: { value: 0 }, uFill: { value: FAIR.fill }, uLine: { value: FAIR.line }, uPx: { value: new THREE.Vector2(0.002, 0.002) }, uColor: { value: new THREE.Vector3(...[1, 3, 5].map((i) => parseInt(FAIR.color.slice(i, i + 2), 16) / 255)) } };
   const base = { transparent: true, fog: false, toneMapped: false };
-  const depth = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ transparent: true, colorWrite: false })); depth.renderOrder = 20;
+  const depth = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ transparent: true, colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 4 })); depth.renderOrder = 20;      // a hair behind the body: equal depths from two programs would hatch
   const body = new THREE.Mesh(g, new THREE.ShaderMaterial(Object.assign({ uniforms: u, depthWrite: false, depthFunc: THREE.LessEqualDepth,
-    vertexShader: "varying vec3 vN; void main() { vN = normalize( mat3( modelViewMatrix ) * normal ); gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 ); }",
+    vertexShader: "varying vec3 vN; void main() { vN = normalize( mat3( modelViewMatrix ) * normal ); gl_Position = projectionMatrix * ( modelViewMatrix * vec4( position, 1.0 ) ); }",
     fragmentShader: "uniform float uK, uFill; uniform vec3 uColor; varying vec3 vN; void main() { vec3 n = normalize( vN ); gl_FragColor = vec4( uColor, uK * uFill * ( 0.45 + 0.9 * max( n.y, 0.0 ) + 1.3 * pow( 1.0 - abs( n.z ), 2.0 ) ) ); }" }, base))); body.renderOrder = 21;
   const line = new THREE.Mesh(g, new THREE.ShaderMaterial(Object.assign({ uniforms: u, side: THREE.BackSide, depthWrite: false,
     vertexShader: "attribute vec3 aSoft; uniform vec2 uPx; void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 ); vec2 n = ( projectionMatrix * modelViewMatrix * vec4( aSoft, 0.0 ) ).xy / uPx; gl_Position.xy += n / max( length( n ), 1e-5 ) * uPx * gl_Position.w; }",
