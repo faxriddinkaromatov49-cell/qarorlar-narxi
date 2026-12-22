@@ -1,6 +1,7 @@
 """Reduces a dense panel with a hard limit on the angle between the true and the drawn normal, so that reflections stay clean.
-This is the reducer written for the Cobalt (tools/cars3d/cobalt/reduce.py, same code), kept here as a copy because the two cars were built
-in separate branches. A vertex is pulled into a neighbour only when every dense point it stood for stays within three limits: distance to the
+It began as a copy of the Cobalt's reducer (tools/cars3d/cobalt/reduce.py) and has two things more: where the metal is nearly flat the limit on the
+angle is tighter, so that no light edge moves by more than `shift` metres (see reduce), and at the end the normals of the vertices are fitted to all
+dense points their triangles replaced (see fit), which about halves the error of the drawn normals for the same number of triangles. A vertex is pulled into a neighbour only when every dense point it stood for stays within three limits: distance to the
 new triangle (tol), angle between the true normal and the interpolated one (ang, radians) and, on a border, distance to the new edge (edge)."""
 import numpy as np
 from numba import njit

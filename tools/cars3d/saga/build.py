@@ -239,7 +239,7 @@ ga = smooth(np.concatenate([A_[:2], [A_[2] + (A_[1] - A_[2]) * .22], [A_[2] + (A
 rbar("tlguideA", "tail-led", ga, -.0080, .0024, .0055, .46); rbar("tlguideAl", "tail-led", Al_, -.0100, .0011, .0035, .20); rbar("tlguideB", "tail-led", gb, -.0085, .0022, .0050, .38)
 rbar("tlline", "tail-red", smooth(tl("tlLine"), .0008, .03), -.0085, .0013, .0030, .40, prof=[(1, -1), (0, 1), (-1, -1)])
 def across(zone, k, n=3):                                      # a level line through a zone at the share k of its height
-    u0, v0, u1, v1 = zone.bounds; v = v0 + (v1 - v0) * k; g = LineString([(u0 - .01, v), (u1 + .01, v)]).intersection(zone); g = max(g.geoms, key=lambda a: a.length) if hasattr(g, "geoms") else g; return np.array([g.interpolate(x, True).coords[0] for x in np.linspace(0, 1, n)])
+    u0, v0, u1, v1 = zone.bounds; v = v0 + (v1 - v0) * k; g = LineString([(u0 - .01, v), (u1 + .01, v)]).intersection(zone); g = max(g.geoms, key=lambda a: a.length) if hasattr(g, "geoms") else g; return np.array([g.interpolate(x, normalized=True).coords[0] for x in np.linspace(0, 1, n)])
 for k in (.30, .52, .74): rbar("tlribA", "tail-red", across(cellA.buffer(-.002), k, 4), -.0140, .0012, .0045, .34, prof=[(1, -1), (0, 1), (-1, -1)], caps=False)
 for k in (.14, .27, .40, .53): rbar("tlribB", "tail-red", across(cellB.buffer(-.002), k, 4), -.0140, .0012, .0045, .22, prof=[(1, -1), (0, 1), (-1, -1)], caps=False)
 for k in (.18, .36, .54, .72, .88): rbar("tlslat", "trim", across(indw, k), -.0090, .0014, .0040, prof=[(1, -1), (0, 1), (-1, -1)], caps=False)
