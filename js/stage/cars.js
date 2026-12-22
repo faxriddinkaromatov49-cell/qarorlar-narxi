@@ -25,7 +25,7 @@
  * material values per vertex, everything see-through into a second one, and the four wheels are one InstancedMesh.
  */
 import {
-  THREE, createGroundDecal, glowTexture, shadowTexture, lerp, smooth
+  THREE, createGroundDecal, glowTexture, shadowTexture, clamp, lerp, smooth
 } from "./core.js";
 import { GLTFLoader, MeshoptDecoder } from "../../vendor/three.r187.min.js";
 
@@ -182,26 +182,27 @@ export async function loadCar(name) {
   const lampGlow = glowTexture([[0, "rgba(255,246,226,1)"], [0.09, "rgba(255,238,206,0.72)"], [0.22, "rgba(255,226,182,0.2)"], [0.5, "rgba(255,214,160,0.05)"], [1, "rgba(255,210,150,0)"]]);
   const tailGlow = glowTexture([[0, "rgba(255,70,60,0.9)"], [0.25, "rgba(255,40,40,0.28)"], [1, "rgba(255,30,30,0)"]]);
   const DW = 1.72, DL = 1.42;        // the shadow decal is this much wider and longer than the car
+  /* Both ground textures are worked out per pixel: the canvas blur filter is missing in Safari, where they would get hard edges. */
+  const pixels = (alpha, r, gr, b) => (g, w, h) => {
+    const im = g.createImageData(w, h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const k = (y * w + x) * 4; im.data[k] = r; im.data[k + 1] = gr; im.data[k + 2] = b; im.data[k + 3] = Math.round(255 * clamp(alpha((x + 0.5) / w, (y + 0.5) / h))); }
+    g.putImageData(im, 0, 0);
+  };
   /* contact shadow: a tight dark core under the body, darker under the four wheels, a wide soft skirt */
-  const shadow = shadowTexture((g, w, h) => {
-    g.filter = "blur(30px)"; g.fillStyle = "rgba(0,0,0,0.62)"; g.beginPath(); g.roundRect(w * 0.20, h * 0.11, w * 0.60, h * 0.78, 40); g.fill();
-    g.filter = "blur(11px)"; g.fillStyle = "rgba(0,0,0,0.80)"; g.beginPath(); g.roundRect(w * 0.27, h * 0.15, w * 0.46, h * 0.70, 26); g.fill();
-    g.filter = "blur(6px)"; g.fillStyle = "rgba(0,0,0,0.9)";
-    places.forEach((p) => { g.beginPath(); g.ellipse(w * (0.5 + p.x / (dim.x * DW)), h * (0.5 - p.z / (dim.z * DL)), w * 0.062, h * 0.058, 0, 0, 7); g.fill(); });
-    g.filter = "none";
-  });
-  /* headlight pools on the asphalt: a hot spot under each lamp and a long soft lobe ahead; zero at every edge */
-  const pool = shadowTexture((g, w, h) => {
-    const blob = (cx, cy, rx, ry, stops) => {
-      const gr = g.createRadialGradient(0, 0, 0, 0, 0, 1); stops.forEach(([p, c]) => gr.addColorStop(p, c));
-      g.save(); g.translate(cx, cy); g.scale(rx, ry); g.fillStyle = gr; g.fillRect(-1, -1, 2, 2); g.restore();
-    };
-    g.globalCompositeOperation = "lighter";
-    [0.37, 0.63].forEach((x) => {
-      blob(w * x, h * 0.48, w * 0.32, h * 0.47, [[0, "rgba(255,226,186,0.26)"], [0.5, "rgba(255,222,178,0.11)"], [1, "rgba(255,218,170,0)"]]);
-      blob(w * x, h * 0.80, w * 0.21, h * 0.15, [[0, "rgba(255,236,204,0.42)"], [0.5, "rgba(255,230,192,0.15)"], [1, "rgba(255,226,184,0)"]]);
-    });
-  }, 256, 512);
+  const step = (d) => 0.5 + 0.5 * Math.tanh(0.85 * d), box = (u, v, x, y, s) => step((u - x) * 256 / s) * step((1 - x - u) * 256 / s) * step((v - y) * 512 / s) * step((1 - y - v) * 512 / s);
+  const feet = places.map((p) => [0.5 + p.x / (dim.x * DW), 0.5 - p.z / (dim.z * DL)]);
+  const shadow = shadowTexture(pixels((u, v) => {
+    const wheels = feet.reduce((a, [x, y]) => Math.max(a, 1 - smooth(0.5, 1.45, Math.hypot((u - x) / 0.062, (v - y) / 0.058))), 0);
+    return 1 - (1 - 0.62 * box(u, v, 0.20, 0.11, 30)) * (1 - 0.80 * box(u, v, 0.27, 0.15, 11)) * (1 - 0.9 * wheels);
+  }, 0, 0, 0), 128, 256);
+  /* the light the headlamps throw on the road: two soft wedges that open and fade, no visible rim. It lies under the slabs (order below
+     theirs), so it lights the asphalt and never bleaches the numbers. */
+  const BEAM = { w: 8.8, l: 15, k: 0.8 };
+  const pool = shadowTexture(pixels((u, v) => {
+    const d = v * BEAM.l, x = (u - 0.5) * BEAM.w, sig = 0.34 + 0.15 * d;
+    const two = [-1, 1].reduce((a, s) => a + Math.exp(-Math.pow(x - s * head.x * (1 + 0.05 * d), 2) / (2 * sig * sig)), 0);
+    return two * smooth(0, 2.4, d) * Math.exp(-d / 4.2) * 0.62 * (1 - smooth(0.62, 1, Math.abs(u * 2 - 1))) * (1 - smooth(0.55, 1, v));
+  }, 255, 229, 194), 128, 256);
 
   return function make({ paint = spec.paint, glow: glow0 = 1, beam: withBeam = true } = {}) {
     const group = new THREE.Group(); group.name = name;
@@ -219,21 +220,21 @@ export async function loadCar(name) {
 
     const sh = createGroundDecal(shadow, dim.x * DW, dim.z * DL, { opacity: 0.92, order: 2 }); sh.position.y = 0.004; group.add(sh);
     let beam = null;
-    if (withBeam) { beam = createGroundDecal(pool, 6.6, 10, { additive: true, opacity: 1, order: 4 }); beam.position.set(0, 0.006, dim.z / 2 + 4.25); beam.rotation.y = Math.PI; group.add(beam); }
+    if (withBeam) { beam = createGroundDecal(pool, BEAM.w, BEAM.l, { additive: true, opacity: BEAM.k, order: 0.5 }); beam.position.set(0, 0.006, dim.z / 2 + BEAM.l / 2 - 0.25); group.add(beam); }
     const glows = [];
     const sprite = (tex, x, y, z, s, op) => { const mt = new THREE.SpriteMaterial({ map: tex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: op, toneMapped: false }); mt.defines = { QN_FOG_FADE: "" }; const sp = new THREE.Sprite(mt); sp.position.set(x, y, z); sp.scale.setScalar(s); sp.renderOrder = 10; sp.userData.op = op; group.add(sp); glows.push(sp); return sp; };
     [1, -1].forEach((s) => { sprite(lampGlow, s * head.x, head.y, head.z + 0.06, 0.85, 1).userData.axis = [s * 0.45, 1]; sprite(tailGlow, s * tail.x, tail.y, tail.z - 0.05, 0.7, 0.8).userData.axis = [s * 0.45, -1]; });
     let glow = glow0;
     const axis = new THREE.Vector3(), toEye = new THREE.Vector3();
-    glows.forEach((sp) => { sp.onBeforeRender = (r, sc, camera) => {      // a lamp shines along its axis: seen from the side its glare is weaker
+    glows.forEach((sp) => { sp.onBeforeRender = (r, sc, camera) => {      // a lamp shines along its axis: seen from the side its glare is weaker, from the other end of the car (through the glass) it is gone
       axis.set(sp.userData.axis[0], 0, sp.userData.axis[1]).transformDirection(group.matrixWorld);
       toEye.setFromMatrixPosition(sp.matrixWorld).sub(camera.position).negate().normalize();
-      sp.material.opacity = sp.userData.op * glow * lerp(0.35, 1, smooth(0.45, 0.95, axis.dot(toEye)));
+      const c = axis.dot(toEye); sp.material.opacity = sp.userData.op * glow * lerp(0.35, 1, smooth(0.45, 0.95, c)) * smooth(-0.35, 0, c);
     }; });
     const car = {
       name, group, wheels, size: { length: dim.z, width: dim.x, height: dim.y }, lamps: { head: head.clone(), tail: tail.clone() },
       roll(dz) { angle += dz / radius; turn(); },
-      setGlow(k) { glow = k; mats.forEach((m) => { m.userData.uniforms.uGlow.value = k; }); if (beam) beam.material.opacity = k; },
+      setGlow(k) { glow = k; mats.forEach((m) => { m.userData.uniforms.uGlow.value = k; }); if (beam) beam.material.opacity = BEAM.k * k; },
       setPaint(css, shine = spec.shine) { mats.forEach((m) => { const u = m.userData.uniforms; u.uPaint.value.set(css); u.uShine.value = shine; }); }
     };
     car.setPaint(paint); car.setGlow(glow0);

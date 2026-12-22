@@ -20,7 +20,7 @@
  * When the look changes, or a car file: node tools/stage/make_posters.js (the poster is the first live frame).
  */
 import {
-  THREE, createStage, createDuskWorld, createSlabLane, createGroundLabels, createGroundDecal,
+  THREE, createStage, createDuskWorld, createSlabLane, createGroundLabels,
   fitPose, lookPose, applyPose, ease, clamp, lerp, smooth, token
 } from "./core.js";
 import { loadCar } from "./cars.js";
@@ -90,43 +90,16 @@ function markerPosts({ x = 5.5, from = -20, to = -350, step = 11 } = {}) {
 }
 
 /* The far band of core.js, seen here through a long lens: turned so that poplars and lamp posts, not low buildings, stand
-   at the end of the road, and drawn as one flat paper-cut layer (nearest shapes first, each pixel once), as in the illustration.
-   One shape is a fan of triangles around its middle point: 9 = poplar, 10 = round tree (its trunk, 4, follows), 4 = box. The round
-   trees and the feet of the lamp posts are left out: enlarged like this they read as odd cut-outs. */
+   at the end of the road, and drawn as one flat paper-cut layer (nearest shapes first, each pixel once), as in the illustration. */
 function farBand(scene) {
   scene.children.forEach((o) => {
     if (o.renderOrder !== -150 && o.renderOrder !== -149) return;
     o.rotation.y = 162 * Math.PI / 180;
     if (!o.isMesh) return;
-    const P = o.geometry.attributes.position, idx = [], same = (a, b) => P.getX(a) === P.getX(b) && P.getY(a) === P.getY(b) && P.getZ(a) === P.getZ(b);
-    for (let i = 0, round = false; i < P.count;) {
-      let j = i + 3, top = 0; while (j < P.count && same(i, j)) j += 3;
-      for (let k = i; k < j; k++) top = Math.max(top, P.getY(k));
-      const n = (j - i) / 3;
-      if (!(n === 10 || (n === 4 && (round || top < 1)))) for (let k = i; k < j; k++) idx.push(k);
-      round = n === 10; i = j;
-    }
-    o.geometry.setIndex(idx.reverse());
+    o.geometry.setIndex(Array.from({ length: o.geometry.attributes.position.count }, (_, i) => i).reverse());
     Object.assign(o.material, { depthWrite: true, depthTest: true, depthFunc: THREE.LessDepth });
     o.material.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace("#include <project_vertex>", "#include <project_vertex>\n gl_Position.z = gl_Position.w * 0.99999; vColor.a *= smoothstep( 0.8, 5.0, position.y );"); };
   });
-}
-
-/* The light the headlamps throw on the road: two soft wedges that open and fade, no visible rim. It lies under the slabs
-   (order below theirs), so it lights the asphalt and never bleaches the months. */
-function headBeam(car) {
-  const W = 128, H = 256, w = 8.8, l = 15, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
-  const g = cv.getContext("2d"), im = g.createImageData(W, H), xl = car.lamps.head.x;
-  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
-    const u = (i + 0.5) / W * 2 - 1, v = (j + 0.5) / H, d = v * l, X = u * w / 2; let L = 0;
-    for (const s of [-1, 1]) { const sig = 0.34 + 0.15 * d; L += Math.exp(-Math.pow(X - s * xl * (1 + 0.05 * d), 2) / (2 * sig * sig)); }
-    L *= smooth(0.0, 2.4, d) * Math.exp(-d / 4.2) * 0.62 * (1 - smooth(0.62, 1, Math.abs(u))) * (1 - smooth(0.55, 1, v));
-    const k = (j * W + i) * 4; im.data[k] = 255; im.data[k + 1] = 229; im.data[k + 2] = 194; im.data[k + 3] = Math.round(255 * clamp(L));
-  }
-  g.putImageData(im, 0, 0);
-  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
-  const m = createGroundDecal(t, w, l, { additive: true, opacity: 0.8, order: 0.5 }); m.position.set(0, 0.006, car.size.length / 2 + l / 2 - 0.25);
-  car.group.add(m); return m;
 }
 
 /* Cotton: plants in rows along the road, drawn as upright sprites from far to near. One draw call. */
@@ -227,8 +200,8 @@ export async function mount({ el, QN, mode }) {
 
   /* ── scene ── */
   const world = createDuskWorld(stage, { fogNear: 18, fogFar: 400, road: { start: { z: 0, w: 0.30, half: 4.3 }, dash: { len: 3, gap: 4.5, w: 0.12, x: 0, to: -1.4 } } });
-  const cobalt = makeCobalt({ beam: false }), saga = makeSaga({ beam: false });
-  [cobalt, saga].forEach((c) => { headBeam(c); c.group.children.forEach((o) => { if (o.isSprite && o.position.z < 0) o.visible = false; }); });      // seen from the front only: the glare of the tail lamps would show through the glass
+  const cobalt = makeCobalt(), saga = makeSaga();
+  [cobalt, saga].forEach((c) => c.group.children.forEach((o) => { if (o.isSprite && o.position.z < 0) o.visible = false; }));      // the cars are seen from the front only: the glare of the tail lamps is not needed here
   farBand(scene);
   const cotton = cottonField(stage);
   scene.add(cobalt.group, saga.group, markerPosts(), cotton.points); cobHalf = cobalt.size.length / 2; sagaHalf = saga.size.length / 2;

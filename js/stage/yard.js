@@ -129,7 +129,7 @@ export async function mount({ el, QN, mode, first = true }) {
   };
 
   let lite;
-  try { lite = await loadLite(); } catch (e) { free(); if (hooks.yard === hook) delete hooks.yard; throw e; }
+  try { lite = await loadLite(); } catch (e) { stage.destroy(); if (hooks.yard === hook) delete hooks.yard; throw e; }
   if (dead) return { destroy };
 
   /* light, haze and sky colours come from the shared evening; its ground and dome are made for a low camera and stay hidden */
@@ -464,6 +464,10 @@ export async function mount({ el, QN, mode, first = true }) {
   const onMove = (e) => { if (e.pointerType === "mouse") el.classList.toggle("over-lot", lotAt(e) >= 0); };
   const onKey = () => settle();
   el.addEventListener("click", onTap); el.addEventListener("pointermove", onMove, { passive: true }); window.addEventListener("keydown", onKey, { passive: true });
+  /* the button under the picture: once more, for a reader who scrolled past while the cars were on their way */
+  const again = stage.still ? null : document.querySelector(".yard-again");
+  const onAgain = () => { const r = el.getBoundingClientRect(); if (r.top < -0.2 * r.height) el.scrollIntoView({ block: "center", behavior: "smooth" }); started = true; if (watch) { watch.disconnect(); watch = null; } stage.finishTweens(); play(); };
+  if (again) { again.hidden = false; again.addEventListener("click", onAgain); }
   const onLang = () => { writeLabels(); };
   document.addEventListener("qn:lang", onLang);
 
@@ -507,8 +511,6 @@ export async function mount({ el, QN, mode, first = true }) {
     const url = stage.canvas.toDataURL("image/webp", 0.7);
     if (url.length > 2000) el.style.setProperty("--oxirgi-" + built.kind, `url(${url})`);
   }
-  /* the graphics context is given back at once: phones keep only a few */
-  function free() { const r = stage.renderer; stage.destroy(); r.forceContextLoss(); }
   function destroy() {
     if (dead) return;
     try { keepStill(); } catch (e) { /* no picture then */ }
@@ -516,7 +518,8 @@ export async function mount({ el, QN, mode, first = true }) {
     if (watch) watch.disconnect();
     el.removeEventListener("click", onTap); el.removeEventListener("pointermove", onMove); el.classList.remove("over-lot"); window.removeEventListener("keydown", onKey); document.removeEventListener("qn:lang", onLang);
     if (built) { dropScene(); world.dispose(); }
-    labels.remove(); free();
+    if (again) { again.hidden = true; again.removeEventListener("click", onAgain); }
+    labels.remove(); stage.destroy();
   }
   return { destroy };
 }

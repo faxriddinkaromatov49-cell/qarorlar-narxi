@@ -39,7 +39,6 @@
  * createGroundLabels(stage, { max, color, font }) → { mesh, set(items), setAlpha(i, a) }
  *     Stencil texts painted on the asphalt. items: [{ text, x, z, w, l }] (centre, width across the road,
  *     length along it). Waits for the web font, redraw by calling set() again (e.g. on qn:lang).
- * createLightbox(stage, { width, height, legs, image }) → { group, pool }   a backlit board on short legs
  * createGroundDecal(texture, w, l, { additive, opacity, color }) → Mesh     flat quad on the ground
  * glowTexture(stops), shadowTexture(draw), fontsReady(list)
  * fitPose({ points, yaw, pitch, fov, aspect, safe }) → pose      camera that frames `points` in a safe rect
@@ -316,7 +315,7 @@ export function createStage(el, opts = {}) {
       tweens.clear(); el.classList.remove("is-live");
       scene.traverse((n) => { if (n.geometry) n.geometry.dispose(); const m = n.material; if (m) (Array.isArray(m) ? m : [m]).forEach((x) => { if (x.map) x.map.dispose(); x.dispose(); }); });
       if (scene.environment) scene.environment.dispose();
-      renderer.dispose(); canvas.remove();
+      renderer.dispose(); renderer.forceContextLoss(); canvas.remove();      // the context goes back to the browser at once, not at the next clean-up
     }
   };
 }
@@ -527,8 +526,8 @@ function silhouetteBand(stage) {
     for (let i = 0; i < pts.length; i++) { push([cx, cy]); push(pts[i]); push(pts[(i + 1) % pts.length]); }
   }
   const poplar = (az, h, w, a, d) => poly(az, [[-0.26 * w, 0], [0.26 * w, 0], [0.5 * w, 0.34 * h], [0.4 * w, 0.7 * h], [0.12 * w, 0.95 * h], [0, h], [-0.12 * w, 0.95 * h], [-0.4 * w, 0.7 * h], [-0.5 * w, 0.34 * h]], a, d);
-  const tree = (az, h, w, a, d) => { const p = []; for (let i = 0; i < 10; i++) { const t = i / 10 * 2 * Math.PI; p.push([Math.cos(t) * w * 0.5 * (0.85 + 0.3 * r()), h * 0.55 + Math.sin(t) * h * 0.45]); } poly(az, p, a, d); poly(az, [[-0.07 * w, 0], [0.07 * w, 0], [0.07 * w, h * 0.3], [-0.07 * w, h * 0.3]], a, d); };
   const box = (az, w, h, a, d, t0 = 0) => poly(az, [[t0 - w / 2, 0], [t0 + w / 2, 0], [t0 + w / 2, h], [t0 - w / 2, h]], a, d);
+  const skip = (n) => { while (n--) r(); };      // places left empty on purpose; the numbers are still drawn, so the rest of the skyline stands where it stood
   const light = (az, t, y, s, d) => { lp.push(...at(az, t, y, d)); ls.push(s); };
   const clear = (az) => Math.abs(az) > 1.5;     // the road corridor stays open
   /* far, pale layer first (drawn first), then the nearer, darker one */
@@ -536,7 +535,7 @@ function silhouetteBand(stage) {
     const az0 = (r() * 2 - 1) * 180, d = R * 1.45, n = 2 + Math.floor(r() * 7), step = (9 + r() * 6) / d * 180 / Math.PI;
     for (let k = 0; k < n; k++) {
       const az = az0 + k * step; if (!clear(az)) continue;
-      if (r() < 0.75) poplar(az, 19 + r() * 14, 6 + r() * 3, 0.4, d); else tree(az, 12 + r() * 7, 18 + r() * 12, 0.4, d);
+      if (r() < 0.75) poplar(az, 19 + r() * 14, 6 + r() * 3, 0.4, d); else skip(12);
     }
   }
   for (let i = 0; i < 70; i++) {
@@ -554,8 +553,8 @@ function silhouetteBand(stage) {
       }
     } else if (kind < 0.93) {      // lamp posts along a far road
       const n = 3 + Math.floor(r() * 5), step = 46 / R * 180 / Math.PI;
-      for (let k = 0; k < n; k++) { const z = az + k * step; if (!clear(z)) continue; box(z, 0.9, 12, a); box(z, 5.5, 0.7, a, R, 2.3); poly(z, [[-0.4, 11.3], [5, 11.3], [5, 12], [-0.4, 12]], a); light(z, 4.6, 11.4, 1.5); }
-    } else tree(az, 10 + r() * 7, 16 + r() * 12, a);
+      for (let k = 0; k < n; k++) { const z = az + k * step; if (!clear(z)) continue; box(z, 0.9, 12, a); poly(z, [[-0.4, 11.3], [5, 11.3], [5, 12], [-0.4, 12]], a); light(z, 4.6, 11.4, 1.5); }
+    } else skip(12);
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
@@ -575,27 +574,6 @@ function silhouetteBand(stage) {
   const px = () => { lights.material.uniforms.uPx.value = stage.size.dpr * Math.max(3.2, stage.size.h / 150); };
   px(); stage.onResize(px);
   return { mesh, lights };
-}
-
-/* Joins the meshes of one material into a single geometry (fewer draw calls). */
-function mergeMeshes(list) {
-  let nv = 0, ni = 0;
-  list.forEach((m) => { nv += m.geometry.attributes.position.count; ni += m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count; });
-  const P = new Float32Array(nv * 3), N = new Float32Array(nv * 3), I = new Uint32Array(ni), v = new THREE.Vector3(), nm = new THREE.Matrix3();
-  let vo = 0, io = 0;
-  list.forEach((m) => {
-    const g = m.geometry, p = g.attributes.position, n = g.attributes.normal; nm.getNormalMatrix(m.matrixWorld);
-    for (let i = 0; i < p.count; i++) {
-      v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld); P.set([v.x, v.y, v.z], (vo + i) * 3);
-      v.fromBufferAttribute(n, i).applyMatrix3(nm).normalize(); N.set([v.x, v.y, v.z], (vo + i) * 3);
-    }
-    if (g.index) for (let i = 0; i < g.index.count; i++) I[io + i] = g.index.getX(i) + vo; else for (let i = 0; i < p.count; i++) I[io + i] = vo + i;
-    vo += p.count; io += g.index ? g.index.count : p.count;
-  });
-  const out = new THREE.BufferGeometry();
-  out.setAttribute("position", new THREE.BufferAttribute(P, 3)); out.setAttribute("normal", new THREE.BufferAttribute(N, 3)); out.setIndex(new THREE.BufferAttribute(I, 1));
-  out.computeBoundingSphere(); out.computeBoundingBox();
-  return out;
 }
 
 /* ───────────────────────── slab lane ───────────────────────── */
@@ -748,48 +726,6 @@ export function createGroundLabels(stage, opts = {}) {
     geo.attributes.color.needsUpdate = true;
   }
   return { mesh, set, setAlpha, get count() { return items.length; } };
-}
-
-/* ───────────────────────── backlit board on short legs ───────────────────────── */
-export function createLightbox(stage, opts = {}) {
-  const o = Object.assign({ width: 3.2, height: 1.6, legs: 0.55, depth: 0.16, image: null, face: token("--belgi", "#f4f5f3") }, opts);
-  const group = new THREE.Group(); group.name = "lightbox";
-  const c = canvasOf(1024, Math.round(1024 * o.height / o.width)), g = c.getContext("2d");
-  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = Math.min(8, stage.renderer.capabilities.getMaxAnisotropy());
-  function paint(img) {
-    const w = c.width, h = c.height, gr = g.createRadialGradient(w / 2, h * 0.52, h * 0.1, w / 2, h * 0.52, w * 0.62);
-    gr.addColorStop(0, o.face); gr.addColorStop(1, "#d3d9e4");                     // the lamps behind the face are a little brighter in the middle
-    g.fillStyle = gr; g.fillRect(0, 0, w, h);
-    if (img) { const s = Math.min(w * 0.93 / img.width, h * 0.93 / img.height), iw = img.width * s, ih = img.height * s; g.drawImage(img, (w - iw) / 2, (h - ih) / 2 + h * 0.01, iw, ih); }
-    tex.needsUpdate = true; stage.invalidate();
-  }
-  paint(null);
-  const cy = o.legs + o.height / 2;
-  const panel = new THREE.Mesh(new THREE.PlaneGeometry(o.width, o.height), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));
-  panel.position.set(0, cy, o.depth / 2 + 0.004); group.add(panel);
-  const parts = [new THREE.BoxGeometry(o.width + 0.14, o.height + 0.14, o.depth).translate(0, cy, 0)];
-  [-1, 1].forEach((s) => parts.push(new THREE.BoxGeometry(0.09, o.legs, 0.09).translate(s * (o.width / 2 - 0.34), o.legs / 2, 0)));
-  const tmp = parts.map((geo) => { const m = new THREE.Mesh(geo); m.updateMatrixWorld(); return m; });
-  const frame = new THREE.Mesh(mergeMeshes(tmp), new THREE.MeshStandardMaterial({ color: 0x10131b, roughness: 0.55, metalness: 0.35 }));
-  parts.forEach((p) => p.dispose()); group.add(frame);
-  /* light around the box (behind it, so only the halo shows) and on the asphalt in front of it */
-  const halo = new THREE.Mesh(new THREE.PlaneGeometry(o.width * 1.9, o.height * 2.5), new THREE.MeshBasicMaterial({
-    map: glowTexture([[0, "rgba(214,224,246,0.55)"], [0.5, "rgba(200,212,240,0.22)"], [1, "rgba(190,200,235,0)"]]), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false }));
-  halo.material.defines = { QN_FOG_FADE: "" }; halo.position.set(0, cy, -o.depth / 2 - 0.02); halo.renderOrder = 9; group.add(halo);
-  const poolTex = shadowTexture((x, w, h) => {      // half an ellipse of light in front of the face, zero at every edge
-    const gr = x.createRadialGradient(0, 0, 0, 0, 0, 1);
-    gr.addColorStop(0, "rgba(206,216,240,0.50)"); gr.addColorStop(0.3, "rgba(196,208,236,0.22)"); gr.addColorStop(0.7, "rgba(190,200,230,0.05)"); gr.addColorStop(1, "rgba(190,200,230,0)");
-    x.save(); x.translate(w / 2, 0); x.scale(w / 2, h); x.fillStyle = gr; x.fillRect(-1, 0, 2, 1); x.restore();
-  }, 256, 256);
-  const pool = createGroundDecal(poolTex, o.width * 1.7, 3.6, { additive: true, opacity: 0.42, order: 4 });
-  pool.position.set(0, 0.006, o.depth / 2 + 1.8); group.add(pool);
-  const shTex = shadowTexture((x, w, h) => { x.filter = "blur(14px)"; x.fillStyle = "rgba(0,0,0,0.8)"; x.beginPath(); x.roundRect(w * 0.1, h * 0.3, w * 0.8, h * 0.4, 20); x.fill(); x.filter = "none"; }, 256, 128);
-  const sh = createGroundDecal(shTex, o.width * 1.15, 1.5, { opacity: 0.85, order: 2 }); sh.position.set(0, 0.004, -0.05); group.add(sh);
-  if (o.image) {
-    const img = new Image(); img.decoding = "async";
-    img.onload = () => paint(img); img.src = asset(o.image);
-  }
-  return { group, panel, pool, size: { width: o.width + 0.14, height: o.legs + o.height + 0.07 } };
 }
 
 /* ───────────────────────── camera poses ─────────────────────────

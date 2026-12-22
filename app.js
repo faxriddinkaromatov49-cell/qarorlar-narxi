@@ -216,6 +216,7 @@ uz: {
   yard_range: "Chala bo'yalgan mashinalar: aniq ulush shu oraliqda.",   // c1_src dagi oraliq
   yard_abroad: "Chet elga sotilgan", yard_home: "Mamlakatda qolgan",
   yard_model: "Bu sahnadagi mashinalar bitta shartli model, rangi davlatni bildiradi.",
+  yard_again: "Yana ko'rsatish",      // sahna tugmasi: mashinalar yana bir marta yo'lga chiqadi
   model_note2: "Malayziya yo'lidagi 3D mashina: Proton Saga'ning soddalashtirilgan modeli, suratlariga qarab shu sayt uchun yasalgan.",
   road_pick: "Qarorni tanlang",
   uz_head: "O'zbekiston: Chevrolet Cobalt, 146,5 mln so'm (2024)",
@@ -410,6 +411,7 @@ en: {
   yard_range: "Partly painted cars: the exact share lies within this range.",   // the range in c1_src
   yard_abroad: "Sold abroad", yard_home: "Stayed in the country",
   yard_model: "The cars in this scene are one generic model; the colour stands for the country.",
+  yard_again: "Play again",      // scene button: the cars set off once more
   model_note2: "The 3D car on the Malaysian lane: a simplified model of the Proton Saga, made for this site from photographs.",
   road_pick: "Choose a decision",
   uz_head: "Uzbekistan: Chevrolet Cobalt, 146.5 million soum (2024)",

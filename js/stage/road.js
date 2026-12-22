@@ -487,7 +487,7 @@ export async function mount({ el, QN, mode, first = true }) {
       document.removeEventListener("qn:lang", onLang);
       words.remove(); cap.remove(); pick.remove();
     }
-    const r = stage.renderer; stage.destroy(); r.forceContextLoss();
+    stage.destroy();
   }
   return { destroy };
 }
