@@ -44,7 +44,9 @@
 @keyframes ochil{from{opacity:0;translate:0 -6px}}
 
 /* ---------- Sarlavha ---------- */
-.top{position:sticky;top:0;z-index:20;background:var(--osmon-1);border-bottom:var(--bw) solid var(--osmon-4);font-family:var(--f-ui);transition:transform .25s var(--ease)}
+/* Sahifa tepasida sarlavha shaffof: ortida sahnaning osmoni. Sahifa surilishi bilan (.solid, app.js headerInit) yer oladi. */
+.top{position:sticky;top:0;z-index:20;background:transparent;border-bottom:var(--bw) solid transparent;font-family:var(--f-ui);transition:transform .25s var(--ease),background-color .18s linear,border-color .18s linear}
+.top.solid{background:var(--osmon-1);border-bottom-color:var(--osmon-4)}
 .top.hid{transform:translateY(-100%)}
 .top-in{display:flex;align-items:center;gap:var(--s5);height:calc(var(--hh) - var(--bw));max-width:calc(var(--max) + 2*var(--pad));margin-inline:auto;padding-inline:var(--pad)}
 .brand{display:flex;align-items:center;gap:var(--s3);min-height:44px;margin-right:auto;font-weight:800;font-size:1.0625rem;text-decoration:none;white-space:nowrap}
@@ -64,20 +66,42 @@
 /* O'qish chizig'i sarlavha ostida osilib turadi: telefonda sarlavha yashiringanda ham ekran tepasida qoladi. */
 .progress{position:absolute;left:0;right:0;top:calc(100% + var(--bw));height:3px;background:var(--chiziq);transform:scaleX(0);transform-origin:left;pointer-events:none}
 
-/* ---------- Ikki tadqiqot ---------- */
-.studies{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1.35fr);gap:var(--s3) var(--s4);align-items:stretch;padding-block:var(--s3);background:var(--osmon-1);border-bottom:var(--bw) solid var(--osmon-4);font-family:var(--f-ui)}
-.studies-h{align-self:center;margin:0;padding-right:var(--s3);font-family:var(--f-c);font-weight:800;font-size:1.25rem;line-height:1.05}
-.studies>a{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:var(--s3);align-items:center;align-content:center;padding:var(--s2) var(--s4);border:var(--bw) solid var(--osmon-4);border-radius:var(--r-input);background:var(--osmon-2);text-decoration:none}
-.studies>a b{font-weight:800;font-size:1.0625rem;line-height:1.2}
-.st-p{grid-column:2;color:var(--ink-2);font-size:.9375rem;line-height:1.35}
-.studies>a:hover{border-color:var(--chiziq)}
+/* ---------- Ikki tadqiqot: osmon ustidagi bitta past qator (bosh blok to'rining birinchi qatori) ----------
+   --strip: css/hero.css. Matnni skript to'ldirguncha ham balandlik band turadi: sahifa siljimaydi. */
+.studies{display:grid;grid-template-columns:auto auto auto 1fr;align-items:center;align-content:center;column-gap:var(--s5);min-height:var(--strip);padding-block:var(--s1);font-family:var(--f-ui)}
+.studies-h{margin:0;font-family:var(--f-c);font-weight:800;font-size:1.0625rem;line-height:1.05}
+.studies>a{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:var(--s3);align-items:center;align-content:center;min-height:44px;text-decoration:none}
+.studies>a b{font-weight:800;font-size:1rem;line-height:1.2;text-decoration:underline;text-decoration-color:var(--chiziq);text-decoration-thickness:1.5px;text-underline-offset:.2em}
+.st-p{grid-column:2;color:var(--ink-2);font-size:.8125rem;line-height:1.35}
+.studies>a:hover b{color:var(--chiziq)}
 /* Iboralar orasida keng bo'sh joy (qator oxirida brauzer uni o'zi tashlaydi), nuqta keyingi iboraning chapida turadi.
    Ibora yangi qatorga tushsa, nuqta chap chetdan tashqarida qolib kesiladi: yolg'iz nuqta hech qayerda ko'rinmaydi. */
-.st-how{grid-column:1/-1;max-width:none;margin:0;color:var(--ink-2);font-size:.9375rem;line-height:1.4;clip-path:inset(-10px -10px -10px -7px)}
+.st-how{justify-self:end;max-width:none;margin:0;color:var(--ink-2);font-size:.8125rem;line-height:1.4;clip-path:inset(-10px -10px -10px -7px)}
 .st-how>span::after{content:" ";word-spacing:1.25em;white-space:normal}   /* qator aynan shu bo'sh joyda bo'linadi */
 .st-how>*+*{position:relative;white-space:nowrap}   /* ibora o'rtasidan emas, iboralar orasidan bo'linadi */
 .st-how>*+*::before{content:"";position:absolute;left:calc(-.75em - 1.5px);top:50%;width:3px;height:3px;border-radius:50%;background:var(--ink-3)}
 .st-how a{color:var(--ink);font-weight:600}
+@media (min-width:75rem){
+  .studies-h{width:min-content}
+  .studies>a+a{padding-right:var(--s5);border-right:var(--bw) solid rgb(184 192 214/.28)}
+  .st-how{max-width:26rem}
+}
+@media (min-width:75rem) and (max-width:85rem){.studies>a{grid-template-columns:minmax(0,1fr)}.studies>a .st-ic{display:none}.st-p{grid-column:1}.studies{column-gap:var(--s5)}}
+@media (max-width:74.99rem){
+  .studies{grid-template-columns:auto auto minmax(0,1fr)}
+  .st-how{grid-column:1/-1;justify-self:start}
+}
+/* Planshet: belgilarsiz va 12 px izoh bilan ikkala havola matni bitta qatorga, "qanday ishlangan" qatori ham bitta qatorga sig'adi. */
+@media (min-width:640.02px) and (max-width:61.99rem){
+  .studies{column-gap:var(--s4);row-gap:2px}
+  .studies-h{width:min-content}
+  .studies>a{grid-template-columns:minmax(0,1fr)}
+  .studies>a .st-ic{display:none}
+  .st-p{grid-column:1;font-size:.75rem}
+  .st-how{font-size:.78125rem}
+  .st-how>span::after{word-spacing:.9em}
+  .st-how>*+*::before{left:calc(-.58em - 1.5px)}
+}
 /* Ikki kichik belgi: oylar (plitalar) va ikki yil orasi (yo'l). */
 .st-ic{grid-row:1/3;flex:none}
 .st-ic.car{display:flex;gap:3px}
@@ -477,15 +501,17 @@
   .dc-list{grid-template-columns:minmax(0,1fr);gap:var(--s7)}
 }
 @media (max-width:640px){
-  .studies{grid-template-columns:auto repeat(2,minmax(0,1fr));gap:var(--s2);padding-block:var(--s2)}
-  .studies-h{width:min-content;padding-right:var(--s1);font-size:1rem}
-  .studies>a{min-height:44px;padding:var(--s1) var(--s2);column-gap:var(--s2)}
+  .studies{column-gap:var(--s4);padding-block:0 var(--s1)}
+  .studies-h{font-size:.9375rem}
+  .studies>a{min-height:40px;column-gap:var(--s2)}
   .studies>a b{font-size:.9375rem}
   .studies .st-p{display:none}
   .studies .st-ic{grid-row:auto}
   .st-ic.car i{width:6px;height:13px}
   .studies .st-ic.dec{width:28px}
-  .st-how{font-size:.875rem}
+  .st-how{font-size:.78125rem;clip-path:inset(-10px -10px -10px -4px)}
+  .st-how>span::after{word-spacing:.9em}
+  .st-how>*+*::before{left:calc(-.58em - 1.5px)}
   .tl{--in:10px;padding-inline:var(--s4)}
   .tl-more>summary{padding-inline:var(--s4)}
   .tl-axis{margin-inline:0}
@@ -502,7 +528,6 @@
 @media (max-width:480px){
   .studies>a{grid-template-columns:minmax(0,1fr)}
   .studies .st-ic{display:none}
-  .studies-h{padding-right:0;font-size:.9375rem}
   /* Birinchi ikki ustun torroq: uchinchisi chetda ko'rinib tursin, jadval shu yerda tugagandek bo'lmasin. */
   .ev-scroll table{min-width:67.5rem}
   .ev-scroll th,.ev-scroll td{padding-inline:12px}
