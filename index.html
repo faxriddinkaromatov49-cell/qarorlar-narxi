@@ -189,14 +189,6 @@
   <ul id="kf-list"></ul>
 </nav>
 
-<aside class="how" aria-labelledby="how-h">
-  <div class="how-l">
-    <h2 id="how-h" class="how-h" data-i18n="how_h"></h2>
-    <a class="how-go" href="#usul" data-i18n="nav_method"></a>
-  </div>
-  <ul id="how-list"></ul>
-</aside>
-
 <section class="why" id="why" aria-labelledby="why-h">
   <div>
     <h2 class="h-small" id="why-h" data-i18n="why_h"></h2>
@@ -209,7 +201,13 @@
   </aside>
 </section>
 
-<nav class="next-study" id="next-study" aria-label="10"></nav>
+<aside class="how" aria-labelledby="how-h">
+  <div class="how-l">
+    <h2 id="how-h" class="how-h" data-i18n="how_h"></h2>
+    <a class="how-go" href="#usul" data-i18n="nav_method"></a>
+  </div>
+  <ul id="how-list"></ul>
+</aside>
 
 <section id="mashina" aria-labelledby="car-h">
   <figure class="street">
@@ -277,6 +275,7 @@
 
     <p class="status" data-i18n="car_status"></p>
   </div>
+  <nav class="next-study" id="next-study" aria-label="10"></nav>
 </section>
 
 <section id="hozir" aria-labelledby="now-h">
@@ -312,26 +311,21 @@
       <p class="intro" data-i18n="delay_p"></p>
     </div>
     <p class="demo-banner" id="demo-banner" role="note" hidden></p>
-    <section class="dc-wrap" aria-labelledby="dc-h">
+    <!-- O'nta qaror bitta vaqt chizig'ida: qator bosilsa, shu qarorning rasmi va hamma dalili o'z joyida ochiladi (app.js: timeline, tlTrack, tlCard, gallery) -->
+    <section class="dc-wrap" id="dc-list" aria-labelledby="dc-h">
       <div class="dc-head">
         <h3 class="dc-title" id="dc-h"></h3>
-        <p class="dc-cap" id="dc-cap"></p>
-        <p class="dc-key" id="dc-key" aria-hidden="true"></p>
+        <div class="dc-read"><p class="dc-lead" id="dc-lead"></p><p class="dc-cap" id="dc-cap"></p></div>
       </div>
-      <ul class="dc-list" id="dc-list"></ul>
+      <div class="tl" id="tl">
+        <ul class="tl-key" id="tl-key" aria-hidden="true"></ul>
+        <div class="tl-axis" id="tl-axis" aria-hidden="true"></div>
+        <ol class="tl-rows" id="tl-rows"></ol>
+        <p class="tl-rest" id="tl-rest" hidden></p>
+      </div>
+      <p class="credit dc-credit" id="dc-credit" hidden></p>
+      <p class="tl-2016" data-i18n="tl_2016"></p>
     </section>
-    <p class="credit dc-credit" id="dc-credit" hidden></p>
-    <p class="tl-2016" data-i18n="tl_2016"></p>
-    <details class="tl-more" id="tl-more">
-    <summary data-i18n="tl_all"></summary>
-    <figure class="tl" id="tl">
-      <figcaption data-i18n="tl_cap"></figcaption>
-      <ul class="tl-key" id="tl-key"></ul>
-      <div class="tl-axis" id="tl-axis" aria-hidden="true"></div>
-      <ol class="tl-rows" id="tl-rows"></ol>
-      <p class="tl-rest" id="tl-rest" hidden></p>
-    </figure>
-    </details>
     <div class="tl-after">
       <div>
         <section class="tl-find" aria-labelledby="find-h">

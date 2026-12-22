@@ -18,22 +18,25 @@
   --f-c:"Sofia Sans Condensed","Arial Narrow",system-ui,sans-serif;
   --f-ui:"Sofia Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
   --f-body:"Source Serif 4",Georgia,serif;
+  /* matn o'lchamlari: oltita pog'ona. Bosh ekran sarlavhasi va raqam belgilari bunga kirmaydi. */
+  --t-note:.875rem; --t-ui:1rem; --t-body:1.125rem; --t-lead:1.3125rem; --t-h3:clamp(1.5rem,2.3vw,2rem); --t-h2:clamp(1.9rem,3.6vw,3rem);
   --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px; --s7:48px; --s8:72px; --s9:112px;
   --pad:clamp(1rem,5vw,4rem); --max:76rem;
   --r-plate:6px; --r-panel:12px; --r-input:8px; --bw:1.5px;
   --ease:cubic-bezier(.2,.7,.2,1); --hh:56px;
 }
+@media (max-width:640px){:root{--t-body:1.0625rem;--t-lead:1.1875rem}}
 *,*::before,*::after{box-sizing:border-box}
 html{scroll-behavior:smooth;scroll-padding-top:calc(var(--hh) + 8px);background:var(--osmon-0)}
 /* Sahifa pastga tushgan sari tun quyuqlashadi. */
 body{margin:0;min-height:100vh;color:var(--ink);
   background:linear-gradient(180deg,var(--osmon-2) 0,var(--osmon-1) 30%,var(--osmon-1) 64%,var(--osmon-0) 100%) no-repeat var(--osmon-0);
-  font-family:var(--f-body);font-size:1.125rem;line-height:1.65;font-optical-sizing:auto;
+  font-family:var(--f-body);font-size:var(--t-body);line-height:1.65;font-optical-sizing:auto;
   -webkit-text-size-adjust:100%;text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased}
 h1,h2,h3,h4{margin:0;font-family:var(--f-ui);font-weight:800;line-height:1.15;text-wrap:balance}
 h1{font-family:var(--f-xc);font-size:clamp(3.25rem,8.6vw,7.5rem);line-height:.92;letter-spacing:.005em}
-h2{font-family:var(--f-c);font-size:clamp(1.9rem,3.6vw,3rem);line-height:1.04}
-h3{font-size:1.25rem}
+h2{font-family:var(--f-c);font-size:var(--t-h2);line-height:1.04}
+h3{font-size:var(--t-lead)}
 p{margin:0 0 1rem;max-width:68ch}
 small{font-size:.8125em}
 img,svg,canvas{display:block;max-width:100%}
