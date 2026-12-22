@@ -32,7 +32,7 @@ import { loadLand, STRIP } from "./land.js";
    wave: seconds between one row and the next · speed: metres per second · lampOut: lamp posts outside the lots · size: the poster, px */
 export const SCENES = {
   l: { cols: 10, bay: { w: 2.5, l: 5.2, a: 5.4 }, gap: 7.8, strip: [6.0, 6.0], side: 4.0, pitch: 30, fov: 1.3, safe: { x0: -0.93, x1: 0.93, y0: -0.92, y1: 0.56 }, edge: 13, wave: 0.15, speed: 30, lampOut: 2.9, size: [1440, 760] },
-  p: { cols: 5, bay: { w: 2.5, l: 4.95, a: 5.15 }, gap: 4.6, strip: [10.0, 10.0], side: 0.4, pitch: 24.5, fov: 1.0, safe: { x0: -0.97, x1: 0.97, y0: -0.95, y1: 0.68 }, edge: 15, wave: 0.085, speed: 57, lampOut: 2.6, size: [780, 1320] }
+  p: { cols: 5, bay: { w: 2.5, l: 4.95, a: 5.15 }, gap: 4.6, strip: [10.0, 10.0], side: 0.4, pitch: 24.5, fov: 1.0, safe: { x0: -0.97, x1: 0.97, y0: -0.935, y1: 0.68 }, edge: 15, wave: 0.085, speed: 57, lampOut: 2.6, size: [780, 1320] }
 };
 const PACE = { hold: 0.45, col: 0.22, base: 0.75 };      // seconds: everybody waits, spread inside a row, the shortest drive
 const ASLEEP = 0.74;                             // paint of a car that stays: the eye should go to the ones that left

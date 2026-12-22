@@ -26,7 +26,7 @@
 
 .yard .stage {
   --yard: l; --oxirgi: var(--oxirgi-l); --rasm: url(../img/poster/yard-l.webp); --afisha: var(--oxirgi, var(--rasm));      /* --oxirgi-*: sahna olib qo'yilganda yard.js qoldirgan oxirgi kadr */
-  --chet: linear-gradient(180deg, transparent .3%, #000 9%, #000 95%, transparent 99.6%);      /* rasm sahifa foniga singib ketadi */
+  --chet: linear-gradient(180deg, transparent .3%, #000 9%, #000 96.8%, transparent 99.8%);      /* rasm sahifa foniga singib ketadi; pastda oxirgi qator mashinalardan keyin boshlanadi */
   --eni: 100vw; --eng: 120rem; --en: min(var(--eni), var(--eng));
   position: relative; width: var(--en); margin-inline: calc(50% - var(--en) / 2); aspect-ratio: 1440 / 760; overflow: hidden; container-type: inline-size;      /* o'rtada: translate emas, chunki yarim pikselda niqob chetida chiziq qoladi */
 }
