@@ -379,6 +379,7 @@ html[lang=en] .dc-n span:last-child{min-width:2.4em}      /* YEARS va YEARS SO F
   .dc-n{display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:1px .28em;min-height:58px;padding:.35em 0 .25em}
   html[lang=en] .dc-n span:last-child{min-width:0}
   .dc-n b{font-size:1.8125rem}
+  html[lang=en] .dc-n b{font-size:1.625rem}      /* 19 YEARS SO FAR: son belgining hoshiyasiga tegmasin */
   .dc-n span:first-child{flex:0 0 100%;text-align:center}
   .dc-n.soft{padding:.6em .3em .45em;font-size:var(--t-note)}
   .tl-card>*,.tl-harm,.tl-act{grid-area:auto/1/auto/-1;margin-inline:var(--s3)}
