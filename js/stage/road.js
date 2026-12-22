@@ -64,6 +64,7 @@ function plantAtlas() {                       // four little pictures side by si
   }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = true; return t;
 }
+const LAND = 124;                             // metres from the middle of the years to the trees
 function countryside(scene, midZ) {
   let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
 
@@ -72,7 +73,7 @@ function countryside(scene, midZ) {
     const d = x - 8, step = 0.46 + d * 0.011, open = [];
     for (let z = midZ - 118; z < midZ + 24 + d * 0.6; z += step) {
       const zz = z + (rnd() - 0.5) * step * 0.7, tall = 0.62 + rnd() * 0.34;
-      if (Math.hypot(x, zz - midZ) > 121) continue;                                 // the trees stand here
+      if (Math.hypot(x, zz - midZ) > LAND - 3) continue;                                 // the trees stand here
       pos.push(-x + (rnd() - 0.5) * 0.3, tall * 0.42, zz); look.push(tall * 1.15, rnd() < 0.5 ? 0 : 1, 0.8 + rnd() * 0.35);
       const ripe = 0.30 + 0.62 * (0.5 + 0.5 * Math.sin(z * 0.19 + x * 0.7) * Math.sin(z * 0.043 + x * 0.21));      // some plants are open, some not yet
       for (let i = 0; i < 2; i++) if (rnd() < ripe) open.push([-x + 0.12 + (rnd() - 0.5) * 0.3, tall * (0.45 + rnd() * 0.5), zz + (rnd() - 0.5) * step, 0.15 + rnd() * rnd() * 0.15]);
@@ -94,7 +95,7 @@ function countryside(scene, midZ) {
   field.onBeforeRender = (r, sc, cam) => { field.material.uniforms.uPx.value = r.domElement.height / 2 * cam.projectionMatrix.elements[5]; };
 
   /* the far edge of the field, on an arc around the years. az: degrees from the end of the road; t, y: metres along and up */
-  const P = [], C = [], col = new THREE.Color(), R = 124;
+  const P = [], C = [], col = new THREE.Color(), R = LAND;
   const at = (az, t, y) => { const a = az * Math.PI / 180, r = R; return [-r * Math.sin(a) + t * Math.cos(a), y, midZ - r * Math.cos(a) - t * Math.sin(a)]; };
   const put = (az, pts, css, alpha = 1, foot = 0) => {
     col.set(css); const cx = pts.reduce((q, p) => q + p[0], 0) / pts.length, cy = pts.reduce((q, p) => q + p[1], 0) / pts.length;
@@ -161,6 +162,8 @@ export async function mount({ el, QN, mode, first = true }) {
   const UZ = token("--uz", "#4d97ee"), WHITE = token("--belgi", "#f4f5f3"), YELLOW = token("--chiziq", "#f4c20d"), INK = token("--asfalt", "#12151d");
   const world = createDuskWorld(stage, { fogNear: 34, fogFar: 330, road: ROAD, silhouettes: false });      // its far band would float above this field
   [world.dome, world.ground].forEach((m) => widenGlow(m.material));
+  world.ground.material.fragmentShader = world.ground.material.fragmentShader.replace("gl_FragColor = vec4( col, 1.0 );",     // the land ends behind the line of trees: from there on the glow of the sky
+    `if ( length( vW.xz - vec2( 0.0, ${midZ.toFixed(2)} ) ) > ${LAND.toFixed(1)} ) discard; gl_FragColor = vec4( col, 1.0 );`);
 
   countryside(scene, midZ);
   const car = make(); car.group.rotation.y = Math.PI; scene.add(car.group);
@@ -316,9 +319,9 @@ export async function mount({ el, QN, mode, first = true }) {
     arrows.mesh.material.opacity = smooth(r.end - 1.5, r.end, carYear);
     /* road signs are reflective: they shine when the headlights come near */
     const lampZ = z - half, near = (sign) => { const d = lampZ - sign.group.position.z; return smooth(15, 2.5, d) * smooth(-1.5, 0.2, d); };
-    signE.light(0.86 + 0.14 * near(signE)); signR.light(0.86 + 0.14 * near(signR));
+    signE.light(0.92 + 0.08 * near(signE)); signR.light(0.92 + 0.08 * near(signR));
     applyPose(camera, restPose());
-    if (built && (!settled || drawn !== stage.size.w + "x" + stage.size.h)) { drawn = stage.size.w + "x" + stage.size.h; arrange(); }
+    if (built && (!settled || drawn !== stage.size.w + "x" + stage.size.h)) { if (drawn && drawn.split("x")[0] !== String(stage.size.w)) steady(); drawn = stage.size.w + "x" + stage.size.h; arrange(); }
   }
   stage.onUpdate(sync);
 
@@ -368,12 +371,12 @@ export async function mount({ el, QN, mode, first = true }) {
       decades.setAlpha(i, clear ? 0.78 : 0); if (clear) busy.push(bx);
     });
     const lit = []; for (let y = r.E; y < r.end; y++) for (const x of [-1, 0, 1]) lit.push(px(SLAB.x + x * SLAB.w / 2.1, 0, zOf(y + 0.5)));
-    const end = px(SIGN.x, SIGN.y, zOf(tl.to)), taken = [];
+    const end = px(SLAB.x - SLAB.w / 2, 0.5, zOf(tl.to + 1.5)), taken = [];      // end: just above the arrows of an open decision
     const place = (node, q, order) => {
       node.style.width = ""; const text = document.createRange(); text.selectNodeContents(node); const pad = parseFloat(getComputedStyle(node).paddingLeft);
       node.style.width = Math.ceil(text.getBoundingClientRect().width + 2 * pad + 0.5) + "px";       // two lines: the box is as wide as the longer one
       const bw = node.offsetWidth, bh = node.offsetHeight, m = 9, cx = (q.x0 + q.x1) / 2, cy = (q.y0 + q.y1) / 2;
-      const spots = { right: [q.x1 + m, cy - bh / 2], left: [q.x0 - m - bw, cy - bh / 2], above: [cx - bw / 2, q.y0 - m - bh], below: [cx - bw / 2, q.y1 + m], higher: [cx - bw / 2, q.y0 - m * 4 - bh * 2] };
+      const spots = { right: [q.x1 + m, cy - bh / 2], left: [q.x0 - m - bw, cy - bh / 2], above: [cx - bw / 2, q.y0 - m - bh], below: [cx - bw / 2, q.y1 + m], higher: [cx - bw / 2, Math.min(q.y0, carBox.y0) - m - bh] };
       let best = null;
       order.forEach((k, i) => {
         const x = clamp(spots[k][0], 8, Math.max(8, w - bw - 8)), y = clamp(spots[k][1], 8, h - bh - 8), t = { x0: x, x1: x + bw, y0: y, y1: y + bh };
@@ -385,7 +388,7 @@ export async function mount({ el, QN, mode, first = true }) {
     };
     place(wordE, d, n(r.E) > total * 0.6 ? ["left", "right", "above", "below"] : ["right", "left", "above", "below"]);
     const tall = kind === "p" && r.open; wordR.style.visibility = tall ? "hidden" : "";        // on phones the arrows and the plate say it: no room for the words
-    if (!tall) place(wordR, r.open ? { x0: end[0], x1: end[0], y0: end[1], y1: end[1] } : discs[1], ["right", "above", "left", "below", "higher"]);
+    if (!tall) { if (r.open) place(wordR, { x0: end[0], x1: end[0], y0: end[1], y1: end[1] }, ["above", "right", "higher", "left"]); else place(wordR, discs[1], ["right", "above", "left", "below", "higher"]); }
   }
 
   /* ── the choice: caption and ten buttons ── */
@@ -406,20 +409,28 @@ export async function mount({ el, QN, mode, first = true }) {
     const img = make$("img", "", b); img.alt = ""; img.width = 480; img.height = 320; img.decoding = "async"; img.src = `img/qarorlar/${r.id}-480.webp`;
     make$("span", "", b); b.addEventListener("click", () => choose(r.id)); buttons.set(r.id, b);
   });
+  function fill(name, plate, r) {            // the label of the page, its number larger, as on a number plate
+    name.textContent = r.name; plate.textContent = ""; plate.classList.toggle("soft", r.noAct);
+    r.label.split(/(\d+)/).forEach((t) => { if (/^\d+$/.test(t)) make$("b", "", plate).textContent = t; else if (t) plate.append(t); });
+  }
   function caption() {
     const r = row();
-    nameEl.textContent = r.name;
-    plateEl.textContent = ""; plateEl.classList.toggle("soft", r.noAct);
-    r.label.split(/(\d+)/).forEach((t) => { if (/^\d+$/.test(t)) make$("b", "", plateEl).textContent = t; else if (t) plateEl.append(t); });
+    fill(nameEl, plateEl, r);
     more.textContent = QN.t("dc_more"); more.href = "#dc-h-" + r.id;
     buttons.forEach((b, id) => b.setAttribute("aria-pressed", String(id === r.id)));
     const k = QN.t("tl");
     settled = false; wordE.textContent = k.keyE; wordR.textContent = r.open ? k.keyOpen : r.noAct ? k.keyNoAct : k.keyR;
   }
+  function steady() {                        // the caption is as tall as its longest text, so the buttons under it never move
+    const box = cap.cloneNode(true), name = box.querySelector(".tr-name"), plate = box.querySelector(".tr-n");
+    box.setAttribute("aria-hidden", "true"); box.firstChild.removeAttribute("aria-live"); box.style.cssText = `position:absolute;visibility:hidden;width:${cap.offsetWidth}px`; ui.append(box);
+    let h = 0; rows.forEach((r) => { fill(name, plate, r); h = Math.max(h, box.offsetHeight); });
+    box.remove(); cap.style.minHeight = h + "px";
+  }
   function texts() {
     pick.setAttribute("aria-label", QN.t("road_pick"));
     rows.forEach((r) => { const b = buttons.get(r.id); if (b) b.lastChild.textContent = r.name; });
-    caption();
+    caption(); steady();
   }
   function choose(id) {
     if (!rows.some((r) => r.id === id)) return;
@@ -441,6 +452,7 @@ export async function mount({ el, QN, mode, first = true }) {
   function aim() { world.setFog(...POSTER[kind].fog); buildLabels(); buildArrows(); dress(); }     // everything that depends on the camera
   aim(); texts(); built = true;
   stage.drawNow(); reveal("auto");
+  document.fonts.ready.then(() => { if (!dead) { steady(); settled = false; stage.invalidate(); } });
 
   /* the first time the picture is on the screen, the car drives the first stretch once */
   let io = null;
@@ -460,7 +472,7 @@ export async function mount({ el, QN, mode, first = true }) {
     ({ sel, carYear } = keep); kind = kindNow(); aim(); lastZ = null; stage.tick(0);
     return url;
   };
-  hook.dev = { stage, world, car, years, ahead, holes, POSTER, THREE, select(id) { stage.finishTweens(); sel = id; waiting = false; dress(); if (built) caption(); carYear = row().end; lastZ = null; stage.invalidate(); }, drive };
+  hook.dev = { stage, world, car, years, ahead, holes, decades: decades.mesh, POSTER, THREE, select(id) { stage.finishTweens(); sel = id; waiting = false; dress(); if (built) caption(); carYear = row().end; lastZ = null; stage.invalidate(); }, drive };
 
   function destroy() {
     if (dead) return; dead = true;

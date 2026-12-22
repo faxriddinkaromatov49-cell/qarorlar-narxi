@@ -2,7 +2,7 @@
    html.try3d: yo'l yonidan ko'rinadi, bo'lim sarlavhasi osmon ustida, tanlangan qaror nomi va raqam belgisi yo'l oldidagi qorong'i
    yerda, tagida o'nta tugma. Tugma va izohni js/stage/road.js yasaydi; joyi shu yerda oldindan band qilingan, sahifa siljimaydi.
    3D bo'lmasa yoki sahna ishlamasa (html.no3d, html.no3d-road): egasining yo'l rasmi va uning izohi. */
-.road{--poster:p;--poster-x:50%;--poster-y:50%;--sahna:clamp(32rem,74vh,40rem);--izoh:5.75rem;--bosh:7.25rem;--son:3.5rem;--tag-1:6.25rem;--tag-2:4rem;position:relative}
+.road{--poster:p;--poster-x:50%;--poster-y:78%;--sahna:clamp(32rem,74vh,40rem);--izoh:5rem;--joy:25.25rem;--bosh:7.25rem;--son:3.5rem;--tag-1:6.25rem;--tag-2:4rem;position:relative}
 @supports (height:1svh){.road{--sahna:clamp(32rem,74svh,40rem)}}
 html.try3d:not(.no3d-road) .road{padding-top:calc(var(--bosh) - 1.5rem)}   /* telefonda sarlavha rasm ustida emas, tepasida: osmon joyi */
 .road>.stage{position:relative;height:var(--sahna);overflow:hidden;pointer-events:none;
@@ -20,10 +20,10 @@ html.try3d:not(.no3d-road) #qarorlar>.wrap{padding-top:var(--s8)}
 
 /* Belgilar yonidagi so'zlar (ustunlardagi yil bilan bir xil ma'noda) */
 .tr-words{position:absolute;inset:auto 0 auto;top:calc(var(--bosh) - 1.5rem);height:var(--sahna);overflow:hidden;pointer-events:none;font-family:var(--f-ui)}
-.tr-w{position:absolute;left:0;top:0;width:max-content;max-width:12rem;padding:.3em .6em .34em;border-radius:4px;background:rgb(12 19 38/.8);color:var(--ink);font-weight:600;font-size:.9375rem;line-height:1.2;text-wrap:balance}
+.tr-w{position:absolute;left:0;top:0;width:max-content;max-width:12rem;padding:.3em .6em .34em;border-radius:4px;background:rgb(12 19 38/.8);color:var(--ink);font-weight:600;font-size:clamp(.9375rem,1.05vw,1.25rem);line-height:1.2;text-wrap:balance}
 
 /* Izoh: nom, raqam belgisi, kartaga havola */
-.road-ui{position:relative;margin-top:calc(-1*var(--izoh));min-height:calc(var(--izoh) + 13rem);padding-inline:var(--gut);font-family:var(--f-ui)}
+.road-ui{position:relative;margin-top:calc(-1*var(--izoh));min-height:var(--joy);padding-inline:var(--gut);font-family:var(--f-ui)}
 .tr-cap{display:flex;flex-wrap:wrap;gap:var(--s2) var(--s5);align-items:center;align-content:end;min-height:var(--izoh);padding-bottom:var(--s4)}
 .tr-live{display:contents}
 .tr-name{margin:0;font-family:var(--f-c);font-weight:800;font-size:clamp(1.375rem,2.1vw,1.75rem);line-height:1.1}
@@ -48,12 +48,12 @@ html.try3d:not(.no3d-road) #qarorlar>.wrap{padding-top:var(--s8)}
 .road-model{max-width:none;margin:var(--s1) 0 0;font-size:.875rem;line-height:1.4;color:var(--ink-3)}
 
 @media (min-width:44rem){
-  .road{--poster:l;--poster-y:67%;--sahna:clamp(27rem,56vh,34rem);--bosh:1.5rem;--son:7rem;--tag-1:7rem;--tag-2:0rem}
+  .road{--poster:l;--poster-y:67%;--sahna:min(clamp(27rem,56vh,34rem),61.4vw);--izoh:5.75rem;--joy:19.5rem;--bosh:1.5rem;--son:7rem;--tag-1:7rem;--tag-2:0rem}
   .road>.stage{background-image:url(../img/poster/road-l.webp),linear-gradient(180deg,#162039 0,#27345a 14%,#4a5488 24%,var(--ufq-1) 31%,#1a2032 40%,var(--asfalt) 62%)}
 }
 @media (min-width:62rem){
-  .road{--sahna:clamp(30rem,70vh,40rem)}
-  @supports (height:1svh){.road{--sahna:clamp(30rem,70svh,40rem)}}
+  .road{--sahna:min(clamp(30rem,70vh,40rem),61.4vw);--joy:17.6rem}                     /* 61.4vw: rasmning eni to'liq ko'rinadi, hech bir yil chetda qolmaydi */
+  @supports (height:1svh){.road{--sahna:min(clamp(30rem,70svh,40rem),61.4vw)}}
   .tr-pick{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));margin-inline:0;padding-inline:0;overflow:visible}
   /* keng ekranda o'qish yo'riqnomasi ham rasm ustida, yo'lning o'ng tomoni tagida turadi */
   .road-ui{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,27rem);column-gap:var(--s6);align-content:start}
@@ -61,6 +61,9 @@ html.try3d:not(.no3d-road) #qarorlar>.wrap{padding-top:var(--s8)}
   .tr-cap{grid-row:1}
   .road-ui .road-key{grid-row:1;grid-column:2;align-self:end;margin:0;padding-bottom:var(--s4);text-wrap:pretty}
 }
+
+@media (min-width:75rem){.road{--joy:16.25rem}}
+@media (min-width:44rem) and (max-height:30rem){.road{--sahna:22rem;--son:5rem;--tag-1:6rem;--tag-2:3rem}}      /* yotqizilgan telefon */
 
 /* ---------- 3D bo'lmaganda: egasining rasmi ---------- */
 .road>picture{display:block;-webkit-mask-image:linear-gradient(#000 80%,transparent);mask-image:linear-gradient(#000 80%,transparent)}
