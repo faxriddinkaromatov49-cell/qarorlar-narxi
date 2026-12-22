@@ -70,9 +70,9 @@ function plan(run, opt) {
 
   if (opt.shots) for (const size of [DESK, PHONE]) for (const lang of ["uz", "en"]) for (const three of ["off", "force"]) add([], size, lang, three, { manual: three === "force", dsf: 2, photo: true, tag: "photo" }, async (s, run) => {
     if (three === "force") await settle(s); else await sleep(3000);
-    await run.save(s, `photo ${s.id} first screen`, { quality: 88 });
+    await run.save(s, `${s.id} first screen`, { quality: 88 });
     for (let y = 0, end = await s.page.evaluate(() => document.documentElement.scrollHeight); y < end; y += size[1] / 2) { await s.page.evaluate((y) => scrollTo({ top: y, behavior: "instant" }), y); await sleep(120); }
-    await tidy(s); await sleep(600); await run.save(s, `photo ${s.id} whole page`, { fullPage: true, scale: "css" });
+    await tidy(s); await sleep(600); await run.save(s, `${s.id} whole page`, { fullPage: true, scale: "css" });
   });
   return jobs;
 }

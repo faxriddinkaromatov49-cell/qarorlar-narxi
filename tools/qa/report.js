@@ -54,9 +54,10 @@ function evidence(g, status, checks, counts, plates) {
 function markdown(o, gates, line, clock) {
   const { rows, only, opt, root, base, stage, times, counts, kept, worst } = o, md = [], n = (s) => gates.filter((g) => g.status === s).length;
   const git = (...a) => (spawnSync("git", a, { cwd: root, encoding: "utf8" }).stdout || "").trim();
+  const head = git("rev-parse", "--verify", "--quiet", "--short", "HEAD");
   md.push("# QA report: Qarorlar narxi", "",
     `**${line}.** ${n("FAIL") ? "Do not publish: see the FAIL rows." : n("SKIP") ? "Nothing failed, but the SKIP rows were not (fully) checked, so this is not a clean pass." : "Every gate passed."}`, "",
-    `- Site: ${opt.base ? `${base} (files from ${root})` : root}, commit ${git("rev-parse", "--short", "HEAD") || "unknown"}${git("status", "--porcelain") ? " plus uncommitted changes" : ""}`,
+    `- Site: ${opt.base ? `${base} (files from ${root})` : root}, ${head ? `commit ${head}${git("status", "--porcelain") ? " plus uncommitted changes" : ""}` : "not a commit"}`,
     `- 3D stage files: hero ${stage.hero ? "present" : "MISSING"}, time road ${stage.road ? "present" : "MISSING"}. Browser: Chromium ${o.browser}. Fonts: ${o.fontsOk === undefined ? "not checked in this run" : o.fontsOk ? "loaded from Google Fonts" : "NOT loaded, fallback fonts were measured"}`,
     `- Finished ${new Date().toISOString().slice(0, 16).replace("T", " ")} UTC, run time ${clock} on ${o.machine}${only.length < Object.keys(GATES).length ? `, only ${only.join(", ")}` : ""}`, "",
     "| Gate | What it checks | Result | Evidence |", "|---|---|---|---|", ...gates.map((g) => `| ${g.gate} | ${g.title} | **${g.status}** | ${cell(g.evidence)} |`));

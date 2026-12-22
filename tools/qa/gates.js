@@ -335,15 +335,15 @@ async function keyboard(s, run) {
   const first = await tabThrough(s, spec.w > 700 ? 999 : 20); reach(first, "");
   put("ring", first.noRing.length, `${first.noRing.length} controls without a yellow focus ring on the screen: ${list(first.noRing)}`);
 
-  const press = async (sel, key) => { await page.focus(sel); await page.keyboard.press(key); await sleep(150); }, plate = async () => (await inPage(s, () => __qa.plates()))[0].text;
+  const press = async (sel, key) => { await page.focus(sel); await page.keyboard.press(key); await sleep(150); };
   const lang = () => inPage(s, () => ({ html: document.documentElement.lang, qn: QN.state().lang, title: document.querySelector("#h1").textContent.trim() === QN.t("hero_h1").replace(/<[^>]+>/g, "").trim() }));
   const mine = spec.lang, other = mine === "uz" ? "en" : "uz", right = (l, code) => l.html === code && l.qn === code && l.title;
   await press(`.lang button[data-lang='${other}']`, "Enter"); const there = await lang(); await press(`.lang button[data-lang='${mine}']`, "Space"); const back = await lang();
   put("language", !right(there, other) || !right(back, mine), `the language buttons do not work with the keyboard: Enter gives "${there.html}", Space gives "${back.html}"`, "Enter and Space switch the language");
 
-  await typeIncome(s, "10000000"); const want1 = (await expected(s, "10000000")).plate, got1 = await plate();
-  await press("#chips button:first-of-type", "Enter"); const want2 = (await expected(s, null)).plate, got2 = await plate();
-  put("calculator", got1 !== want1 || got2 !== want2 || got1 === got2, `typing 10 000 000 shows "${got1}" (should be "${want1}"), Enter on the first chip shows "${got2}" (should be "${want2}")`, `typing gives "${got1}", Enter on a chip gives "${got2}"`);
+  const now = () => inPage(s, () => ({ months: QN.state().months, plate: __qa.plates()[0].text }));   // does it react? Whether the plate is right is for G8.
+  await typeIncome(s, "10000000"); const typed = await now(), want1 = await expected(s, "10000000"); await press("#chips button:first-of-type", "Enter"); const chip = await now(), want2 = await expected(s, null);
+  put("calculator", !same(typed.months, want1.months) || !same(chip.months, want2.months) || typed.plate === chip.plate, `the calculator does not follow the keyboard: typing 10 000 000 shows "${typed.plate}", then Enter on the first chip shows "${chip.plate}"`, `typing gives "${typed.plate}", Enter on a chip gives "${chip.plate}"`);
   if (await inPage(s, () => { const d = document.querySelector(".hero details"); if (d) d.open = false; return !!d; })) {
     await press(".hero details summary", "Enter");
     put("details", !(await inPage(s, () => document.querySelector(".hero details").open)), "Enter does not open the first fold-out", "Enter opens a fold-out");

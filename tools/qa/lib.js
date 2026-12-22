@@ -21,7 +21,7 @@ function parseArgs(argv, kinds, usage) {
   const out = {};
   for (let i = 0; i < argv.length; i++) {
     const k = argv[i].replace(/^--/, "");
-    if (!argv[i].startsWith("--") || !(k in kinds)) { console.log(usage); process.exit(k === "help" || argv[i] === "-h" ? 0 : 2); }
+    if (!argv[i].startsWith("--") || !(k in kinds)) { console.error(`Unknown option: ${argv[i]}\n\n${usage}`); process.exit(2); }
     if (kinds[k] === "flag") { out[k] = true; continue; }
     const v = argv[++i];
     if (v === undefined || v.startsWith("--") || (kinds[k] === "number" && !(Number(v) > 0))) { console.error(`--${k} needs a ${kinds[k] === "number" ? "positive number" : "value"}\n\n${usage}`); process.exit(2); }
@@ -69,9 +69,10 @@ class Lab {
     if (!this.browsers[k]) this.browsers[k] = playwright().chromium.launch({ args: gl ? GL_ARGS : [] });
     return this.browsers[k];
   }
-  /* spec: { id, w, h, lang, three: "off"|"force", manual, still, motionOff, dsf, touch, hold }
+  /* spec: { id, w, h, lang, three: "off"|"force", manual, still, motionOff, dsf, touch, hold, clock }
      hold = keep the 3D files back until the page has painted and its fonts are in (at most 8 s). So "the first paint does not
-     wait for 3D" is tested as cause and effect, and late fonts cannot be mistaken for a jump caused by 3D. */
+     wait for 3D" is tested as cause and effect, and late fonts cannot be mistaken for a jump caused by 3D.
+     clock = Playwright's replacement clock, so that film.js can stop and move the page's timers. */
   async open(spec) {
     const b = await this.browser(spec.three === "force");
     const ctx = await b.newContext({ viewport: { width: spec.w, height: spec.h }, deviceScaleFactor: spec.dsf || 1, reducedMotion: spec.still ? "reduce" : "no-preference", isMobile: !!spec.touch, hasTouch: !!spec.touch });
@@ -99,7 +100,7 @@ class Lab {
       if (s.closing) return; s.waiting.delete(r.url()); const why = (r.failure() || {}).errorText || "failed";
       if (why === "net::ERR_ABORTED") s.cancelled.push(r.url()); else s.failed.push({ url: r.url(), why });
     });
-    this.sessions.push(s);
+    this.sessions.push(s); if (spec.clock) await page.clock.install();
     const q = ["3d=" + spec.three]; if (spec.manual) q.push("clock=manual"); if (spec.motionOff) q.push("motion=off");
     try {
       await page.goto(this.base + "index.html?" + q.join("&"), { waitUntil: "load", timeout: 90000 });
