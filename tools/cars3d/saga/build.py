@@ -53,7 +53,7 @@ def rows(u, base=False):                                       # rows of vertice
     s, a, c, t = [g(u)[:, None] for g in _g]; n = lambda k: np.linspace(0, 1, k)[None, :]
     if base: return c[:, 0]
     fa, fc = np.array([[-.02, -.011, -.006, -.002, .002, .006, .011, .02]]), np.array([[-.032, -.021, -.0135, -.008, -.0045, -.0015, .0015, .0045, .008, .0135, .021, .032]])
-    return np.concatenate([s + (a - .034 - s) * n(8), a + fa, a + .034 + (c - .046 - a - .034) * n(16), c + fc, c + .046 + (t - c - .046) * n(5), t + .014 + .70 * n(50)], 1)
+    return np.concatenate([s + [[.002, .006, .011, .017, .024]], s + .034 + (a - .034 - s - .034) * n(6), a + fa, a + .034 + (c - .046 - a - .034) * n(16), c + fc, c + .046 + (t - .013 - c - .046) * n(5), t + [[-.008, -.004, 0, .004, .008, .013, .019]], t + .028 + .70 * n(50)], 1)
 for p in panel:                                                
     skin(SIDE, p, "paint", "side", grid=(.014, .006), err=.0009, ang=.042, rows=rows, edge=.005, lipped=dict(one=True, tol=.0014, depth=lambda P: np.where(P[:, 1] > 1.0, .0255, np.where((P[:, 1] < .66) & (np.minimum(np.hypot(P[:, 1] - YW, P[:, 2] - ZF), np.hypot(P[:, 1] - YW, P[:, 2] - ZR)) < .36), .014, .010))))
 skin(SIDE, unary_union([l.buffer(.008) for l in lines]).union(LineString(front_cut).buffer(.009)).union(LineString(back_cut).buffer(.009)).difference(dlo.buffer(.002)).difference(hole), "gap", "gapside", lipped=None, off=-.0088, err=.004, nw=.001)
@@ -80,8 +80,8 @@ skin(TOP, inset(hood), "paint", "hood", err=.0008, ang=.030, lipped=dict(one=Tru
 screen = Polygon(np.concatenate([topline(curve_top(ws_low, .646)), smooth(topline(ws_side)), rev(topline(curve_top(ws_top, .523)))])).buffer(0)
 back = Polygon(np.concatenate([topline(curve_top(rw_low, .572)), smooth(topline(rw_side)), rev(topline(curve_top(rw_top, .520)))])).buffer(0)
 for p, n, w in ((screen, "screen", (.030, .022)), (back, "rear", (.034, .030))):
-    pane = rounded(inset(p, w[0]), .02) if False else inset(p, w[0]); pane = inset(rounded(unary_union([pane, shapely.affinity.scale(pane, -1, 1, origin=(0, 0))]).buffer(.0005), .035).intersection(half), 0)
-    skin(TOP, inset(p, .003).difference(pane.buffer(.0004)), "gloss-black", n + "edge", lipped=None, off=-.0028, err=.0008, nw=.01, f=shape.screen_glass); skin(TOP, pane, "glass", n, lipped=None, off=-.0030, err=.0008, nw=.02, f=shape.screen_glass)
+    pane = inset(p, w[0]); pane = inset(rounded(unary_union([pane, shapely.affinity.scale(pane, -1, 1, origin=(0, 0))]).buffer(.0005), .035).intersection(half), 0)
+    skin(TOP, inset(p, .003).difference(pane.buffer(.0004)), "gloss-black", n + "edge", lipped=dict(r=.0008, depth=.0095, one=True, tol=.0012), off=-.0028, err=.0008, nw=.01, f=shape.screen_glass); skin(TOP, pane, "glass", n, lipped=None, off=-.0030, err=.0008, nw=.02, f=shape.screen_glass)
 roof = Polygon(np.concatenate([topline(curve_top(ws_top, .523)), topline(gutter), rev(topline(curve_top(rw_top, .520)))])).buffer(0); skin(TOP, inset(roof), "paint", "roof", err=.0009, ang=.034, lipped=dict(one=True, depth=.027, tol=.001))
 skin(TOP, roof.buffer(.001).intersection(half), "interior", "headliner", lipped=None, off=-.026, err=.004, nw=.001, flip=True, grid=(.03, .03), edge=.02)
 skin(TOP, unary_union([LineString(topline(P)).buffer(.009) for P in (hood_side, C["lampTop"], C["grilleTop"], smooth(ws_side), gutter, smooth(rw_side), curve_top(ws_top, .523), curve_top(rw_top, .52), curve_top(rw_low, .572))]).intersection(half), "gap", "gaptop", lipped=None, off=-.0088, err=.002)
@@ -106,13 +106,13 @@ lipL = np.array([[.752, .440, 1.85], [.738, .385, 1.86], [.712, .325, 1.88], [.6
 black = outline(*fl(FRONT, lipU, lipL), s=.0008)
 pocket = outline(*fl(FRONT, [[.487, .440, 2.095], [.53, .452, 2.075], [.60, .463, 2.03], [.67, .467, 1.967], [.742, .457, 1.865]], [[.742, .457, 1.865], [.738, .437, 1.868]], [[.738, .437, 1.868], [.690, .412, 1.93], [.640, .392, 1.98], [.600, .378, 2.01]], [[.600, .378, 2.01], [.578, .405, 2.03], [.560, .428, 2.05]], [[.560, .428, 2.05], [.53, .436, 2.07], [.487, .440, 2.095]]), r=.003, s=.0008)
 slot = outline(*fl(FRONT, [[.592, .327, 2.01], [.630, .334, 1.98], [.672, .358, 1.94], [.712, .392, 1.90], [.735, .418, 1.87]], [[.735, .418, 1.87], [.722, .380, 1.885], [.700, .345, 1.90], [.672, .314, 1.925], [.645, .300, 1.95]], [[.645, .300, 1.95], [.618, .310, 1.98], [.592, .327, 2.01]]), r=.004, s=.0008)
-grille_open = Polygon(np.concatenate([smooth(np.concatenate([FRONT.flat(C["grilleTop"])[::-1]])), [FRONT.flat(C["lampIn"])[3]], rev(chrome_top[chrome_top[:, 0] < .40]), [[0, chrome_top[0, 1]]]])).buffer(0)
+grille_open = Polygon(np.concatenate([smooth(np.concatenate([FRONT.flat(C["grilleTop"])[::-1]])), [FRONT.flat(C["lampIn"])[3]], rev(chrome_top[chrome_top[:, 0] < .40]), [[0, chrome_top[0, 1]]]])).buffer(0).difference(lamp.buffer(.0016)); grille_open = max(polys(grille_open), key=lambda g: g.area)
 skin(FRONT, finset(bump.difference(unary_union([intake, black, pocket, slot]).buffer(.0005))), "paint", "bumper", err=.0008, ang=.036, lipped=dict(r=.003, depth=.014, tol=.0010, one=True))
 black = black.difference(intake.buffer(.0005))
 skin(FRONT, finset(black, .001), "trim", "blacklip", off=.0015, err=.0008, nw=.006, lipped=dict(r=.003, depth=.02, one=True, tol=.001))
 
 # head lamp: clear cover, silver frame, dark mask, two bowls
-skin(FRONT, lamp.buffer(-.0015), "lamp-cover", "lampcover", lipped=None, off=-.0006, err=.0010, nw=.007)
+skin(FRONT, lamp.buffer(-.0015), "lamp-cover", "lampcover", lipped=None, off=-.0006, err=.0007, ang=.045)
 topl = smooth(np.concatenate([fl(FRONT, C["lampTop"])[0], fl(FRONT, C["lampRear"][1:4])[0]]), .001); t = np.gradient(topl, axis=0); t /= np.linalg.norm(t, axis=1, keepdims=True); nn = np.stack([t[:, 1], -t[:, 0]], 1); k = np.linspace(0, 1, len(topl)); wd = np.interp(k, [0, .25, .62, .80, 1], [.010, .017, .034, .030, .014])
 if not lamp.contains(Point(topl[len(topl) // 2] + nn[len(topl) // 2] * .01)): nn = -nn
 band = Polygon(np.concatenate([topl - nn * .01, rev(topl + nn * wd[:, None])])).buffer(0); frame_zone = lamp.buffer(-.002); well = rounded(lamp.buffer(-.0062).difference(band), .006)
@@ -183,11 +183,14 @@ def bar(name, mat, chart, q, off, w, h, r, mirror=True, nr=2, scale=None, caps=T
 mid = (chrome_low + chrome_top) / 2 if len(chrome_low) == len(chrome_top) else strip3(.0005); mid = mid[np.unique(np.r_[0:14:2, 14:len(mid):6, len(mid) - 1])]; mid[0, 0] = 0; sc = np.interp(np.arange(len(mid)), [0, len(mid) - 3, len(mid) - 1], [1, 1, .45])
 bar("strip", "chrome", FRONT, mid, np.full(len(mid), .001), .0080, .007, 0, prof=[(1, -1), (1, .1), (.55, .85), (-.35, 1), (-1, .3), (-1, -1)], scale=np.stack([sc, sc], 1))
 def link(xc, yl, yh, a, b):                                # one S: low run, rise, high run
-    x = np.r_[xc - a, xc - .024, xc - .013, xc - .005, xc + .005, xc + .013, xc + .024, xc + b]; k = np.r_[0, 0, .11, .32, .68, .89, 1, 1]; return np.stack([x, yl + (yh - yl) * k, 0 * x + 2.1], 1)
+    x = np.r_[xc - a, xc - a + .007, xc - .024, xc - .013, xc - .005, xc + .005, xc + .013, xc + .024, xc + b - .007, xc + b]; k = np.r_[0, 0, 0, .11, .32, .68, .89, 1, 1, 1]; return np.stack([x, yl + (yh - yl) * k, 0 * x + 2.1], 1)
 for yl, yh, x0 in ((.6385, .6660, .096), (.5985, .6235, .078)):
     for i in range(4):
         P = link(x0 + .066 * i, yl, yh, .046, .064); q = FRONT.flat(FRONT.lift(FRONT.flat(P))); ok = shapely.contains_xy(wv.buffer(.004), q[:, 0], q[:, 1])
         if ok.sum() > 3: q = q[ok]; e = np.r_[.30, np.ones(len(q) - 2), .30]; bar(f"link{i}", "gloss-black", FRONT, q, np.full(len(q), -.0085) - .006 * (1 - e), .0066, .010, 0, scale=np.stack([e, e], 1), prof=[(1, -1), (1, .0), (.30, 1), (-.75, 1), (-1, -1)])
+for y in np.arange(.594, .684, .0105):                        # fine slats behind the links
+    x = np.array([.055, .12, .19, .26, .335]); q = FRONT.flat(FRONT.lift(FRONT.flat(np.stack([x, 0 * x + y, 2.10 - .3 * x * x], 1)))); ok = shapely.contains_xy(wv.buffer(.012), q[:, 0], q[:, 1])
+    if ok.sum() > 1: bar("fin", "trim", FRONT, q[ok], -.026, .0019, .005, 0, prof=[(1, -1), (.35, 1), (-1, -1)], caps=False)
 for i, y in enumerate((.398, .371, .345, .320)):
     x = np.r_[0, .1, .2, .3, .38, .45, .52]; q = FRONT.flat(np.stack([x, 0 * x + y, 2.166 - .40 * x * x], 1)); ok = shapely.contains_xy(intake.buffer(.012), q[:, 0], q[:, 1]); q = q[ok]; bar(f"slat{i}", "trim", FRONT, q, np.full(len(q), -.022), .0066, .016, 0, prof=[(1, -1), (.75, 1), (-.75, 1), (-1, -1)], caps=False)
 for k in range(4): q = FRONT.flat(np.array([[.565 + .012 * k, .444 - .014 * k, 2.03], [.738, .452 - .006 * k, 1.87]])); q = q[0] + (q[1] - q[0]) * np.linspace(0, 1, 4)[:, None]; bar(f"mesh{k}", "trim", FRONT, q, -.014, .0016, .004, 0, prof=[(1, -1), (0, 1), (-1, -1)])
@@ -218,11 +221,11 @@ def plate(name, c, tilt, w=.26, h=.056):
 plate("platef", [0, .4555, 2.1590], .0); plate("plater", [0, .814, -2.1190], -.075, .25, .055)
 
 # ───────── wheel ─────────
-W = .0875; prof = [(-W + .006, .183), (-W, .235), (-W + .020, .2790), (-.050, .2905)]
+SEG = 32; W = .0875; prof = [(-W + .006, .183), (-W, .235), (-W + .020, .2790), (-.050, .2905)]
 for g in (-.026, .026): prof += [(g - .005, .2915), (g, .2840), (g + .005, .2915)]
 prof += [(.050, .2905), (W - .018, .2790), (W - .003, .2500), (W - .0045, .2465), (W, .230), (W - .001, .203), (W - .010, .1865)]
-V, F = lathe(prof, 26); car.add("tyre", "rubber", V, F, wheel=True, angle=32)
-V, F = lathe([(W - .020, .1862), (W - .007, .1885), (W - .006, .1845), (W - .017, .1785), (-.005, .168)], 26); car.add("rimring", "rim", V, F, wheel=True, angle=40)
+V, F = lathe(prof, SEG); car.add("tyre", "rubber", V, F, wheel=True, angle=32)
+V, F = lathe([(W - .020, .1862), (W - .007, .1885), (W - .006, .1845), (W - .017, .1785), (-.005, .168)], SEG); car.add("rimring", "rim", V, F, wheel=True, angle=40)
 V, F = lathe([(.008, .120), (.022, .118), (.022, .0)], 18); car.add("disc", "disc", V, F, wheel=True); V, F = lathe([(-.006, .178), (-.006, .0)], 18); car.add("wheelback", "gap", V, F, wheel=True); V, F = lathe([(-W + .008, .0), (-W + .008, .186)], 18); car.add("wheelinner", "gap", V, F, wheel=True)
 def spoke(a, twist):
     r = np.r_[.034, .070, .110, .148, .183]; ang = a + twist * np.r_[0, .04, .16, .27, .30]; x = np.r_[.060, .067, .066, .064, .070]; wd = np.r_[.0105, .0090, .0115, .0165, .0225]
