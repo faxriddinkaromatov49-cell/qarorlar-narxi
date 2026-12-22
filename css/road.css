@@ -2,11 +2,12 @@
    html.try3d: yo'l yonidan ko'rinadi, bo'lim sarlavhasi osmon ustida, tanlangan qaror nomi va raqam belgisi yo'l oldidagi qorong'i
    yerda, tagida o'nta tugma. Tugma va izohni js/stage/road.js yasaydi; joyi shu yerda oldindan band qilingan, sahifa siljimaydi.
    3D bo'lmasa yoki sahna ishlamasa (html.no3d, html.no3d-road): egasining yo'l rasmi va uning izohi. */
-.road{--poster:p;--poster-x:50%;--poster-y:60%;--sahna:clamp(27rem,68vh,34rem);--izoh:5.75rem;position:relative}
-@supports (height:1svh){.road{--sahna:clamp(27rem,68svh,34rem)}}
+.road{--poster:p;--poster-x:50%;--poster-y:50%;--sahna:clamp(32rem,74vh,40rem);--izoh:5.75rem;--bosh:7.25rem;--son:3.5rem;position:relative}
+@supports (height:1svh){.road{--sahna:clamp(32rem,74svh,40rem)}}
+html.try3d:not(.no3d-road) .road{padding-top:calc(var(--bosh) - 1.5rem)}   /* telefonda sarlavha rasm ustida emas, tepasida: osmon joyi */
 .road>.stage{position:relative;height:var(--sahna);overflow:hidden;pointer-events:none;
   background:url(../img/poster/road-p.webp) var(--poster-x) var(--poster-y)/cover no-repeat,linear-gradient(180deg,#162039 0,#27345a 14%,#4a5488 24%,var(--ufq-1) 31%,#1a2032 40%,var(--asfalt) 62%);
-  -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 7rem,#000 calc(100% - 7rem),transparent);mask-image:linear-gradient(180deg,transparent 0,#000 7rem,#000 calc(100% - 7rem),transparent)}
+  -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 var(--son),#000 calc(100% - 7rem),transparent);mask-image:linear-gradient(180deg,transparent 0,#000 var(--son),#000 calc(100% - 7rem),transparent)}
 .road>.stage canvas{position:absolute;inset:0;width:100%;height:100%;max-width:none;opacity:0;transition:opacity .4s linear}
 .road>.stage.is-live canvas{opacity:1}
 html.try3d:not(.no3d-road) :is(.road>picture,.road-credit){display:none}
@@ -18,9 +19,8 @@ html.try3d:not(.no3d-road) #delay-h{position:absolute;z-index:2;top:var(--s6);le
 html.try3d:not(.no3d-road) #qarorlar>.wrap{padding-top:var(--s8)}
 
 /* Belgilar yonidagi so'zlar (ustunlardagi yil bilan bir xil ma'noda) */
-.tr-words{position:absolute;inset:0 0 auto;height:var(--sahna);overflow:hidden;pointer-events:none;font-family:var(--f-ui)}
-.tr-w{position:absolute;left:0;top:0;width:max-content;max-width:8.5rem;color:var(--ink);font-weight:600;font-size:.9375rem;line-height:1.2;text-wrap:balance}
-.tr-w.left{text-align:right}
+.tr-words{position:absolute;inset:auto 0 auto;top:calc(var(--bosh) - 1.5rem);height:var(--sahna);overflow:hidden;pointer-events:none;font-family:var(--f-ui)}
+.tr-w{position:absolute;left:0;top:0;width:max-content;max-width:12rem;padding:.3em .6em .34em;border-radius:4px;background:rgb(12 19 38/.8);color:var(--ink);font-weight:600;font-size:.9375rem;line-height:1.2;text-wrap:balance}
 
 /* Izoh: nom, raqam belgisi, kartaga havola */
 .road-ui{position:relative;margin-top:calc(-1*var(--izoh));min-height:calc(var(--izoh) + 9rem);padding-inline:var(--gut);font-family:var(--f-ui)}
@@ -49,7 +49,7 @@ html.try3d:not(.no3d-road) #qarorlar>.wrap{padding-top:var(--s8)}
 .road-foot .credit{margin:0;font-size:.875rem;line-height:1.4;color:var(--ink-3)}
 
 @media (min-width:44rem){
-  .road{--poster:l;--poster-y:64%;--sahna:clamp(27rem,68vh,34rem)}
+  .road{--poster:l;--poster-y:67%;--sahna:clamp(27rem,56vh,34rem);--bosh:1.5rem;--son:7rem}
   .road>.stage{background-image:url(../img/poster/road-l.webp),linear-gradient(180deg,#162039 0,#27345a 14%,#4a5488 24%,var(--ufq-1) 31%,#1a2032 40%,var(--asfalt) 62%)}
 }
 @media (min-width:62rem){
