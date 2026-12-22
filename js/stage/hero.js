@@ -12,7 +12,7 @@
  */
 import {
   THREE, createStage, createDuskWorld, loadCobalt, createSlabLane, createGroundLabels, createLightbox,
-  fitPose, lookPose, mixPose, applyPose, ease, clamp, lerp, smooth, token
+  fitPose, lookPose, aimPose, applyPose, ease, clamp, lerp, smooth, token
 } from "./core.js";
 
 const LANE_X = 1.75;        // lane centres (contract 3.1)
@@ -124,7 +124,10 @@ export async function mount({ el, QN, mode }) {
   const tmpV = new THREE.Vector3();
   function refPose(kind) {
     const P = POSTER[kind], c = tmpV.set(-LANE_X, 0, carZ(carM));
-    return lookPose(new THREE.Vector3(c.x + P.eye[0], P.eye[1], c.z + P.eye[2]), new THREE.Vector3(c.x + P.look[0], P.look[1], c.z + P.look[2]), P.fov, P.w / P.h);
+    const eye = new THREE.Vector3(c.x + P.eye[0], P.eye[1], c.z + P.eye[2]), look = new THREE.Vector3(c.x + P.look[0], P.look[1], c.z + P.look[2]);
+    const ref = lookPose(eye, look, P.fov, P.w / P.h);
+    ref.aim = eye.distanceTo(look);
+    return ref;
   }
   function beautyPose() {
     const { w, h } = stage.size, kind = css().getPropertyValue("--poster").trim() === "l" ? "l" : "p", P = POSTER[kind];
@@ -153,8 +156,9 @@ export async function mount({ el, QN, mode }) {
     const rest = restPose(carM);
     if (camK >= 1) applyPose(camera, rest);
     else {
-      mixPose(pose, beautyPose(), rest, camK);
-      pose.p.y += Math.sin(Math.PI * camK) * 1.6;            // the pull-back rises over the board instead of brushing it
+      /* the pull-back keeps aiming at the car's depth, so the car never leaves the frame, and rises over the board instead of brushing it */
+      const b = beautyPose(), fz = tmpV.set(0, 0, -1).applyQuaternion(rest.q).z;
+      aimPose(pose, b, rest, camK, b.aim, (z - rest.p.z) / Math.min(fz, -0.2), Math.sin(Math.PI * camK) * 1.6);
       applyPose(camera, pose);
     }
   }

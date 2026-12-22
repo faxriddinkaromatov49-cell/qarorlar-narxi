@@ -31,7 +31,8 @@
  * loadCobalt() → Promise<make>;  make() → car
  *     car: { group (nose toward +Z, origin under the middle of the car, on the ground),
  *            roll(dz)  turn the wheels for a move of dz metres along the car's own forward axis,
- *            setGlow(k) 0..1 strength of the lamp glows and light pools, size: { length, width, height } }
+ *            setGlow(k) 0..1 strength of the lamp glows and light pools (the glare of a lamp also falls
+ *            off when it is seen from the side), size: { length, width, height } }
  * createSlabLane({ x, z0, pitch, gap, width, max, color, offColor, off, yearEvery, markColor, markLeft, markRight })
  *     One lane of luminous slabs running toward -Z from z0, drawn by one quad (prefiltered, so it never
  *     shimmers far away). set({ count, from, to, tail }): `count` slabs exist (float: the last one is
@@ -46,8 +47,10 @@
  * createGroundDecal(texture, w, l, { additive, opacity, color }) → Mesh     flat quad on the ground
  * glowTexture(stops), shadowTexture(draw), fontsReady(list)
  * fitPose({ points, yaw, pitch, fov, aspect, safe }) → pose      camera that frames `points` in a safe rect
- * lookPose(position, target, fov, aspect), mixPose(out, a, b, k), applyPose(camera, pose, near, far)
+ * lookPose(position, target, fov, aspect), mixPose(out, a, b, k), applyPose(camera, pose)
  *     pose = { p: Vector3, q: Quaternion, f: [left, right, top, bottom] } (frustum at unit distance)
+ * aimPose(out, a, b, k, da, db, lift)    a travel from pose a to pose b that keeps aiming at the subject
+ *     (da, db: how far along each view axis the subject is), so it stays in the frame on the way
  * ease.{ linear, in, out, inOut, inOutSine, outBack }, clamp, lerp, smooth, token(name, fallback), THREE
  *
  * A second scene (for example a road of year slabs seen from the side, a car driving between two markers)
@@ -660,8 +663,8 @@ export async function loadCobalt() {
     };
     g.globalCompositeOperation = "lighter";
     [0.37, 0.63].forEach((x) => {
-      blob(w * x, h * 0.48, w * 0.32, h * 0.47, [[0, "rgba(255,226,186,0.20)"], [0.5, "rgba(255,222,178,0.09)"], [1, "rgba(255,218,170,0)"]]);
-      blob(w * x, h * 0.82, w * 0.20, h * 0.14, [[0, "rgba(255,236,204,0.34)"], [0.5, "rgba(255,230,192,0.12)"], [1, "rgba(255,226,184,0)"]]);
+      blob(w * x, h * 0.48, w * 0.32, h * 0.47, [[0, "rgba(255,226,186,0.26)"], [0.5, "rgba(255,222,178,0.11)"], [1, "rgba(255,218,170,0)"]]);
+      blob(w * x, h * 0.80, w * 0.21, h * 0.15, [[0, "rgba(255,236,204,0.42)"], [0.5, "rgba(255,230,192,0.15)"], [1, "rgba(255,226,184,0)"]]);
     });
   }, 256, 512);
 
@@ -673,12 +676,18 @@ export async function loadCobalt() {
     const beam = createGroundDecal(pool, 6.6, 10, { additive: true, opacity: 1, order: 4 }); beam.position.set(0, 0.006, dim.z / 2 + 4.25); beam.rotation.y = Math.PI; group.add(beam);
     const glows = [];
     const sprite = (tex, x, y, z, s, op) => { const mt = new THREE.SpriteMaterial({ map: tex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: op, toneMapped: false }); mt.defines = { QN_FOG_FADE: "" }; const sp = new THREE.Sprite(mt); sp.position.set(x, y, z); sp.scale.setScalar(s); sp.renderOrder = 10; sp.userData.op = op; group.add(sp); glows.push(sp); return sp; };
-    [1, -1].forEach((s) => { sprite(lampGlow, s * head.x, head.y, head.z + 0.06, 0.85, 1); sprite(tailGlow, s * tail.x, tail.y, tail.z - 0.05, 0.7, 0.8); });
-    let angle = 0;
+    [1, -1].forEach((s) => { sprite(lampGlow, s * head.x, head.y, head.z + 0.06, 0.85, 1).userData.axis = [s * 0.45, 1]; sprite(tailGlow, s * tail.x, tail.y, tail.z - 0.05, 0.7, 0.8).userData.axis = [s * 0.45, -1]; });
+    let angle = 0, glow = 1;
+    const axis = new THREE.Vector3(), toEye = new THREE.Vector3();
+    glows.forEach((sp) => { sp.onBeforeRender = (r, sc, camera) => {      // a lamp shines along its axis: seen from the side its glare is weaker
+      axis.set(sp.userData.axis[0], 0, sp.userData.axis[1]).transformDirection(group.matrixWorld);
+      toEye.setFromMatrixPosition(sp.matrixWorld).sub(camera.position).negate().normalize();
+      sp.material.opacity = sp.userData.op * glow * lerp(0.35, 1, smooth(0.45, 0.95, axis.dot(toEye)));
+    }; });
     return {
       group, wheels, size: { length: dim.z, width: dim.x, height: dim.y }, lamps: { head, tail },
       roll(dz) { angle += dz / 0.316; wheels.forEach((w) => { w.rotation.x = angle; }); },
-      setGlow(k) { glows.forEach((g) => { g.material.opacity = g.userData.op * k; }); beam.material.opacity = k; }
+      setGlow(k) { glow = k; beam.material.opacity = k; }
     };
   };
 }
@@ -854,13 +863,12 @@ export function createLightbox(stage, opts = {}) {
   panel.position.set(0, cy, o.depth / 2 + 0.004); group.add(panel);
   const parts = [new THREE.BoxGeometry(o.width + 0.14, o.height + 0.14, o.depth).translate(0, cy, 0)];
   [-1, 1].forEach((s) => parts.push(new THREE.BoxGeometry(0.09, o.legs, 0.09).translate(s * (o.width / 2 - 0.34), o.legs / 2, 0)));
-  parts.push(new THREE.BoxGeometry(o.width * 0.86, 0.05, 0.42).translate(0, 0.025, 0));        // foot plate
   const tmp = parts.map((geo) => { const m = new THREE.Mesh(geo); m.updateMatrixWorld(); return m; });
   const frame = new THREE.Mesh(mergeMeshes(tmp), new THREE.MeshStandardMaterial({ color: 0x10131b, roughness: 0.55, metalness: 0.35 }));
   parts.forEach((p) => p.dispose()); group.add(frame);
   /* light around the box (behind it, so only the halo shows) and on the asphalt in front of it */
   const halo = new THREE.Mesh(new THREE.PlaneGeometry(o.width * 1.9, o.height * 2.5), new THREE.MeshBasicMaterial({
-    map: glowTexture([[0, "rgba(214,224,246,0.50)"], [0.45, "rgba(196,208,238,0.16)"], [1, "rgba(190,200,235,0)"]]), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false }));
+    map: glowTexture([[0, "rgba(214,224,246,0.55)"], [0.5, "rgba(200,212,240,0.22)"], [1, "rgba(190,200,235,0)"]]), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false }));
   halo.material.defines = { QN_FOG_FADE: "" }; halo.position.set(0, cy, -o.depth / 2 - 0.02); halo.renderOrder = 9; group.add(halo);
   const poolTex = shadowTexture((x, w, h) => {      // half an ellipse of light in front of the face, zero at every edge
     const gr = x.createRadialGradient(0, 0, 0, 0, 0, 1);
@@ -888,6 +896,18 @@ export function lookPose(position, target, fov, aspect) {
 }
 export function mixPose(out, a, b, k) {
   out.p.lerpVectors(a.p, b.p, k); out.q.slerpQuaternions(a.q, b.q, k);
+  for (let i = 0; i < 4; i++) out.f[i] = lerp(a.f[i], b.f[i], k);
+  return out;
+}
+/* Like mixPose, but the camera keeps aiming at a point that travels from a's aim to b's aim (da and db
+   metres along each view axis), so a subject near those two points stays in the frame all the way.
+   lift raises the path in the middle. Both poses must be free of roll (lookPose and fitPose are). */
+const _aimA = new THREE.Vector3(), _aimB = new THREE.Vector3(), _aimM = new THREE.Matrix4(), _aimUp = new THREE.Vector3(0, 1, 0);
+export function aimPose(out, a, b, k, da, db, lift = 0) {
+  _aimA.set(0, 0, -1).applyQuaternion(a.q).multiplyScalar(da).add(a.p);
+  _aimB.set(0, 0, -1).applyQuaternion(b.q).multiplyScalar(db).add(b.p);
+  out.p.lerpVectors(a.p, b.p, k); out.p.y += lift;
+  out.q.setFromRotationMatrix(_aimM.lookAt(out.p, _aimA.lerp(_aimB, k), _aimUp));
   for (let i = 0; i < 4; i++) out.f[i] = lerp(a.f[i], b.f[i], k);
   return out;
 }
