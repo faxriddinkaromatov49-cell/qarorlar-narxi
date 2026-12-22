@@ -116,23 +116,24 @@ export function treeLine(land, { place, seed = 1, eye = [0, 0], air = {}, field 
   const mat = new THREE.ShaderMaterial({
     transparent: true, premultipliedAlpha: true, depthWrite: false, fog: false, side: THREE.DoubleSide, uniforms,
     vertexShader: /* glsl */`
-      attribute vec2 aOff; attribute vec2 aUv; attribute vec4 aLook; uniform float uGrow, uTall; varying vec2 vUv; varying vec4 vL; varying vec3 vP; varying float vRow;
+      attribute vec2 aOff; attribute vec2 aUv; attribute vec4 aLook; uniform float uGrow, uTall; varying vec2 vUv; varying vec4 vL; varying vec3 vP; varying vec2 vRow;
       void main() {
         vec2 to = cameraPosition.xz - position.xz, t = dot( aLook.xy, aLook.xy ) > 0.25 ? aLook.xy : vec2( to.y, - to.x ) / max( length( to ), 1e-3 );
-        float low = step( 3.0, aLook.w ), grow = mix( uGrow, 1.0, low );
-        vec3 p = position + vec3( t.x, 0.0, t.y ) * aOff.x * grow; p.y += aOff.y * grow;
-        vUv = aUv; vP = p; vRow = low; vL = vec4( aLook.z, aLook.w - 4.0 * low, aOff.y * mix( 1.0, 0.0, low ) / uTall, length( to ) );
+        float low = step( 3.0, aLook.w ), lies = step( 0.25, dot( aLook.xy, aLook.xy ) ), grow = mix( uGrow, 1.0, low );      /* pieces of the hedge lie end to end: they grow in height only */
+        vec3 p = position + vec3( t.x, 0.0, t.y ) * aOff.x * mix( grow, 1.0, lies ); p.y += aOff.y * grow;
+        vUv = aUv; vP = p; vRow = vec2( low, float( gl_VertexID % 4 > 1 ) ); vL = vec4( aLook.z, aLook.w - 4.0 * low, aOff.y * mix( 1.0, 0.0, low ) / uTall, length( to ) );
         gl_Position = projectionMatrix * viewMatrix * vec4( p, 1.0 );
       }`,
     fragmentShader: /* glsl */`
-      uniform sampler2D uMap; varying vec2 vUv; varying vec4 vL; varying vec3 vP; varying float vRow;
+      uniform sampler2D uMap; varying vec2 vUv; varying vec4 vL; varying vec3 vP; varying vec2 vRow;
       ${AIR_GLSL}
       void main() {
         vec4 c = texture2D( uMap, vUv ); if ( c.a < 0.004 ) discard;
         float lamp = smoothstep( 0.24, 0.36, ( c.r - c.b ) / c.a );                      /* a lit window shines through the haze */
         float f = 1.0 - ( 1.0 - landAir( vL.w, vL.z ) ) * ( 1.0 - vL.x );
         c.rgb = mix( c.rgb * mix( vL.y, 1.0, lamp ), landMist( vP.xz - cameraPosition.xz ) * c.a, f * ( 1.0 - 0.75 * lamp ) );
-        float here = landHere( vL.w, vP.x ); gl_FragColor = c * mix( here, here * here * here, vRow );      /* rows of cotton go first, so they leave no stripes on the bare field */
+        float here = landHere( vL.w, vP.x );                                               /* where the land opens: the rows of cotton go first, so they leave no stripes; the rest goes from the foot up */
+        gl_FragColor = c * mix( here * mix( smoothstep( 0.0, 0.8, vRow.y ), 1.0, here * here * here * here ), here * here * here, vRow.x );
       }`
   });
   const mesh = new THREE.Mesh(g, land.owns(mat)); mesh.frustumCulled = false; mesh.renderOrder = order; mesh.name = "land";
@@ -156,7 +157,7 @@ export function fieldGround(boxes, { air = {}, dark = "#121a27", light = "#1c293
       void main() {
         vec2 v = vP.xz - cameraPosition.xz; float d = length( v ), q = vP.x / uSet.x, w = fwidth( q );
         vec3 c = mix( uDark, uLight, mix( 0.45, 0.5 + 0.5 * cos( 6.2832 * q ), 1.0 - smoothstep( 0.2, 0.6, w ) ) );
-        float a = smoothstep( uSet.y, uSet.z, d ) * smoothstep( 0.0, uSet.w, vIn ) * landHere( d, vP.x );
+        float a = smoothstep( uSet.y, uSet.z, d ) * smoothstep( 0.0, uSet.w, vIn ) * pow( landHere( d, vP.x ), 1.0 + 3.0 * smoothstep( uOpen.y * 0.5, uOpen.y * 1.1, d ) );      /* its far end melts away beside the road */
         vec3 m = landMist( v ); c = mix( c, m, landAir( d, 0.0 ) );
         if ( vIn < 0.0 ) { c = m; a = smoothstep( uDusk.x, uDusk.y, d ) * uDusk.z * ( 1.0 - smoothstep( 0.55, 1.0, d / uDusk.w ) ); }      /* over the road: a little evening in the light at its end */
         gl_FragColor = vec4( c * a, a );

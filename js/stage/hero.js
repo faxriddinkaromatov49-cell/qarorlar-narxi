@@ -116,7 +116,7 @@ function farBand(stage, soil) {
       }
     }
   } });
-  stage.scene.add(fieldGround([[-6.9, -1100, -20, -905], [6.9, 1100, -20, -905], [-7.3, 7.3, -60, -905]], { air: LAND_AIR, row: ROW, dusk: [120, 420, 0.12, 900] }), country.mesh);
+  stage.scene.add(fieldGround([[-6.9, -1100, -20, -1048], [6.9, 1100, -20, -1048], [-7.3, 7.3, -60, -905]], { air: LAND_AIR, row: ROW, dusk: [120, 420, 0.12, 900] }), country.mesh);
   /* the wide lens of the close views makes everything far away small: there the trees are a little taller than in the rest view */
   return { tall(on) { country.set({ grow: (lens) => (on ? 2.0 * lerp(1.0, 1.05, smooth(2.5, 6, lens)) : lerp(1.62, 1.12, smooth(4, 12, lens))) }); } };
 }
