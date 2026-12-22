@@ -217,6 +217,7 @@ uz: {
   yard_abroad: "Chet elga sotilgan", yard_home: "Mamlakatda qolgan",
   yard_model: "Bu sahnadagi mashinalar bitta shartli model, rangi davlatni bildiradi.",
   yard_again: "Yana ko'rsatish",      // sahna tugmasi: mashinalar yana bir marta yo'lga chiqadi
+  car_zoom: "Mashinani yaqindan ko'rish", car_back: "Yo'lga qaytish",      // birinchi sahnadagi ikki mashina yonidagi doira tugma
   model_note2: "Malayziya yo'lidagi 3D mashina: Proton Saga'ning soddalashtirilgan modeli, suratlariga qarab shu sayt uchun yasalgan.",
   road_pick: "Qarorni tanlang",
   uz_head: "O'zbekiston: Chevrolet Cobalt, 146,5 mln so'm (2024)",
@@ -412,6 +413,7 @@ en: {
   yard_abroad: "Sold abroad", yard_home: "Stayed in the country",
   yard_model: "The cars in this scene are one generic model; the colour stands for the country.",
   yard_again: "Play again",      // scene button: the cars set off once more
+  car_zoom: "See the car up close", car_back: "Back to the road",      // the round button beside each of the two cars on the first road
   model_note2: "The 3D car on the Malaysian lane: a simplified model of the Proton Saga, made for this site from photographs.",
   road_pick: "Choose a decision",
   uz_head: "Uzbekistan: Chevrolet Cobalt, 146.5 million soum (2024)",
@@ -542,8 +544,7 @@ function dur(y, m, lang) {
   const a = [y ? `${y} year${y > 1 ? "s" : ""}` : "", m ? `${m} month${m > 1 ? "s" : ""}` : ""].filter(Boolean);
   return a.join(" ") || "less than 1 month";
 }
-let lang = "uz";
-try { lang = localStorage.getItem("qn-lang") === "en" ? "en" : "uz"; } catch (e) {}
+let lang = window.QN_LANG === "en" ? "en" : "uz";      // index.html boshida tanlanadi (birinchi chizishdan oldin): saqlangan tanlov, ?lang=, brauzer tili
 const $ = (s) => document.querySelector(s);
 const t = () => T[lang];
 const num = (n, d = 1) => n.toLocaleString(lang === "uz" ? "ru-RU" : "en-US", { maximumFractionDigits: d }).replace(/ /g, " ");
@@ -583,11 +584,13 @@ function announce(text, now) {
   if (now) $("#res-live").textContent = text;
   else liveTimer = setTimeout(() => { $("#res-live").textContent = text; }, 700);
 }
-function uzMonths() { const p = payValue(); return p >= 1000 ? DATA.cobaltPriceUZS / p : null; }
+/* Bitta hisob: shuncha daromad bilan mashina necha oyga teng. Hisoblagich, 3D yo'l va namuna raqam shundan foydalanadi. */
+function monthsFor(pay) { return pay >= 1000 ? DATA.cobaltPriceUZS / pay : null; }
+function uzMonths() { return monthsFor(payValue()); }
 function calc(quiet) {
   const raw = $("#pay").value.trim(), pay = payValue(), out = $("#res-uz"), g = $("#grid-uz"), msg = $("#pay-msg");
   document.querySelectorAll("#chips button").forEach((b, i) => b.setAttribute("aria-pressed", String(CHIPS[i] === pay)));
-  const bad = !pay || pay < 1000;
+  const months = monthsFor(pay), bad = months === null;
   msg.hidden = !bad; msg.textContent = bad ? t().res_bad : "";
   if (bad && raw !== "") $("#pay").setAttribute("aria-invalid", "true"); else $("#pay").removeAttribute("aria-invalid");
   out.classList.toggle("bad", bad);
@@ -598,7 +601,6 @@ function calc(quiet) {
     emitCalc();
     return;
   }
-  const months = DATA.cobaltPriceUZS / pay;
   let r;
   if (months > 120) r = splitRes(t().res_over);
   else { const whole = Math.max(1, Math.round(months)); r = splitRes(t().res_uz(Math.floor(whole / 12), whole % 12)); }
@@ -611,15 +613,16 @@ function calcMy() {
   setPlate($("#res-my"), "MY", r.value); $("#who-my").textContent = r.label;
   grid($("#grid-my"), DATA.sagaYearsMY * 12);
 }
-// Ikkala belgi bir xil o'lchamda: matn rasm kengligiga sig'maguncha harf kichrayadi (o'ralmaydi).
+/* Malayziya belgisi yozilgan raqamga bog'liq emas, shuning uchun o'lchami ham o'zgarmaydi. O'zbekiston belgisi shu o'lchamdan
+   boshlaydi va faqat matni ustuniga (max-width:100%) sig'masa kichrayadi (matn o'ralmaydi). */
 function fitPlates() {
-  const plates = ["#res-uz", "#res-my"].map((s) => $(s));
-  plates.forEach((p) => p.querySelector(".pv").style.removeProperty("--pf"));
-  let fs = Math.min(...plates.map((p) => parseFloat(getComputedStyle(p.querySelector(".pv")).fontSize)));
-  const fits = () => plates.every((p) => p.scrollWidth <= p.clientWidth);   // belgi o'z ustunidan (max-width:100%) chiqmasin
-  const apply = () => plates.forEach((p) => p.querySelector(".pv").style.setProperty("--pf", fs + "px"));
-  apply();
-  while (!fits() && fs > 13) { fs -= 1; apply(); }
+  const fit = (p, fs) => {
+    const v = p.querySelector(".pv"), put = () => v.style.setProperty("--pf", fs + "px");
+    v.style.removeProperty("--pf"); fs = fs || parseFloat(getComputedStyle(v).fontSize); put();
+    while (p.scrollWidth > p.clientWidth && fs > 13) { fs -= 1; put(); }
+    return fs;
+  };
+  fit($("#res-uz"), fit($("#res-my")));
 }
 function fmtInput() {
   const el = $("#pay"), d = el.value.replace(/\D/g, "").slice(0, 12);
@@ -627,14 +630,18 @@ function fmtInput() {
 }
 function setPay(v) { $("#pay").value = String(v); fmtInput(); calc(); }
 
+/* Sarlavha ostidagi bitta jim qator: bu kimning ishi. Matn "Bu ish haqida qisqacha" ro'yxatining birinchi qatori. */
+document.addEventListener("qn:lang", () => { $("#by-line").textContent = t().how[0]; });
+
 /* 3D sahnalar uchun ko'prik. Sahna kodi DATA va T ga tegmaydi: raqam va matnni faqat shu yerdan oladi. */
 function qnState() {
-  const pay = payValue(), bad = !pay || pay < 1000, months = bad ? null : DATA.cobaltPriceUZS / pay;
+  const months = uzMonths(), bad = months === null;
   return { lang, bad, months, over: !bad && months > 120, cap: 120, monthsMY: DATA.sagaYearsMY * 12 };
 }
 function emitCalc() { document.dispatchEvent(new CustomEvent("qn:calc", { detail: qnState() })); }
 window.QN = {
   state: qnState,
+  sample: () => monthsFor(CHIPS[0]),      // namuna raqam (birinchi tayyor tugma) necha oyga teng
   t: (k) => t()[k],
   yearLabel: (n) => dur(n, 0, lang),
   delay: () => DELAY_ROWS().filter((r) => r.status !== "collecting" && r.E != null).map((r) => {

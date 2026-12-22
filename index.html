@@ -24,8 +24,17 @@
    shuning uchun <html> klassi qo'yilishi bilan to'g'ri preload shu yerda qo'shiladi. */
 (function () {
   var d = document.documentElement;
-  /* Tanlangan til ham birinchi chizishdan oldin: css/hero.css sarlavha qatorlari uchun joyni shunga qarab band qiladi. */
-  try { if (localStorage.getItem("qn-lang") === "en") d.lang = "en"; } catch (e) {}
+  /* Boshlang'ich til, birinchi chizishdan oldin (app.js ham shu qarorni oladi, css/hero.css qatorlar joyini shunga qarab band qiladi):
+     1) o'quvchi avval tanlagan til, 2) manzildagi ?lang=en yoki ?lang=uz, 3) brauzerning birinchi tili inglizcha va soat mintaqasi
+     Toshkent yoki Samarqand emas bo'lsa inglizcha, 4) qolgan hamma holatda o'zbekcha. */
+  var ok = function (x) { return x === "en" || x === "uz"; }, til = null;
+  try { til = localStorage.getItem("qn-lang"); } catch (e) {}
+  if (!ok(til)) til = new URLSearchParams(location.search).get("lang");
+  if (!ok(til)) {
+    var zona = ""; try { zona = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (e) {}
+    til = /^en(-|$)/i.test((navigator.languages || [])[0] || navigator.language || "") && zona !== "Asia/Tashkent" && zona !== "Asia/Samarkand" ? "en" : "uz";
+  }
+  window.QN_LANG = d.lang = til;
   if (!window.MutationObserver) return;
   new MutationObserver(function (m, o) {
     var on = d.classList.contains("try3d");
@@ -101,6 +110,13 @@
   <div class="safe" aria-hidden="true"></div>
   <div class="hero-copy">
     <h1 id="h1" data-i18n="hero_h1"></h1>
+    <p class="by-line" id="by-line"></p>
+  </div>
+  <!-- 3D yo'l ustidagi narsalar: joyini js/stage/hero.js mashinalar bilan birga suradi -->
+  <div class="road-tools">
+    <button type="button" class="car-btn" data-car="cobalt" aria-describedby="name-uz" hidden><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14"/><path d="M16 9.5v13M9.5 16h13"/></svg></button>
+    <button type="button" class="car-btn" data-car="saga" aria-describedby="name-my" hidden><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14"/><path d="M16 9.5v13M9.5 16h13"/></svg></button>
+    <p class="fair" aria-hidden="true"><b data-i18n="chip1"></b> <span data-i18n="chip1s"></span></p>
   </div>
   <form class="calc" id="calc" novalidate>
     <label for="pay" data-i18n="calc_label"></label>
@@ -113,7 +129,6 @@
     <p class="privacy" id="privacy" data-i18n="privacy"></p>
   </form>
   <div class="cars">
-    <p class="key road-key" data-i18n="road_key"></p>
     <p class="key grid-key" data-i18n="grid_key"></p>
     <article class="car uz">
       <div class="car-photo">
@@ -124,7 +139,10 @@
       </div>
       <p class="car-who" id="who-uz"></p>
       <p class="plate uz" id="res-uz"></p>
-      <h2 class="car-name" data-i18n="uz_head"></h2>
+      <div class="car-lines">
+        <h2 class="car-name" id="name-uz" data-i18n="uz_head"></h2>
+        <p class="key road-key" data-i18n="road_key"></p>
+      </div>
       <div class="grid intro" id="grid-uz" role="img"></div>
     </article>
     <article class="car my">
@@ -136,10 +154,13 @@
       </div>
       <p class="car-who" id="who-my"></p>
       <p class="plate my" id="res-my"></p>
-      <h2 class="car-name" data-i18n="my_head"></h2>
+      <div class="car-lines">
+        <h2 class="car-name" id="name-my" data-i18n="my_head"></h2>
+        <p class="fixed" data-i18n="my_fixed"></p>
+      </div>
       <div class="grid intro" id="grid-my" role="img"></div>
-      <p class="fixed" data-i18n="my_fixed"></p>
     </article>
+    <button type="button" class="hero-again" data-i18n="yard_again" hidden></button>
     <p class="sr" id="res-live" aria-live="polite"></p>
   </div>
   <p class="lede" data-i18n="hero_lede"></p>
