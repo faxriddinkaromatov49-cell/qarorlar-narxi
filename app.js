@@ -744,17 +744,17 @@ function tlAxis() {
     ticks.map((y) => `<span class="tick" style="--x:${pct(y)}%">${y}</span>`).join("") +
     `<span class="guide-lbl" style="--x:${pct(2016)}%">${t().tl.guide}</span></div>`;
 }
-/* Qatordagi yo'l: bitta katak bitta yil. Doira birinchi katakdan oldin, kvadrat oxirgi katakdan keyin turadi, shuning uchun
-   hech bir yil belgi ostida qolmaydi va kataklarni sanab chiqish mumkin. Ustidagi yillar DATA dagi E va R ning o'zi. */
+/* Qatordagi yo'l: bitta katak bitta yil. Belgilar yo'l bo'yidagi ustunchadek kataklar ustida, yili yonida turadi (yillar DATA dagi E va R ning o'zi):
+   hech bir katak belgi ostida qolmaydi, kataklarni sanab chiqish mumkin. */
 function tlTrack(r) {
   if (r.status === "collecting" || r.E == null) return `<span class="rail empty"><span class="muted">${t().tl.collecting}</span></span>`;
-  const open = r.R == null && !r.noAct, end = r.noAct ? r.noAct.year : open ? TL_TO : r.R, n = end - r.E, at = (y) => `--x:${pct(y)}%`;
+  const open = r.R == null && !r.noAct, end = r.noAct ? r.noAct.year : open ? TL_TO : r.R, n = end - r.E;
+  const sign = (cls, y) => `<span class="yl${y > TL_TO - 5 ? " l" : ""}" style="--x:${pct(y)}%"><i class="mk ${cls}"></i>${y}</span>`;
   let h = `<span class="rail">`;
   if (r.D != null && r.D < r.E) h += `<span class="pre" style="--a:${pct(r.D)}%;--b:${pct(r.E)}%"></span>`;
-  if (r.D != null) h += `<span class="mk d${r.E - r.D <= 1 ? " near" : ""}" style="${at(r.D)}"></span>`;
+  if (r.D != null) h += `<span class="mk d" style="--x:${pct(r.D)}%"></span>`;
   if (n > 0) h += `<span class="bar${open ? " open" : ""}${r.noAct ? " soft" : ""}" style="--a:${pct(r.E)}%;--b:${pct(end)}%;--n:${n}"></span>`;
-  h += `<span class="mk e" style="${at(r.E)}"></span>` + (open ? "" : `<span class="mk r${r.noAct ? " soft" : ""}" style="${at(end)}"></span>`);
-  return h + `<span class="yl" style="${at(r.E)}">${r.E}</span>` + (open ? "" : `<span class="yl to" style="${at(end)}">${end}</span>`) + `</span>`;
+  return h + sign("e", r.E) + (open ? "" : sign("r" + (r.noAct ? " soft" : ""), end)) + `</span>`;
 }
 /* Ochilgan qator: egasining rasmi katta, yonida qaror nima, zarari qachon yozilgan, qaysi hujjat bekor qilgan. Belgi va uning izohi yonma-yon. */
 function tlCard(r) {
@@ -768,9 +768,9 @@ function tlCard(r) {
   const enQuote = typeof s.quote === "string", qLang = s.quoteLang || "en";   // satr iqtibos = asl tildagi (odatda inglizcha) matn
   const gloss = !enQuote ? "" : lang === "uz" ? (s.quoteUz ? `<p class="gloss" lang="uz"><span class="muted">${k.glossLbl}:</span> ${esc(s.quoteUz)}</p>` : "") + note(qLang === "ru" ? k.quoteNoteRu : k.quoteNote)
     : note(s.ctxEn && esc(s.ctxEn));
-  const harm = `<div class="tl-harm"><h5>${k.harm}</h5><p class="yr">${s.year}${r.eOrEarlier ? ` <span class="yr-q">${k.orEarlier}</span>` : ""}</p><p>${link(loc(s.name), s.url)}${s.date ? `, ${fmtDate(s.date)}` : ""}</p>` +
+  const harm = `<div class="tl-harm"><h5><i class="mk e"></i>${k.harm}</h5><p class="yr">${s.year}${r.eOrEarlier ? ` <span class="yr-q">${k.orEarlier}</span>` : ""}</p><p>${link(loc(s.name), s.url)}${s.date ? `, ${fmtDate(s.date)}` : ""}</p>` +
     note(s.kind && `${k.kindLbl}: ${esc(loc(s.kind))}`) + `</div>` + (s.quote ? `<div class="tl-say"><blockquote lang="${enQuote ? qLang : lang}">${esc(loc(s.quote))}</blockquote>${gloss}</div>` : "");
-  const act = `<div class="tl-act"><h5>${k.act}</h5>` + (r.rAct ? `<p class="yr">${r.R}</p><p>${link(loc(r.rAct.name), r.rAct.url)}, ${fmtDate(r.rAct.date)}</p>`
+  const act = `<div class="tl-act"><h5>${r.R == null && !r.noAct ? "" : `<i class="mk r${r.noAct ? " soft" : ""}"></i>`}${k.act}</h5>` + (r.rAct ? `<p class="yr">${r.R}</p><p>${link(loc(r.rAct.name), r.rAct.url)}, ${fmtDate(r.rAct.date)}</p>`
     : r.noAct ? `<p class="yr w">${k.keyNoAct}</p><p>${k.noActCard(r.noAct.year, `${link(r.noAct.name, r.noAct.url)}, ${fmtDate(r.noAct.date)}`)}</p>`
     : `<p class="yr w">${t().ev.open}</p><p>${k.notYet}</p>`) +
     note(r.Q != null && r.qAct && k.partial(r.Q, link(loc(r.qAct.name), r.qAct.url))) + `</div>`;
