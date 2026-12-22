@@ -115,14 +115,14 @@ function contrast() {
         for (let i = 0; i < b.N; i++) { b.cars.getMatrixAt(i, M); cars.push({ i, x: M.elements[12], z: M.elements[14], m: mv.getX(i), t0: mv.getY(i), T: mv.getZ(i), lot: mv.getW(i) }); }
         const pos = (c, t) => { const k = Math.min(1, Math.max(0, (t - c.t0) / c.T)); return c.z - c.m * k * k * k * (k * (6 * k - 15) + 10); };
         const cols = new Map(); cars.forEach((c) => { const k = Math.floor(c.i / 100) + ":" + (c.i % b.S.cols); (cols.get(k) || cols.set(k, []).get(k)).push(c); });
-        let gap = Infinity, end = 0; cars.forEach((c) => { if (c.m > 0) end = Math.max(end, c.t0 + c.T); });
-        for (let t = 0; t <= end + 0.1; t += 0.02) cols.forEach((list) => { const z = list.map((c) => pos(c, t)).sort((a, b2) => a - b2); for (let j = 1; j < z.length; j++) gap = Math.min(gap, z[j] - z[j - 1] - len); });
+        let gap = Infinity, rest = Infinity, end = 0; cars.forEach((c) => { if (c.m > 0) end = Math.max(end, c.t0 + c.T); });
+        for (let t = 0; t <= end + 0.1; t += 0.02) cols.forEach((list) => { const z = list.map((c) => pos(c, t)).sort((a, b2) => a - b2); for (let j = 1; j < z.length; j++) gap = Math.min(gap, z[j] - z[j - 1] - len); if (t === 0) rest = gap; });
         let side = 0; cols.forEach((list) => list.forEach((c) => { side = Math.max(side, Math.abs(c.x - (b.cx[Math.floor(c.i / 100)] + (c.i % b.S.cols + 0.5 - b.S.cols / 2) * 2.5))); }));
         const seats = new Set(cars.filter((c) => c.m > 0).map((c) => { const u = c.x - b.cx[Math.floor(c.i / 100)]; return Math.floor(c.i / 100) + ":" + Math.round(u / 2.5 + b.S.cols / 2 - 0.5) + ":" + Math.round((-pos(c, 99) - b.S.strip[0]) / b.S.bay.l - 0.5); }));
-        return { gap, end, side, movers: cars.filter((c) => c.m > 0).length, seats: seats.size };
+        return { gap, rest, end, side, movers: cars.filter((c) => c.m > 0).length, seats: seats.size };
       });
-      say(r.gap > 0.1, `drive ${w} px: no contact`, `smallest gap between two bumpers at any time ${r.gap.toFixed(2)} m`);
-      say(r.end >= 2.5 && r.end <= 4.2, `drive ${w} px: length`, `last car parks after ${r.end.toFixed(2)} s`);
+      say(r.gap > 0.1, `drive ${w} px: no contact`, `smallest gap between two bumpers at any time ${r.gap.toFixed(2)} m (parked at home: ${r.rest.toFixed(2)} m)`);
+      say(r.end >= 2.5 && r.end <= 4.05, `drive ${w} px: length`, `last car parks after ${r.end.toFixed(2)} s`);
       say(r.side < 0.2 && r.seats === r.movers, `drive ${w} px: straight lanes, own bay`, `largest offset from the lane ${r.side.toFixed(2)} m, ${r.movers} cars in ${r.seats} bays`);
       await shut(page);
     }

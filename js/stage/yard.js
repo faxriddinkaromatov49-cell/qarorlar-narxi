@@ -28,9 +28,9 @@ import { loadLite } from "./cars.js";
    wave: seconds between one row and the next · speed: metres per second · lampOut: lamp posts outside the lots · size: the poster, px */
 export const SCENES = {
   l: { cols: 10, bay: { w: 2.5, l: 5.2 }, gap: 9, strip: [6.0, 6.0], side: 4.0, pitch: 31, fov: 14, safe: { x0: -0.93, x1: 0.93, y0: -0.90, y1: 0.57 }, edge: 13, wave: 0.15, speed: 30, lampOut: 2.9, size: [1440, 760] },
-  p: { cols: 5, bay: { w: 2.5, l: 4.95 }, gap: 4.6, strip: [12.6, 14.2], side: 0.4, pitch: 27.5, fov: 15, safe: { x0: -0.97, x1: 0.97, y0: -0.94, y1: 0.68 }, edge: 15, wave: 0.085, speed: 52, lampOut: 2.6, size: [780, 1320] }
+  p: { cols: 5, bay: { w: 2.5, l: 4.95 }, gap: 4.6, strip: [12.6, 14.2], side: 0.4, pitch: 27.5, fov: 15, safe: { x0: -0.97, x1: 0.97, y0: -0.94, y1: 0.68 }, edge: 15, wave: 0.085, speed: 57, lampOut: 2.6, size: [780, 1320] }
 };
-const PACE = { hold: 0.60, col: 0.22, base: 0.75 };      // seconds: everybody waits, spread inside a row, the shortest drive
+const PACE = { hold: 0.45, col: 0.22, base: 0.75 };      // seconds: everybody waits, spread inside a row, the shortest drive
 const REST_LAMP = 0.42;                          // parked abroad, lamps left on at this strength
 const ASLEEP = 0.66;                             // paint of a car that stays: the eye should go to the ones that left
 
@@ -79,6 +79,20 @@ const LAMPS = /* glsl */`
 uniform vec4 uLamp[ LAMP_N ];    /* x, z, reach (m), strength */
 float qnPool( vec2 p ) { float s = 0.0; for ( int i = 0; i < LAMP_N; i ++ ) { vec2 d = ( p - uLamp[ i ].xy ) / uLamp[ i ].z; float q = 1.0 + 3.2 * dot( d, d ); s += uLamp[ i ].w * max( 1.0 / ( q * q ) - 0.012, 0.0 ); } return s; }
 `;
+
+/* The cars never turn and the camera stands still, so a face that looks away from it in every part of the picture can never be
+   seen: it is left out (nose, windscreen, underbody, half of each wheel). Car axes: nose +z, the camera is behind and above. */
+function seenFaces(g, S) {
+  const half = Math.atan(Math.tan(S.fov * Math.PI / 360) * Math.hypot(1, S.size[0] / S.size[1])), limit = -Math.sin(half + 0.06), t = S.pitch * Math.PI / 180;
+  const pos = g.attributes.position, n = g.index ? g.index.count : pos.count, at = (i) => (g.index ? g.index.getX(i) : i), keep = [];
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), eye = new THREE.Vector3(0, Math.sin(t), -Math.cos(t));
+  for (let i = 0; i < n; i += 3) {
+    a.fromBufferAttribute(pos, at(i)); b.fromBufferAttribute(pos, at(i + 1)).sub(a); c.fromBufferAttribute(pos, at(i + 2)).sub(a);
+    if (b.cross(c).normalize().dot(eye) > limit) keep.push(at(i), at(i + 1), at(i + 2));
+  }
+  g.setIndex(keep); g.clearGroups();
+  return g;
+}
 
 /* Boxes merged into one geometry: { x, y, z, w, h, d, c: css colour }, (x, z) the middle, y the foot. */
 function boxes(list) {
@@ -171,7 +185,7 @@ export async function mount({ el, QN, mode, first = true }) {
 
     /* ── lamp posts stand between the lots, never in front of a car ── */
     const lampX = [-(halfAll + S.lampOut), ...cx.slice(1).map((x) => x - stepX / 2), halfAll + S.lampOut];
-    const lampZ = kind === "l" ? [zFar * 0.52, zNear * 0.60] : [zFar * 0.62, zNear * 0.28, zNear * 0.80];
+    const lampZ = kind === "l" ? [zFar * 0.52, zNear * 0.60] : [zFar * 0.75, zNear * 0.28, zNear * 0.80];
     const lamps = []; lampZ.forEach((z) => lampX.forEach((x) => lamps.push(new THREE.Vector4(x, z, kind === "l" ? 15 : 12, 1))));
     const defines = { LAMP_N: lamps.length }, uLamp = { value: lamps };
 
@@ -210,7 +224,7 @@ export async function mount({ el, QN, mode, first = true }) {
     };
     carMat.customProgramCacheKey = () => "qn-yard-car-" + kind;
     const geo = lite.geometry.clone(); geo.setAttribute("aPart", geo.attributes.color); geo.deleteAttribute("color");
-    const cars = crowd(geo, carMat, all, 5); cars.userData.clock = { uClock: U.uClock, uRest: U.uRest };
+    const cars = crowd(seenFaces(geo.clone(), S), carMat, all, 5); cars.userData.clock = { uClock: U.uClock, uRest: U.uRest };
 
     /* ── the cars that carry an uncertain share get an outline in the country's colour (inverted hull) ── */
     const unsure = movers.filter((i) => look[i * 4] < 0.999);
