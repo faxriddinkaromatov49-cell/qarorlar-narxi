@@ -22,13 +22,13 @@ import {
 } from "./core.js";
 import { loadLite } from "./cars.js";
 
-const BAY = { w: 2.5, l: 5.2 };                 // one parking bay, metres
-/* cols: cars per row · gap: metres between two lots · strip: free asphalt on each side of the line · safe: where the cars
+/* cols: cars per row · bay: one parking bay, metres · gap: metres between two lots · strip: free asphalt beyond the line and before it (on phones
+   the two side labels stand there, so it is wide) · safe: where the cars
    may stand (NDC) · edge: how far beyond the last bays the land dissolves into the evening ·
    wave: seconds between one row and the next · speed: metres per second · lampOut: lamp posts outside the lots · size: the poster, px */
 export const SCENES = {
-  l: { cols: 10, gap: 9, strip: 6.0, side: 4.0, pitch: 31, fov: 14, safe: { x0: -0.93, x1: 0.93, y0: -0.90, y1: 0.57 }, edge: 13, wave: 0.15, speed: 30, lampOut: 2.9, size: [1440, 760] },
-  p: { cols: 5, gap: 4.6, strip: 8.6, side: 0.4, pitch: 27.5, fov: 15, safe: { x0: -0.97, x1: 0.97, y0: -0.94, y1: 0.68 }, edge: 15, wave: 0.085, speed: 52, lampOut: 2.6, size: [780, 1320] }
+  l: { cols: 10, bay: { w: 2.5, l: 5.2 }, gap: 9, strip: [6.0, 6.0], side: 4.0, pitch: 31, fov: 14, safe: { x0: -0.93, x1: 0.93, y0: -0.90, y1: 0.57 }, edge: 13, wave: 0.15, speed: 30, lampOut: 2.9, size: [1440, 760] },
+  p: { cols: 5, bay: { w: 2.5, l: 4.95 }, gap: 4.6, strip: [12.6, 14.2], side: 0.4, pitch: 27.5, fov: 15, safe: { x0: -0.97, x1: 0.97, y0: -0.94, y1: 0.68 }, edge: 15, wave: 0.085, speed: 52, lampOut: 2.6, size: [780, 1320] }
 };
 const PACE = { hold: 0.35, col: 0.22, base: 0.75 };      // seconds: everybody waits, spread inside a row, the shortest drive
 const REST_LAMP = 0.42;                          // parked abroad, lamps left on at this strength
@@ -55,7 +55,7 @@ export function plan(rows) {
 }
 
 /* ───────────────────────── GLSL shared by everything that belongs to a car ───────────────────────── */
-const DRIVE = /* glsl */`
+export const DRIVE = /* glsl */`
 attribute vec4 aMove;            /* metres to drive (0 = stays), start (s), duration (s), lot */
 uniform vec3 uClock;             /* seconds since the start, one clock per lot */
 uniform float uRest;             /* lamp strength of a car that has arrived */
@@ -126,16 +126,16 @@ export async function mount({ el, QN, mode, first = true }) {
   world.lights.hemi.color.set(0xd9dfee); world.lights.hemi.intensity = 1.1; world.lights.fill.intensity = 0.75;
 
   const clock = new THREE.Vector3(-1, -1, -1);
-  const U = { uClock: { value: clock }, uRest: { value: REST_LAMP } };
+  const U = { uClock: { value: clock }, uRest: { value: REST_LAMP } }, uGrain = { value: 1 };
   const WARM = "vec3( 1.0, 0.72, 0.40 )";
 
   /* ───────────────────────── one composition: geometry that depends on cars per row ───────────────────────── */
   function build(kind) {
-    const S = SCENES[kind], group = new THREE.Group(); scene.add(group);
+    const S = SCENES[kind], BAY = S.bay, [sAway, sHome] = S.strip, group = new THREE.Group(); scene.add(group);
     const homeRows = 100 / S.cols, awayRows = Math.ceil(Math.max(...lots.map((l) => l.cars.length)) / S.cols);
     const lotW = S.cols * BAY.w, stepX = lotW + S.gap, cx = lots.map((_, i) => (i - (lots.length - 1) / 2) * stepX);
-    const zHome = (r) => S.strip + (r + 0.5) * BAY.l, zAway = (r) => -(S.strip + (r + 0.5) * BAY.l);
-    const zNear = S.strip + homeRows * BAY.l, zFar = -(S.strip + awayRows * BAY.l), halfAll = stepX * (lots.length - 1) / 2 + lotW / 2;
+    const zHome = (r) => sHome + (r + 0.5) * BAY.l, zAway = (r) => -(sAway + (r + 0.5) * BAY.l);
+    const zNear = sHome + homeRows * BAY.l, zFar = -(sAway + awayRows * BAY.l), halfAll = stepX * (lots.length - 1) / 2 + lotW / 2;
 
     /* ── cars ── */
     const matrix = [], move = [], look = [], tint = [];
@@ -209,7 +209,7 @@ export async function mount({ el, QN, mode, first = true }) {
     };
     carMat.customProgramCacheKey = () => "qn-yard-car-" + kind;
     const geo = lite.geometry.clone(); geo.setAttribute("aPart", geo.attributes.color); geo.deleteAttribute("color");
-    const cars = crowd(geo, carMat, all, 5);
+    const cars = crowd(geo, carMat, all, 5); cars.userData.clock = { uClock: U.uClock, uRest: U.uRest };
 
     /* ── the cars that carry an uncertain share get an outline in the country's colour (inverted hull) ── */
     const unsure = movers.filter((i) => look[i * 4] < 0.999);
@@ -238,7 +238,7 @@ export async function mount({ el, QN, mode, first = true }) {
     const glare = crowd(quad, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uClock: U.uClock, uRest: U.uRest },
       vertexShader: `${DRIVE}\nvarying vec2 vP; varying float vA;\nvoid main() { vec4 d = qnDrive(); float side = mod( float( gl_InstanceID ), 2.0 ) * 2.0 - 1.0; vP = uv * 2.0 - 1.0; vA = d.z;
         vec4 c = modelViewMatrix * instanceMatrix * vec4( side * 0.66, 0.88, ${(-halfL - 0.02).toFixed(3)} + d.x, 1.0 ); c.xy += position.xy * 1.9; c.z += 0.6; gl_Position = projectionMatrix * c; }`,
-      fragmentShader: `varying vec2 vP; varying float vA; void main() { float r = dot( vP, vP ); float a = ( exp( - r * 26.0 ) * 0.85 + exp( - r * 5.5 ) * 0.30 ) * ( 1.0 - smoothstep( 0.7, 1.0, r ) ) * vA; gl_FragColor = vec4( vec3( 1.0, 0.16, 0.10 ) * a, 1.0 ); }` }), two, 9);
+      fragmentShader: `varying vec2 vP; varying float vA; void main() { float r = dot( vP, vP ); float a = ( exp( - r * 26.0 ) * 0.62 + exp( - r * 5.5 ) * 0.26 ) * ( 1.0 - smoothstep( 0.7, 1.0, r ) ) * vA; gl_FragColor = vec4( vec3( 1.0, 0.16, 0.10 ) * a, 1.0 ); }` }), two, 9);
     const beam = crowd(flat, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uClock: U.uClock, uRest: U.uRest },
       vertexShader: `${DRIVE}\nvarying vec2 vP; varying float vA;\nvoid main() { vec4 d = qnDrive(); vP = vec2( position.x * 2.0, position.z + 0.5 ); vA = d.w;
         gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4( position.x * 4.2, 0.03, ${(halfL + 0.1).toFixed(3)} + ( position.z + 0.5 ) * 9.0 + d.x, 1.0 ); }`,
@@ -246,30 +246,30 @@ export async function mount({ el, QN, mode, first = true }) {
 
     const wake = crowd(flat, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uClock: U.uClock, uRest: U.uRest },
       vertexShader: `${DRIVE}\nvarying vec2 vP; varying float vA;\nvoid main() { vec4 d = qnDrive(); vP = vec2( position.x * 2.0, 0.5 - position.z ); vA = d.z;
-        gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4( position.x * 3.4, 0.03, ${(-halfL).toFixed(3)} - ( 0.5 - position.z ) * 4.4 + d.x, 1.0 ); }`,
-      fragmentShader: `varying vec2 vP; varying float vA; void main() { float l = ( vP.x - 0.40 ) * 2.6, r = ( vP.x + 0.40 ) * 2.6; float a = ( exp( - l * l ) + exp( - r * r ) ) * smoothstep( 0.0, 0.05, vP.y ) * exp( - vP.y * 3.4 ) * ( 1.0 - smoothstep( 0.7, 1.0, vP.y ) ) * ( 1.0 - smoothstep( 0.75, 1.0, abs( vP.x ) ) ); gl_FragColor = vec4( vec3( 1.0, 0.10, 0.07 ) * a * vA * 0.36, 1.0 ); }` }), movers, 3);
+        gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4( position.x * 3.0, 0.03, ${(-halfL + 0.35).toFixed(3)} - ( 0.5 - position.z ) * 4.8 + d.x, 1.0 ); }`,
+      fragmentShader: `varying vec2 vP; varying float vA; void main() { float l = ( vP.x - 0.40 ) * 2.6, r = ( vP.x + 0.40 ) * 2.6; float a = ( exp( - l * l ) + exp( - r * r ) ) * smoothstep( 0.0, 0.16, vP.y ) * exp( - vP.y * 3.0 ) * ( 1.0 - smoothstep( 0.6, 1.0, vP.y ) ) * ( 1.0 - smoothstep( 0.55, 1.0, abs( vP.x ) ) ); gl_FragColor = vec4( vec3( 1.0, 0.10, 0.07 ) * a * vA * 0.36, 1.0 ); }` }), movers, 3);
 
     /* ── ground: asphalt, bays, the border line, warm pools; dissolves into the evening at the far edge ── */
     const zEnd = zFar - S.edge, gw = 260, groundGeo = new THREE.PlaneGeometry(gw, zNear + 60 - zEnd); groundGeo.rotateX(-Math.PI / 2);
     const groundMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, defines, fog: true,
       uniforms: Object.assign(THREE.UniformsUtils.merge([THREE.UniformsLib.fog]), { uLamp,
-        uLot: { value: new THREE.Vector4(lotW / 2, stepX, BAY.w, BAY.l) }, uRow: { value: new THREE.Vector4(S.strip, homeRows, awayRows, (lots.length - 1) / 2) },
-        uEnd: { value: new THREE.Vector2(zFar - 2.5, zEnd) }, uPaint: { value: new THREE.Vector3(...raw(token("--belgi", "#f4f5f3"))) } }),
+        uLot: { value: new THREE.Vector4(lotW / 2, stepX, BAY.w, BAY.l) }, uRow: { value: new THREE.Vector4(homeRows, awayRows, (lots.length - 1) / 2, 0) }, uStrip: { value: new THREE.Vector2(sAway, sHome) },
+        uGrain, uEnd: { value: new THREE.Vector2(zFar - 2.5, zEnd) }, uPaint: { value: new THREE.Vector3(...raw(token("--belgi", "#f4f5f3"))) } }),
       vertexShader: `varying vec3 vW; void main() { vec4 w = modelMatrix * vec4( position, 1.0 ); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
       fragmentShader: /* glsl */`
-        varying vec3 vW; uniform vec4 uLot; uniform vec4 uRow; uniform vec2 uEnd; uniform vec3 uPaint;
+        varying vec3 vW; uniform vec4 uLot; uniform vec4 uRow; uniform vec2 uStrip; uniform vec2 uEnd; uniform float uGrain; uniform vec3 uPaint;
         ${NOISE}${LAMPS}
         void main() {
           vec2 p = vW.xz, w = max( fwidth( p ), vec2( 1e-4 ) );
           float broad = yNoise( p * 0.07 + 3.0 ), mid = yNoise( p * vec2( 0.55, 0.16 ) + 11.0 ), fine = yNoise( p * 2.1 );
           vec3 col = mix( vec3( 0.054, 0.066, 0.104 ), vec3( 0.096, 0.113, 0.170 ), 0.18 + 0.44 * broad + 0.26 * mid + 0.12 * fine );
           /* bays: a ledger of cells, one per car */
-          float k = clamp( floor( p.x / uLot.y + 0.5 ), - uRow.w, uRow.w ), u = p.x - k * uLot.y, z = abs( p.y ) - uRow.x, rows = p.y > 0.0 ? uRow.y : uRow.z;
+          float free = p.y > 0.0 ? uStrip.y : uStrip.x, k = clamp( floor( p.x / uLot.y + 0.5 ), - uRow.z, uRow.z ), u = p.x - k * uLot.y, z = abs( p.y ) - free, rows = p.y > 0.0 ? uRow.x : uRow.y;
           float inside = step( abs( u ), uLot.x + 0.06 ) * step( - 0.06, z ) * step( z, rows * uLot.w + 0.06 );
           float du = ( fract( ( u + uLot.x ) / uLot.z + 0.5 ) - 0.5 ) * uLot.z, dz = ( fract( z / uLot.w + 0.5 ) - 0.5 ) * uLot.w;
           float bays = max( yLine( du, 0.055, w.x ) * 0.50, yLine( dz, 0.055, w.y ) * 0.34 ) * inside * ( 0.72 + 0.28 * fine );
           /* tyre marks where the lanes cross the free strip */
-          float lane = abs( du ) - 0.5 * uLot.z + 0.70, cross = step( abs( u ), uLot.x ) * ( 1.0 - smoothstep( uRow.x - 1.0, uRow.x + 3.0, abs( p.y ) ) );
+          float lane = abs( du ) - 0.5 * uLot.z + 0.70, cross = step( abs( u ), uLot.x ) * ( 1.0 - smoothstep( free - 1.0, free + 3.0, abs( p.y ) ) );
           col *= 1.0 - 0.24 * cross * exp( - lane * lane * 34.0 ) * ( 0.45 + 0.55 * yNoise( vec2( p.x * 2.6, p.y * 0.35 ) ) );
           /* light from the posts and from the last glow behind the trees */
           float pool = qnPool( p );
@@ -283,7 +283,7 @@ export async function mount({ el, QN, mode, first = true }) {
           /* beyond the yard: a dark field, then mist */
           float field = smoothstep( uEnd.x + 0.4, uEnd.x - 0.4, p.y );
           col = mix( col, vec3( 0.085, 0.098, 0.140 ) + 0.03 * yNoise( p * vec2( 0.8, 0.25 ) ), field );
-          col += ( yHash( gl_FragCoord.xy ) - 0.5 ) / 255.0;
+          col += uGrain * ( yHash( gl_FragCoord.xy ) - 0.5 ) / 255.0;
           gl_FragColor = vec4( col, 1.0 - smoothstep( uEnd.x, uEnd.y, p.y ) );
         }` });
     /* smoothstep with its edges the other way round is undefined in GLSL: both fades above are written for z that falls towards the far end */
@@ -305,13 +305,14 @@ export async function mount({ el, QN, mode, first = true }) {
     rail(-130, cx[0] - lotW / 2); rail(cx[cx.length - 1] + lotW / 2, 130);
     /* the crossing is open: a striped boom stands upright at each corner of a lot, a small lit booth between the lots */
     const arm = kind === "l" ? 5.2 : 4.6, booth = kind === "l" ? 3.2 : 2.3;
-    cx.forEach((x) => [-1, 1].forEach((s) => {
+    cx.forEach((x, li) => [-1, 1].forEach((s) => {
+      if (kind === "p" && li * 2 + (s + 1) / 2 > 0 && li * 2 + (s + 1) / 2 < 3) return;        // phones: the side labels stand there
       const px = x + s * (lotW / 2 + 0.75), n = 7;
       parts.push({ x: px, y: 0, z: -0.62, w: 0.5, h: 1.05, d: 0.5, c: "#3a4364" });
       for (let i = 0; i < n; i++) parts.push({ x: px, y: 1.05 + arm * i / n, z: -0.62, w: 0.20, h: arm / n, d: 0.20, c: i % 2 ? "#2a3150" : white });
     }));
     const panes = [];
-    for (let i = 0; i < cx.length - 1; i++) {
+    for (let i = kind === "p" ? 1 : 0; i < cx.length - 1; i++) {
       const x = (cx[i] + cx[i + 1]) / 2, z = -2.6;
       parts.push({ x, y: 0, z, w: booth, h: 2.5, d: 2.2, c: "#8f93a3" }, { x, y: 2.5, z: z + 0.15, w: booth + 0.7, h: 0.18, d: 3.0, c: "#a9afc0" });
       panes.push({ x, y: 1.05, z: z + 1.12, w: booth * 0.74, h: 0.95, d: 0.04, c: "#ffd79a" });
@@ -333,7 +334,7 @@ export async function mount({ el, QN, mode, first = true }) {
     /* ── the evening behind the yard ── */
     const sky = backdrop(group, kind);
 
-    return { kind, S, group, cars, shadow, glare, beam, wake, outline, ground, sky, carMat, lotW, stepX, cx, zNear, zFar, zEnd, halfAll, zAway, longest, homeRows, awayRows, uLamp, N, movers };
+    return { kind, S, group, cars, shadow, glare, beam, wake, outline, ground, sky, carMat, lotW, stepX, cx, zNear, zFar, zEnd, halfAll, zAway, longest, homeRows, awayRows, uLamp, N, movers, length: lite.size.length };
   }
 
   /* Sky, far trees and a few warm lights, drawn on the picture plane above the line where the land dissolves (uH, NDC). */
@@ -407,7 +408,7 @@ export async function mount({ el, QN, mode, first = true }) {
   function placeLabels() {
     if (!built || !sides.length) return;
     const b = built, at = (n, p) => { n.style.left = (p[0] * 100).toFixed(3) + "%"; n.style.top = (p[1] * 100).toFixed(3) + "%"; };
-    tags.forEach((n, i) => { const deep = Math.ceil(lots[i].cars.length / b.S.cols); at(n, project(b.cx[i], 0, b.zAway(deep - 1) - BAY.l / 2 - 2.6)); });
+    tags.forEach((n, i) => { const deep = Math.ceil(lots[i].cars.length / b.S.cols); at(n, project(b.cx[i], 0, b.zAway(deep - 1) - b.S.bay.l / 2 - 2.6)); });
     const x = b.cx[0] - b.lotW / 2, out = b.kind === "l";        // beside the first lot, or (phones) in the free strip in front of it
     at(sides[0], project(x - (out ? 2.6 : 0), 1.0, 0)); at(sides[1], project(x - (out ? 2.6 : 0), 0, 0.5));
     labels.classList.toggle("beside", out);
@@ -467,8 +468,8 @@ export async function mount({ el, QN, mode, first = true }) {
   hook.poster = (kind, type = "image/webp", quality = 0.82) => {
     const keep = view, was = built.kind, [w, h] = SCENES[kind].size, r = stage.renderer;
     stage.finishTweens(); if (was !== kind) { dropScene(); built = build(kind); }
-    set("home"); frame(w / h); r.setPixelRatio(1); r.setSize(w, h, false); r.render(scene, camera);
-    const url = stage.canvas.toDataURL(type, quality);
+    set("home"); frame(w / h); uGrain.value = 0; r.setPixelRatio(1); r.setSize(w, h, false); r.render(scene, camera);
+    const url = stage.canvas.toDataURL(type, quality); uGrain.value = 1;
     r.setPixelRatio(stage.size.dpr); r.setSize(stage.size.w, stage.size.h, false);
     if (was !== kind) { dropScene(); built = build(was); }
     layout(); set(keep === "drive" ? "rest" : keep); stage.tick(0);

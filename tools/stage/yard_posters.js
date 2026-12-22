@@ -9,12 +9,12 @@
  * the look, run this again and commit the two files.
  *
  *   python3 -m http.server 8305 &                      (in the repo root)
- *   node tools/stage/yard_posters.js                   (options: --port 8305  --out img/poster  --quality 0.8)
+ *   node tools/stage/yard_posters.js                   (options: --port 8305  --out img/poster  --quality 0.46)
  */
 const fs = require("fs");
 const path = require("path");
 const arg = (name, d) => { const i = process.argv.indexOf("--" + name); return i > 0 && process.argv[i + 1] ? process.argv[i + 1] : d; };
-const port = arg("port", "8305"), out = path.resolve(arg("out", path.join(__dirname, "..", "..", "img", "poster"))), quality = parseFloat(arg("quality", "0.8"));
+const port = arg("port", "8305"), out = path.resolve(arg("out", path.join(__dirname, "..", "..", "img", "poster"))), quality = parseFloat(arg("quality", "0.46"));
 
 (async () => {
   let chromium;
