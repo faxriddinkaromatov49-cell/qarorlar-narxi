@@ -1,8 +1,8 @@
 # ───────────────────────── glass ─────────────────────────
-def pane(chart, poly, material, sink, h=.03, err=.0008, w=.006):
+def pane(chart, poly, material, sink, h=.03, tol=.0012, ang=.09):
     for p in polys(poly):
         if p.area < 2e-4: continue
-        V, N, F = lift(p, chart, h, sink=sink); V, N, F = thin([(V, N, F, err, w)])[0]; car.add(material, material, V, F, N, mirror=True)
+        V, N, F = lift(p, chart, h, sink=sink); V, N, F = reduce(V, N, F, tol, ang, tol); car.add(material, material, V, F, N, mirror=True)
 def glazed(chart, outline, frame_w, sink=.0045, over=.010):
     """Black border under the body edge, clear pane inside it."""
     clear = outline.buffer(-frame_w, join_style="round").buffer(-.010).buffer(.010); clip = half.get(chart.kind); a, b = outline.buffer(over, join_style="mitre").difference(clear), clear
@@ -13,24 +13,24 @@ SCREEN = mirrored(TOP, L.BONNET_REAR[::-1] - [0, 0, .030], L.SCREEN_SIDE, L.SCRE
 REAR = mirrored(TOP, L.REAR_TOP[::-1], L.REAR_SIDE, L.REAR_LOW); rear_clear = glazed(TOP, REAR, .026)
 w_all = Polygon(L.WINDOWS); clear_f = w_all.intersection(box(-.055, .5, 2, 2)).buffer(-.013).buffer(-.012).buffer(.012); clear_r = w_all.intersection(box(-.985, .5, -.240, 2)).buffer(-.013).buffer(-.012).buffer(.012)
 pane(SIDE, w_all.buffer(.010, join_style="mitre").difference(clear_f).difference(clear_r), "gloss-black", .0045, .02); pane(SIDE, clear_f, "glass", .0045); pane(SIDE, clear_r, "glass", .0045)
-rear2 = L.BONNET_REAR[:, [2, 0]]; band = np.vstack([rear2 + [.012, 0], (rear2 - [.052, 0])[::-1]]); band = np.vstack([band[:len(rear2)], [[rear2[-1, 0] + .012, -.02], [rear2[-1, 0] - .052, -.02]], band[len(rear2):]]); pane(TOP, shapely.make_valid(Polygon(band)).intersection(half["top"]), "trim", .0125, .03, .0015)      # cowl under the bonnet edge
-rec = Polygon(PLATE).buffer(.0035).intersection(box(0, 0, 1, 1)); pane(STERN, rec, "paint", .0165, .03, .0008)
+rear2 = L.BONNET_REAR[:, [2, 0]]; band = np.vstack([rear2 + [.012, 0], (rear2 - [.052, 0])[::-1]]); band = np.vstack([band[:len(rear2)], [[rear2[-1, 0] + .012, -.02], [rear2[-1, 0] - .052, -.02]], band[len(rear2):]]); pane(TOP, shapely.make_valid(Polygon(band)).intersection(half["top"]), "trim", .0125, .03, .002, .3)      # cowl under the bonnet edge
+rec = Polygon(PLATE).buffer(.0035).intersection(box(0, 0, 1, 1)); pane(STERN, rec, "paint", .0165, .03, .001, .05)
 say("glass", car.triangles())
 
 # ───────────────────────── wheels ─────────────────────────
 TY = S.TYRE; n = 36
-V, F = revolve([(.206, -.080), (.262, -.0975), (.303, -.087), (TY - .0015, -.062), (TY, -.030), (TY - .007, -.025), (TY, -.020), (TY, .024), (TY - .007, .029), (TY, .034), (TY - .0015, .062), (.304, .086), (.268, .0975), (.234, .0935), (.206, .086)], (0, 0, 0), (1, 0, 0), n); car.add("tyre", "rubber", *toward((V, F), {"from": (0, 0, 0)}), wheel=True, angle=36)
-V, F = revolve([(.2065, .0865), (.2015, .0900), (.1945, .0850), (.1880, .064), (.180, -.040)], (0, 0, 0), (1, 0, 0), n); car.add("rim", "rim", *toward((V, F), (1, 0, 0)), wheel=True, angle=50)
+V, F = revolve([(.206, -.080), (.262, -.0975), (.303, -.087), (TY - .0015, -.062), (TY, .024), (TY - .007, .029), (TY, .034), (TY - .0015, .062), (.304, .086), (.268, .0975), (.234, .0935), (.206, .086)], (0, 0, 0), (1, 0, 0), n); car.add("tyre", "rubber", *toward((V, F), {"from": (0, 0, 0)}), wheel=True, angle=36)
+V, F = revolve([(.2065, .0865), (.2010, .0900), (.1935, .0800), (.180, -.040)], (0, 0, 0), (1, 0, 0), n); car.add("rim", "rim", *toward((V, F), (1, 0, 0)), wheel=True, angle=50)
 def spoke(a):
     """One slim spoke: a flat bright face with rolled edges and sloping sides; it leaves the hub low and rises to the rim."""
     rows = []; R = np.array([.042, .090, .140, .1905]); X = np.array([.0600, .0705, .0785, .0820]); Wd = np.array([.0098, .0104, .0122, .0158]); D = np.array([.026, .026, .024, .020])
     for r, x, wd, d in zip(R, X, Wd, D): rows.append([(x - d, r, -wd * .60), (x - .0045, r, -wd), (x, r, -wd * .66), (x, r, wd * .66), (x - .0045, r, wd), (x - d, r, wd * .60)])
     q = np.array(rows, float); c, s = np.cos(a), np.sin(a); q = np.stack([q[..., 0], q[..., 1] * c - q[..., 2] * s, q[..., 1] * s + q[..., 2] * c], -1); return toward(grid(q), (1, 0, 0))
 sp = join(*[spoke(np.radians(30 * k + (3.6 if k % 2 else -3.6) + 90)) for k in range(12)]); car.add("spokes", "rim", *sp, wheel=True, angle=30)
-V, F = revolve([(.054, .040), (.054, .0600), (.049, .0645), (.0305, .0660), (.0290, .0700), (0, .0725)], (0, 0, 0), (1, 0, 0), 20, cap=True); car.add("hub", "rim", V, F, wheel=True, angle=26)
-for k in range(4): a = np.radians(45 + 90 * k); car.add("nut", "disc", *revolve([(.0082, .060), (.0082, .0700), (.0050, .0725), (0, .0725)], (0, .0400 * np.cos(a), .0400 * np.sin(a)), (1, 0, 0), 6, cap=True), wheel=True, angle=30)
-V, F = revolve([(.128, .012), (.128, .022), (.066, .024), (0, .024)], (0, 0, 0), (1, 0, 0), 24, cap=True); car.add("disc", "disc", V, F, wheel=True)
-V, F = revolve([(.186, .004), (0, .004)], (0, 0, 0), (1, 0, 0), 24, cap=True); car.add("well", "gap", V, F, wheel=True)
+V, F = revolve([(.054, .040), (.054, .0600), (.049, .0645), (.0305, .0660), (.0290, .0700), (0, .0725)], (0, 0, 0), (1, 0, 0), 18, cap=True); car.add("hub", "rim", V, F, wheel=True, angle=26)
+for k in range(4): a = np.radians(45 + 90 * k); car.add("nut", "disc", *revolve([(.0084, .060), (.0076, .0715), (0, .0725)], (0, .0400 * np.cos(a), .0400 * np.sin(a)), (1, 0, 0), 6, cap=True), wheel=True, angle=30)
+V, F = revolve([(.128, .022), (.066, .024), (0, .024)], (0, 0, 0), (1, 0, 0), 24, cap=True); car.add("disc", "disc", V, F, wheel=True)
+V, F = revolve([(.186, .004), (0, .004)], (0, 0, 0), (1, 0, 0), 18, cap=True); car.add("well", "gap", V, F, wheel=True)
 say("wheels", car.triangles())
 
 # ───────────────────────── dark wheel wells and floor ─────────────────────────
@@ -60,26 +60,26 @@ def clip_half(name_from):
         m = trimesh.Trimesh(p["V"], p["F"], process=False); m = trimesh.intersections.slice_mesh_plane(m, [1, 0, 0], [0, 0, 0], cap=False); V = np.asarray(m.vertices); V[np.abs(V[:, 0]) < 1e-6, 0] = 0; car.add(p["name"], p["material"], V, np.asarray(m.faces), mirror=True, angle=34)
 def back(outline, depth, material="gap", first=.0):
     """Side walls and back of an opening, straight back along -z."""
-    P = FACE.to3d(outline); a = P.copy(); a[:, 2] -= first; b = P.copy(); b[:, 2] = np.minimum(P[:, 2] - .03, P[:, 2].max() - depth); c = b.mean(0); car.add("back", material, *toward(grid([a, b]), {"to": c + [0, 0, .02]})); car.add("back", material, *toward(fan(b, c), (0, 0, 1)))
-def waves(outline, rows_y, pitch, amp, sink, thick=.0035, deep=.016, material="trim"):
+    outline = np.vstack([outline[:1], outline[2:-2:2], outline[-1:]]); P = FACE.to3d(outline); a = P.copy(); a[:, 2] -= first; b = P.copy(); b[:, 2] = np.minimum(P[:, 2] - .03, P[:, 2].max() - depth); c = b.mean(0); car.add("back", material, *toward(grid([a, b]), {"to": c + [0, 0, .02]})); car.add("back", material, *toward(fan(b, c), (0, 0, 1)))
+def waves(outline, rows_y, pitch, amp, sink, thick=.0035, deep=.016, material="trim", hidden=0.0):
     """Rows of flat hexagons: each row is a bar that steps up and down; neighbours are shifted by half a step."""
     poly = Polygon(outline).buffer(.004); u = pitch / 4
     for i, y in enumerate(rows_y):
-        x = np.arange(-1, int(poly.bounds[2] / u) + 6) * u; lev = np.array([0, 1, 1, 0])[(np.arange(len(x)) + (2 if i % 2 else 0)) % 4] * 2 - 1; yy = y + lev * amp; on = shapely.contains_xy(poly, np.stack([x, yy], 1)) ; idx = np.nonzero(on)[0]
+        x = np.arange(-1, int(poly.bounds[2] / u) + 6) * u; lev = np.array([0, 1, 1, 0])[(np.arange(len(x)) + (2 if i % 2 else 0)) % 4] * 2 - 1; yy = y + lev * amp; on = shapely.contains_xy(poly, np.stack([x, yy], 1)) & ((x > hidden) | (y < .43)); idx = np.nonzero(on)[0]
         if len(idx) < 2: continue
         idx = np.arange(max(idx[0] - 1, 0), min(idx[-1] + 2, len(x))); q = np.stack([x[idx], yy[idx]], 1); P = FACE.to3d(q); P[:, 2] -= sink; ok = ~np.isnan(P[:, 0]); P = P[ok]
         r = [P + [0, thick * 1.3, -deep], P + [0, thick, 0], P + [0, -thick, -.002]]; car.add("mesh", material, *toward(grid(r), (0, .5, 1)), angle=20)
 k0 = len(car.parts); b = chrome_frame(L.GRILLE_UP, L.GRILLE_UP_IN); back(b, .06, first=.015); waves(b, [.8035], .062, .0050, .010, .0036, material="gloss-black")
 b = chrome_frame(L.GRILLE_LOW, L.GRILLE_LOW_IN); back(b, .075, first=.015); waves(b, [.7085, .6855, .6625, .6395, .6165], .074, .0058, .011, .0044, material="gloss-black")
-b = np.array(smooth(L.INTAKE, .02)); back(b, .07, first=.004); waves(b, [.4455, .4235, .4015, .3795, .3575], .056, .0054, .009, .0034, material="gloss-black")
+b = np.array(smooth(L.INTAKE, .02)); back(b, .07, first=.004); waves(b, [.4455, .4235, .4015, .3795, .3575], .056, .0054, .009, .0034, material="gloss-black", hidden=.21)
 clip_half(k0); say("grille", car.triangles())
 
 # ───────────────────────── head lamps ─────────────────────────
 def resample(P, n): Q = np.vstack([P, P[:1]]); return match(Q, n + 1)[:-1]
-ring = resample(L.HEAD, 44); nr = S.normal(ring); mid = ring.mean(0); inward = np.array([-.42, -.05, -.90]); inward /= np.linalg.norm(inward)
+ring = resample(L.HEAD, 38); nr = S.normal(ring); mid = ring.mean(0); inward = np.array([-.42, -.05, -.90]); inward /= np.linalg.norm(inward)
 r0 = ring - nr * .004 + (mid - ring) * .012; r1 = r0 + inward * .030 + (mid - r0) * .03; r2 = r0 + inward * .085 + (mid - r0) * .16; r2[:, 0] = np.minimum(r2[:, 0], .775)
 V, F = grid([r0, r1, r2], True); car.add("lamp housing", "lamp-dark", V, F, mirror=True, angle=50); V, F = fan(r2, r2.mean(0)); car.add("lamp housing", "lamp-dark", V, F, mirror=True)
-glassp = Polygon(NOSE.to2d(L.HEAD_GLASS)).buffer(-.0035); V, N, F = lift(glassp, NOSE, .016, sink=.0008); V, N, F = thin([(V, N, F, .0006, .006)])[0]; car.add("lamp cover", "lamp-cover", V, F, N, mirror=True)
+glassp = Polygon(NOSE.to2d(L.HEAD_GLASS)).buffer(-.0035); V, N, F = lift(glassp, NOSE, .016, sink=.0008); V, N, F = reduce(V, N, F, .0012, .07, .0010); car.add("lamp cover", "lamp-cover", V, F, N, mirror=True)
 face = np.array([.36, .02, .93]); face /= np.linalg.norm(face)
 def bowl(px, py, r, clear, segs, led):
     c = photo.on_body("T", L.LAMP_CROP([(px, py)]))[0]; nn = S.normal(c[None])[0]; c = c - nn * clear
@@ -90,7 +90,7 @@ import photo
 head_c = bowl(560, 508, .0800, .050, 28, True); bowl(828, 580, .0360, .030, 20, True)
 def patch(px, sink, material, h=.016):
     """A region drawn in the lamp crop of photo T, laid parallel to the lamp glass at a depth."""
-    q = NOSE.to2d(L.seen("T", L.LAMP_CROP(px), True)); pane(NOSE, shapely.make_valid(Polygon(q)), material, sink, h, .0009, .004)
+    q = NOSE.to2d(L.seen("T", L.LAMP_CROP(px), True)); pane(NOSE, shapely.make_valid(Polygon(q)), material, sink, h, .0014, .10)
 patch([(140, 232, "c"), (250, 264), (378, 306, "c"), (330, 385), (306, 470), (306, 545, "c"), (258, 520), (205, 385)], .020, "amber")
 patch([(108, 138, "c"), (300, 200), (500, 259), (640, 299), (742, 318, "c"), (690, 332), (640, 324), (500, 288), (300, 232), (126, 190, "c")], .009, "lamp-bowl")
 patch([(925, 500, "c"), (985, 588), (1088, 706, "c"), (985, 694), (885, 672, "c"), (925, 600)], .016, "lamp-bowl")
@@ -108,14 +108,14 @@ V, F = grid([r0, r1], True); car.add("tail housing", "lamp-dark", V, F, mirror=T
 tp = Polygon(TAIL.to2d(L.TAIL_L)).buffer(-.0035); ty0, ty1 = tp.bounds[1], tp.bounds[3]
 bands = [(ty0 - .01, .815, "tail-red", 0), (.815, .868, "tail-clear", .006), (.868, .925, "tail-red", 0), (.925, .978, "tail-clear", .006), (.978, ty1 + .01, "tail-red", 0)]
 for a, b, m, k in bands:
-    for p in polys(tp.intersection(box(-1, a, 3, b)).buffer(-.0008)): V, N, F = lift(p, TAIL, .014, sink=k); V, N, F = thin([(V, N, F, .0006, .006)])[0]; lip, _ = rolled(V, N, F, lambda q: [np.full(len(q), .0016), np.full(len(q), .012), np.zeros(len(q))]); car.add("tail", m, V, F, N, mirror=True); car.add("tail", m, *[lip[0], lip[2], lip[1]], mirror=True)
+    for p in polys(tp.intersection(box(-1, a, 3, b)).buffer(-.0008)): V, N, F = lift(p, TAIL, .014, sink=k); V, N, F = reduce(V, N, F, .0012, .07, .0010); lip, _ = rolled(V, N, F, lambda q: [np.full(len(q), .0016), np.full(len(q), .012), np.zeros(len(q))]); car.add("tail", m, V, F, N, mirror=True); car.add("tail", m, *[lip[0], lip[2], lip[1]], mirror=True)
 tail_c = L.TAIL_L.mean(0); say("tail lamps", car.triangles())
 
 # ───────────────────────── fog lamps ─────────────────────────
 ring = resample(FOG, 34); c = NOSE.to3d([(.734, .4195)])[0]; nn = S.normal(c[None])[0]; ax = np.array([.42, 0, .907]); u, v, _ = frame(ax); c = c - nn * .020; t = np.arctan2((ring - c) @ v, (ring - c) @ u); FR = .054
 col = c + FR * (u * np.cos(t)[:, None] + v * np.sin(t)[:, None]); n0 = S.normal(ring); r0 = ring - n0 * .0075; q2 = NOSE.to2d(ring); deep = np.clip((.965 - q2[:, 0]) / .20, 0, 1)[:, None]; k = lambda w, d: (lambda P: P - S.normal(P) * (d * deep + .0075 * (1 - deep)))(NOSE.to3d(q2 * (1 - w) + NOSE.to2d(col) * w))
 car.add("fog pocket", "paint", *toward(grid([r0, k(.22, .020), k(.60, .030), col - ax * .012], True), nn), mirror=True, angle=60)
-V, F = revolve([(FR + .0005, -.016), (FR, .003), (FR - .0035, .005), (FR - .0065, .002), (FR - .0095, -.020)], c, ax, 24); car.add("fog collar", "paint", *toward((V, F), ax), mirror=True, angle=50)
+V, F = revolve([(FR + .0005, -.014), (FR - .0005, .004), (FR - .0060, .003), (FR - .0095, -.020)], c, ax, 24); car.add("fog collar", "paint", *toward((V, F), ax), mirror=True, angle=50)
 V, F = revolve([(FR - .0095, -.018), (.0415, -.014), (.0395, -.018), (.032, -.030), (.014, -.040), (0, -.040)], c, ax, 24, cap=True); car.add("fog", "lamp-bowl", *toward((V, F), ax), mirror=True, angle=40); V, F = revolve([(.041, -.0150), (.030, -.0085), (0, -.0050)], c, ax, 20, cap=True); car.add("fog", "lamp-cover", V, F, mirror=True); V, F = revolve([(.0120, -.034), (.0085, -.024), (0, -.022)], c, ax, 10, cap=True); car.add("fog", "lamp-led", V, F, mirror=True)
 fin = NOSE.to3d(np.stack([np.linspace(.935, .800, 6), np.linspace(.4245, .4215, 6)], 1)); nf = S.normal(fin); w = np.array([.0030, .0062, .0074, .0078, .0080, .0080])[:, None]; up = np.array([0, 1, 0]); lift_ = np.array([.000, .0040, .0052, .0046, .0020, -.004])[:, None]
 car.add("fog fin", "paint", *toward(grid([fin + up * w - nf * .022, fin + up * w * .8 + nf * lift_, fin - up * w * .8 + nf * lift_, fin - up * w - nf * .022]), nf.mean(0)), mirror=True, angle=50)
@@ -142,9 +142,17 @@ for x0, x1, z0 in ((.10, .60, 1.330), (-.52, .02, 1.345)):
 say("small parts", car.triangles())
 
 # ───────────────────────── cabin ─────────────────────────
-V, N, F = lift(shapely.box(-1.60, .32, 1.10, 1.02), SIDE, .20, sink=.05); car.add("cabin side", "interior", V, F[:, ::-1], -N, mirror=True)
-def slab(rows): V, F = grid(rows); car.add("cabin", "interior", V, F, mirror=True)
-slab([[(0, .34, 1.10), (0, .34, -1.60)], [(.80, .34, 1.10), (.80, .34, -1.60)]]); slab([[(0, 1.00, 1.34), (0, 1.00, 1.02), (0, .72, .98), (0, .34, 1.05)], [(.78, .99, 1.22), (.78, .98, .98), (.78, .72, .95), (.78, .34, 1.05)]][::-1]); slab([[(0, .52, -.80), (0, .56, -1.12), (0, 1.09, -1.30), (0, 1.09, -1.72)], [(.72, .52, -.80), (.72, .56, -1.12), (.72, 1.07, -1.28), (.66, 1.07, -1.62)]])
-for x in (.37,): car.add("seat", "interior", *block((x, .60, .18), (.50, .16, .50), .05), mirror=True, angle=60); q = np.array([[1, 0, 0], [0, .966, -.259], [0, .259, .966]]); car.add("seat", "interior", *block((x, .88, -.13), (.50, .62, .13), .09, q), mirror=True, angle=60); car.add("seat", "interior", *block((x, 1.24, -.235), (.26, .16, .10), .06, q), mirror=True, angle=60)
-sw = np.array([0, .42, -.90]); u, v, a = frame(-sw); t = np.linspace(0, 2 * np.pi, 21); car.add("wheel rim", "interior", *tube(np.array([.37, .97, .70]) + .185 * (u * np.cos(t)[:, None] + v * np.sin(t)[:, None]), .014, 6, False))
+def lining(chart, poly, sink, h=.05, tol=.006, ang=.35):
+    """Inner face of the body, seen from the cabin."""
+    for q in polys(poly):
+        if q.area > 1e-3: V, N, F = lift(q, chart, h, sink=sink); V, N, F = reduce(V, N, F, tol, ang, .003); car.add("lining", "interior", V, F[:, ::-1], -N, mirror=True)
+house = shapely.make_valid(Polygon(np.concatenate([SIDE.to2d(c) for c in (L.SCREEN_SIDE, L.GUTTER, L.REAR_SIDE)] + [[(-1.74, .98), (1.25, .92)]]))).buffer(.012); lining(SIDE, house.difference(clear_f).difference(clear_r), .0125)
+lining(TOP, shapely.make_valid(Polygon(np.vstack([[[.47, -.02]], TOP.to2d(L.SCREEN_TOP)[::-1], TOP.to2d(L.GUTTER), TOP.to2d(L.REAR_TOP), [[-1.15, -.02]]]))).buffer(.045).difference(screen_clear).difference(rear_clear).intersection(half["top"]), .0150, .06)
+def slab(rows, d): car.add("cabin", "interior", *toward(grid(rows), d), mirror=True)
+V, N, F = lift(shapely.box(-1.66, .30, 1.16, 1.03), SIDE, .20, sink=.055); car.add("cabin side", "interior", V, F[:, ::-1], -N, mirror=True)
+slab([[(0, .33, 1.10), (0, .33, -1.60)], [(.82, .33, 1.10), (.82, .33, -1.60)]], (0, 1, 0))
+slab([[(0, 1.030, 1.42), (0, 1.015, 1.02), (0, .985, .97), (0, .70, .95), (0, .33, 1.08)], [(.80, 1.000, 1.24), (.80, .990, .98), (.80, .960, .94), (.80, .70, .92), (.80, .33, 1.08)]], (0, .5, -1))
+slab([[(0, .52, -.62), (0, .57, -1.08), (0, 1.09, -1.28), (0, 1.115, -1.80)], [(.80, .52, -.62), (.80, .57, -1.08), (.80, 1.07, -1.26), (.80, 1.085, -1.72)]], (0, 1, .5)); slab([[(0, .33, -.60), (0, .52, -.62)], [(.80, .33, -.60), (.80, .52, -.62)]], (0, 0, 1))
+for x in (.37,): car.add("seat", "interior", *block((x, .60, .18), (.50, .16, .50), .05, steps=1), mirror=True, angle=60); q = np.array([[1, 0, 0], [0, .966, -.259], [0, .259, .966]]); car.add("seat", "interior", *block((x, .88, -.13), (.50, .62, .13), .09, q, 1), mirror=True, angle=60); car.add("seat", "interior", *block((x, 1.24, -.235), (.26, .16, .10), .06, q, 2), mirror=True, angle=60)
+sw = np.array([0, .42, -.90]); u, v, a = frame(-sw); t = np.linspace(0, 2 * np.pi, 17); car.add("wheel rim", "interior", *tube(np.array([.37, .97, .70]) + .185 * (u * np.cos(t)[:, None] + v * np.sin(t)[:, None]), .014, 5, False))
 say("cabin", car.triangles())
