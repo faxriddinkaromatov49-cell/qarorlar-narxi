@@ -1,11 +1,20 @@
-/* Qarorlar narxi · css/yard.css · eksport sahnasi: "100 mashina" (#stage-yard). Egasi: E.
+/* Qarorlar narxi · css/yard.css · eksport sahnasi: "100 mashina" (#stage-yard) va ko'cha rasmi (figure.street). Egasi: Y.
    Ikki tarkib: --yard:l (qatorda o'nta mashina) va --yard:p (telefon, qatorda beshta). Har tarkibda rasm nisbati
    doim bir xil, shuning uchun afisha (poster) va birinchi jonli kadr har qanday kenglikda bitta rasm bo'ladi.
    Yozuvlar HTML: o'rnini js/stage/yard.js sahnadagi nuqtalardan hisoblab qo'yadi, kattaligi rasm eniga qarab (cqi) o'zgaradi. */
 #mashina { overflow-x: clip; }        /* sahna ekran enicha: sahifa yon tomonga siljimasin */
 .yard { display: none; }
-.try3d .yard { display: block; margin-top: var(--s6); }
-.no3d-yard .yard { display: none; }
+.yard-table > summary { display: none; }      /* 3D bo'lmasa ustunlar doim ochiq (app.js: foldBars), yopadigan tugma ham yo'q */
+@media screen {
+  .try3d:not(.no3d-yard) .export { gap: 0 var(--ust); }
+  .try3d:not(.no3d-yard) .export > div:first-child { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; gap: var(--s4) var(--ust); align-items: baseline; }      /* sarlavha chapda, matn o'ngda: keyingi topilma bilan bir xil */
+  .try3d:not(.no3d-yard) .export h3 { margin: 0; }
+  .try3d:not(.no3d-yard) .yard { display: block; grid-column: 1 / -1; margin-top: var(--s5); }
+  .try3d:not(.no3d-yard) .yard-table { grid-column: 2; margin-top: var(--s3); }
+  .try3d:not(.no3d-yard) .yard-table > summary { display: flex; width: max-content; max-width: 100%; }
+  .try3d:not(.no3d-yard) .yard-table .panel { margin-top: var(--s2); }
+  .try3d:not(.no3d-yard) .yard-table .src { display: none; }      /* shu gap sahnaning tagida, ochiq turibdi */
+}
 
 .yard .stage {
   --yard: l; --oxirgi: var(--oxirgi-l); --rasm: url(../img/poster/yard-l.webp); --afisha: var(--oxirgi, var(--rasm));      /* --oxirgi-*: sahna olib qo'yilganda yard.js qoldirgan oxirgi kadr */
@@ -23,32 +32,44 @@
 /* ───────── yozuvlar ───────── */
 .yard-labels { position: absolute; inset: 0; pointer-events: none; font-family: var(--f-ui); line-height: 1.2; color: var(--ink); }
 .yard-side, .yard-tag { position: absolute; white-space: nowrap; }
-.yard-side { width: max-content; max-width: 13.7cqi; white-space: normal; text-align: right; text-wrap: balance; translate: -100% calc(-100% - 4px); font-weight: 600; font-size: clamp(.8125rem, 1.42cqi, 1.625rem); }
+.yard-side { width: max-content; white-space: normal; text-align: right; text-wrap: balance; translate: -100% calc(-100% - 4px); font-weight: 600; font-size: clamp(.8125rem, 1.32cqi, 1.625rem); line-height: 1.12; }
 .yard-side.home { translate: -100% 6px; }
 .yard-tag { display: grid; justify-items: center; gap: clamp(4px, .55cqi, 8px); padding-bottom: 5px; translate: -50% -100%; }
 .yard-who { font-weight: 800; font-size: clamp(.875rem, 1.35cqi, 1.625rem); text-shadow: 0 0 .5em rgb(12 19 38 / .75); }
 .yard-who small { margin-left: .35em; font-weight: 400; font-size: max(13px, .9em); color: var(--ink); }
-.yard-plate { display: inline-flex; align-items: stretch; overflow: hidden; line-height: 1; color: var(--asfalt); background: var(--belgi); border: 2px solid var(--asfalt); border-radius: var(--r-plate); box-shadow: 0 0 0 2px var(--belgi); }
+.yard-plate { display: inline-flex; align-items: stretch; overflow: hidden; line-height: 1; color: var(--asfalt); background: var(--belgi); border: 2px solid var(--asfalt); border-radius: var(--r-plate); box-shadow: 0 0 0 2px var(--belgi); transition: background-color .22s linear, box-shadow .22s linear; }
 .yard-plate .yc { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 0 .4em; font-weight: 800; font-size: clamp(.8125rem, .96cqi, 1.125rem); letter-spacing: .02em; background: var(--c); border-right: 2px solid var(--asfalt); }
 .yard-plate .yc i { width: .7em; height: .7em; border: 2px solid var(--asfalt); border-radius: 50%; }
 @container (max-width: 900px) { .yard-plate .yc i { display: none; } }      /* kichik raqamda halqa sig'maydi: harflar 13 px dan kichraymasin */
+.yard-plate .yn { display: block; transition: translate .34s var(--ease), opacity .16s linear; }
+/* Belgi bo'sh turadi: davlat rangi va hoshiya bor, raqam yo'q. Raqam shu davlatning oxirgi mashinasi chiziqdan o'tgach joyiga ko'tariladi. */
+.yard-tag:not(.is-on) .yard-plate { background-color: rgb(18 21 29 / .5); box-shadow: 0 0 0 2px rgb(244 245 243 / .5); }
+.yard-tag:not(.is-on) .yn { opacity: 0; translate: 0 .5em; }
 .yard-plate .yv { padding: .15em .34em .07em; font-family: var(--f-xc); font-weight: 800; font-size: clamp(1.375rem, 2.7cqi, 3.25rem); letter-spacing: .02em; font-variant-numeric: lining-nums; }
 
 /* ───────── rasm tagidagi izoh: sahifaning 5/7 to'rida ───────── */
-.yard-note { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--s2) var(--ust); align-items: center; margin-top: var(--s4); font-family: var(--f-ui); font-size: .9375rem; line-height: 1.45; color: var(--ink-2); }
-.yard-note p { max-width: 62ch; margin: 0; }
-.yard-note .yard-key { align-self: start; font-weight: 600; font-size: 1.125rem; line-height: 1.35; color: var(--ink); text-wrap: balance; }
-.yard-note .yard-range { display: flex; align-items: center; gap: var(--s3); color: var(--ink); }
-.yard-note .yard-range::before { content: ""; flex: none; width: 15px; height: 27px; border: 1.5px solid var(--my); border-radius: 5px 5px 4px 4px;      /* chala bo'yalgan mashina, tepadan */
-  background: linear-gradient(0deg, var(--my) 0 46%, transparent 0), repeating-linear-gradient(135deg, var(--my) 0 2.5px, transparent 2.5px 5.5px); }
-.yard-again { grid-area: 2 / 1; justify-self: start; min-height: 44px; margin: 0; padding: 0; border: 0; background: none; font: 600 1rem/1.3 var(--f-ui); color: var(--ink); text-decoration: underline var(--chiziq) 2px; text-underline-offset: .28em; cursor: pointer; }      /* "Batafsil" bilan bir xil ko'rinish */
+.yard-note { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--s2) var(--ust); align-items: start; margin-top: var(--s4); font-family: var(--f-ui); font-size: .875rem; line-height: 1.5; color: var(--ink-2); }
+.yard-note p { max-width: 68ch; margin: 0; }
+.yard-note .yard-key { font-weight: 600; font-size: 1.125rem; line-height: 1.35; color: var(--ink); text-wrap: balance; }
+.yard-note .yard-range { display: flex; align-items: center; gap: var(--s3); min-height: 3rem; font-size: 1rem; line-height: 1.4; color: var(--ink); }
+/* sahnadagi mashinaning o'zi, tepadan: oldi bo'yalgan, toza kesik, orqasi bo'sh hoshiya */
+.yard-mark { flex: none; width: 21px; height: 39px; overflow: visible; }
+.yard-mark .full { fill: var(--my); } .yard-mark .glass { fill: var(--asfalt); } .yard-mark .line { fill: none; stroke: var(--my); stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; }
+.yard-note > .yard-src, .yard-note > .yard-model { grid-column: 2; }
+.yard-again { grid-area: 2 / 1 / 4 / 2; justify-self: start; align-self: start; min-height: 44px; margin: 0; padding: 0; border: 0; background: none; font: 600 1rem/1.3 var(--f-ui); color: var(--ink); text-decoration: underline var(--chiziq) 2px; text-underline-offset: .28em; cursor: pointer; }      /* "Batafsil" bilan bir xil ko'rinish */
 .yard-again:hover { color: var(--chiziq); }
 .yard-again[hidden] { display: none; }
-@media (max-width: 860px) { .yard-note { grid-template-columns: minmax(0, 1fr); gap: var(--s3); } .yard-note .yard-again { grid-area: auto; } .yard-note > p:not(.yard-key) { order: 1; } }
+@media (max-width: 860px) {
+  .yard-note { display: flex; flex-direction: column; align-items: stretch; gap: var(--s3); }
+  .yard-note .yard-again { align-self: flex-start; }
+  .yard-note > p:not(.yard-key) { order: 1; }
+  .try3d:not(.no3d-yard) .export > div:first-child { grid-template-columns: minmax(0, 1fr); }
+  .try3d:not(.no3d-yard) .yard-table { grid-column: 1; }
+}
 
 @media (max-width: 640px) {
   .yard .stage { --yard: p; --oxirgi: var(--oxirgi-p); --rasm: url(../img/poster/yard-p.webp); --eng: 27.5rem; aspect-ratio: 780 / 1320; }
-  .yard-side { max-width: none; white-space: nowrap; font-size: clamp(.8125rem, 3.6cqi, .9375rem); }
+  .yard-side { white-space: nowrap; font-size: clamp(.8125rem, 3.8cqi, 1rem); }
   .yard-tag { gap: 5px; }
   .yard-who { display: grid; justify-items: center; font-size: clamp(.8125rem, 3.85cqi, 1rem); line-height: 1.15; }
   .yard-who small { margin: 0; font-size: max(13px, .9em); }
@@ -66,4 +87,4 @@
 /* Afishada hamma mashina hali uyda. Harakat kamaytirilgan holatda sahna darrov yakuniy ko'rinishda ochiladi, afisha ko'rsatilmaydi. */
 @media (prefers-reduced-motion: reduce) { .yard .stage { --rasm: none; } }
 .motion-off .yard .stage { --rasm: none; }
-@media print { .yard { display: none !important; } }      /* qog'ozda ustunlar shu raqamlarni aytadi */
+@media print { .yard, .yard-table > summary { display: none !important; } .yard-table .panel { opacity: 1 !important; translate: none !important; } }      /* qog'ozda ustunlar shu raqamlarni aytadi */

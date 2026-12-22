@@ -205,25 +205,30 @@
     </header>
     <p class="term"><b data-i18n="boj_h"></b> <span data-i18n="boj_p"></span></p>
 
-<!-- YARD:start (egasi: E. Eksport topilmasi va "100 mashina" sahnasi) -->
-    <article class="finding">
+<!-- YARD:start (egasi: Y. Eksport topilmasi: 3D bo'lsa matn, sahna "100 mashina", tagida yopiq jadval; 3D bo'lmasa matn va ochiq ustunlar) -->
+    <article class="finding export">
       <div><h3 data-i18n="f1_h"></h3>
       <p data-i18n="f1_p"></p></div>
-      <figure class="panel">
-        <figcaption data-i18n="c1_cap"></figcaption>
-        <div id="chart-export" class="bars"></div>
-        <p class="src" data-i18n="c1_src"></p>
-      </figure>
-    </article>
-    <div class="yard">
-      <div class="stage" id="stage-yard" aria-hidden="true"></div>
-      <div class="yard-note">
-        <p class="yard-key" data-i18n="yard_key"></p>
-        <p class="yard-range" data-i18n="yard_range"></p>
-        <p data-i18n="yard_model"></p>
-        <button type="button" class="yard-again" data-i18n="yard_again" hidden></button>
+      <div class="yard">
+        <div class="stage" id="stage-yard" aria-hidden="true"></div>
+        <ul class="sr" id="export-list"></ul>
+        <div class="yard-note">
+          <p class="yard-key" data-i18n="yard_key"></p>
+          <p class="yard-range"><svg class="yard-mark" viewBox="0 0 28 52" aria-hidden="true"><path class="full" d="M4.2 25V11.5C4.2 5 8 2 14 2s9.800 3 9.800 9.500V25Z"/><path class="glass" d="M7.200 21.500 6.300 15c2.300-1.500 4.900-2.100 7.700-2.100s5.400.6 7.700 2.100l-.9 6.500Z"/><path class="line" d="M4.200 29v11.500C4.200 47 8 50 14 50s9.800-3 9.800-9.500V29M7.400 41c2 1.200 4.200 1.700 6.600 1.700s4.600-.5 6.600-1.700M1 27h26"/></svg><span data-i18n="yard_range"></span></p>
+          <p class="yard-src" data-i18n="c1_src"></p>
+          <p class="yard-model" data-i18n="yard_model"></p>
+          <button type="button" class="yard-again" data-i18n="yard_again" hidden></button>
+        </div>
       </div>
-    </div>
+      <details class="yard-table" open>
+        <summary data-i18n="table_view"></summary>
+        <figure class="panel">
+          <figcaption data-i18n="c1_cap"></figcaption>
+          <div id="chart-export" class="bars"></div>
+          <p class="src" data-i18n="c1_src"></p>
+        </figure>
+      </details>
+    </article>
 <!-- YARD:end -->
 
     <article class="finding">

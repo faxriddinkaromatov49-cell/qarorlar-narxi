@@ -659,6 +659,21 @@ function bars() {
     `<div class="bar-row" title="${name[r.id]}, ${r.year}: ${num(r.pct)}%"><div>${name[r.id]}<small>${r.year}</small></div>
      <div class="bar-track"><div class="bar-fill" style="width:${r.pct}%;background:var(--${r.id})"></div>
      <span class="bar-val" style="left:${r.pct}%">${exportLabel(r)}</span></div></div>`).join("");
+  /* Sahna rasm, uning raqamlari mashinalar chiziqdan o'tgach chiqadi: ekran o'quvchi dasturga uchala raqam boshidan matn bo'lib turadi. */
+  $("#export-list").innerHTML = DATA.export.map((r) => `<li>${name[r.id]}, ${r.year}: ${exportLabel(r)}</li>`).join("");
+  if (!foldBars.on) foldBars();
+}
+/* 3D sahna bor joyda ustunlar uning ostidagi yopiq "Jadval ko'rinishi" ichida turadi. 3D bo'lmasa yoki sahna keyin ishlamay qolsa, ochiq.
+   Qog'ozga sahna chiqmaydi, shuning uchun chop etishda ustunlar doim ochiladi, keyin avvalgi holatiga qaytadi. */
+function foldBars() {
+  const d = $(".yard-table"), c = document.documentElement.classList, scene = () => c.contains("try3d") && !c.contains("no3d-yard");
+  let before = null;
+  const open = () => { if (before == null) { before = d.open; d.open = true; } }, back = () => { if (before != null) { d.open = before; before = null; } };
+  foldBars.on = true; d.open = !scene();
+  if (d.open) return;
+  new MutationObserver((m, o) => { if (!scene()) { o.disconnect(); before = null; d.open = true; } }).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+  addEventListener("beforeprint", open); addEventListener("afterprint", back);
+  const paper = window.matchMedia && matchMedia("print"); if (paper && paper.addEventListener) paper.addEventListener("change", (e) => (e.matches ? open() : back()));
 }
 const exportLabel = (r) => (r.range ? num(r.range[0]) + "–" + num(r.range[1]) : num(r.pct)) + "%";
 function line() {
