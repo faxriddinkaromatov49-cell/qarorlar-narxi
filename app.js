@@ -210,6 +210,8 @@ uz: {
   chip1: "4,0 mln", chip1s: "namuna raqam", chip2: "5,36 mln", chip2s: "rasmiy o'rtacha maosh", chip3: "10 mln", chip3s: "yuqori daromad",
   calc_hint: "Qutidagi 4,0 mln namuna raqam, maosh emas. U shunday topilgan: mamlakat 2024 yilda ishlab chiqargan hamma narsaning qiymati aholi soniga va 12 oyga bo'lingan. Iqtisodchilar buni jon boshiga YaIM deydi. Rasmiy o'rtacha maosh 2024 yilda 5,36 mln so'm bo'lgan.",
   grid_key: "Bir katak bir oylik daromad. Bir qator bir yil.",
+  road_key: "Bir plita bir oylik daromad. Sariq chiziq har to'liq yilni bildiradi.",   // 3D yo'l uchun o'qish yo'riqnomasi (yangi fakt yo'q)
+  troad_key: "Bir plita bir yil. Ko'k plitalar zarari yozilgan yildan qaror bekor qilingan yilgacha yoki hozirgacha boradi.",   // vaqt yo'li uchun (tl_cap va dc_cap mazmuni)
   uz_head: "O'zbekiston: Chevrolet Cobalt, 146,5 mln so'm (2024)",
   my_head: "Malayziya: shunga o'xshash sedan, Proton Saga (2024)",
   res_uz: (y, m) => `<small>Sizning daromadingiz bilan</small>${dur(y, m, "uz")}`,
@@ -396,6 +398,8 @@ en: {
   chip1: "4.0 million", chip1s: "the sample number", chip2: "5.36 million", chip2s: "official average wage", chip3: "10 million", chip3s: "a high income",
   calc_hint: "The 4.0 million in the box is a sample number, not a salary. It is the value of everything Uzbekistan produced in 2024, divided by its population and by 12 months. Economists call it GDP per capita. The official average wage in 2024 was 5.36 million soum.",
   grid_key: "One square is one month of income. One row is one year.",
+  road_key: "One slab is one month of income. A yellow line marks each full year.",   // reading guide for the 3D road (no new fact)
+  troad_key: "One slab is one year. Blue slabs run from the year the cost was first reported to the year of repeal, or to now.",   // time road (same content as tl_cap and dc_cap)
   uz_head: "Uzbekistan: Chevrolet Cobalt, 146.5 million soum (2024)",
   my_head: "Malaysia: a comparable sedan, the Proton Saga (2024)",
   res_uz: (y, m) => `<small>On your income</small>${dur(y, m, "en")}`,
@@ -577,6 +581,7 @@ function calc(quiet) {
   if (bad) {
     setPlate(out, "UZ", null); grid(g, 0, true); fitPlates(); g.setAttribute("aria-label", t().res_bad);
     if (!quiet) announce(t().res_bad);
+    emitCalc();
     return;
   }
   const months = DATA.cobaltPriceUZS / pay;
@@ -585,6 +590,7 @@ function calc(quiet) {
   else { const whole = Math.max(1, Math.round(months)); r = splitRes(t().res_uz(Math.floor(whole / 12), whole % 12)); }
   setPlate(out, "UZ", r.value); grid(g, months); fitPlates();
   if (!quiet) announce(`${r.label}: ${r.value}`);
+  emitCalc();
 }
 function calcMy() {
   const r = splitRes(t().res_my);
@@ -607,6 +613,30 @@ function fmtInput() {
   el.value = d.replace(/\B(?=(\d{3})+(?!\d))/g, " ");
 }
 function setPay(v) { $("#pay").value = String(v); fmtInput(); calc(); }
+
+/* 3D sahnalar uchun ko'prik. Sahna kodi DATA va T ga tegmaydi: raqam va matnni faqat shu yerdan oladi. */
+function qnState() {
+  const pay = payValue(), bad = !pay || pay < 1000, months = bad ? null : DATA.cobaltPriceUZS / pay;
+  return { lang, bad, months, over: !bad && months > 120, cap: 120, monthsMY: DATA.sagaYearsMY * 12 };
+}
+function emitCalc() { document.dispatchEvent(new CustomEvent("qn:calc", { detail: qnState() })); }
+window.QN = {
+  state: qnState,
+  t: (k) => t()[k],
+  yearLabel: (n) => dur(n, 0, lang),
+  delay: () => DELAY_ROWS().filter((r) => r.status !== "collecting" && r.E != null).map((r) => {
+    const open = r.R == null && !r.noAct, end = r.noAct ? r.noAct.year : open ? TL_TO : r.R;
+    return { id: r.id, name: t().cases[r.id][0], E: r.E, R: r.R, end, open, noAct: !!r.noAct, label: rowLbl(r) };
+  }),
+  get tl() { return { from: TL_FROM, to: TL_TO, guide: 2016 }; },
+  setPay,
+  fail(name, err) {
+    console.warn("3D off:", name, err && err.message);
+    const d = document.documentElement;
+    if (name === "hero") { d.classList.remove("try3d"); d.classList.add("no3d"); requestAnimationFrame(fitPlates); }
+    else d.classList.add("no3d-" + name);
+  }
+};
 
 function bars() {
   const name = { th: t().th, uz: t().uzn, my: t().myn };
@@ -951,6 +981,7 @@ function render() {
   findings(); howStrip(); evidence();
   calc(true); bars(); line(); glossary();
   window.scrollTo(0, y);
+  document.dispatchEvent(new CustomEvent("qn:lang", { detail: { lang } }));
 }
 /* Bosh sahifa ketma-ketligi: kataklar to'ladi, so'ng raqam belgisi "o'rnatiladi". Bir marta, reduced-motion da yo'q. */
 let introTimers = [];
@@ -1032,13 +1063,20 @@ if (!RM.matches && window.IntersectionObserver) {
     if (el.getBoundingClientRect().top > innerHeight) { el.classList.add("rv"); rvObs.observe(el); }
   });
 }
-/* 3D mashinalar: birinchi chizishdan keyin, faqat WebGL ishlasa, Save-Data o'chiq va harakat kamaytirilmagan bo'lsa.
-   Aks holda (yoki yuklash muvaffaqiyatsiz bo'lsa) illyustratsiyalar qoladi. */
-(function car3d() {
-  const c = navigator.connection;
-  if (RM.matches || (c && c.saveData) || !window.IntersectionObserver) return;
-  try { const g = document.createElement("canvas"); if (!(g.getContext("webgl2") || g.getContext("webgl"))) return; } catch (e) { return; }
-  const go = () => import("./car3d.js").then((m) => m.start()).catch((e) => { document.documentElement.classList.remove("has3d"); console.warn("3D off:", e && e.message); });
-  const idle = () => (window.requestIdleCallback ? requestIdleCallback(go, { timeout: 2000 }) : setTimeout(go, 300));
-  if (document.readyState === "complete") idle(); else addEventListener("load", idle, { once: true });
+/* 3D sahnalar: sahifa to'liq yuklangach va faqat QN3D.mode "off" bo'lmasa (qaror index.html boshida qilinadi).
+   Sahna yuklanmasa yoki ishlamasa, QN.fail sahifani oddiy ko'rinishga (rasmlar va kataklar) qaytaradi. */
+(function stages() {
+  const M = window.QN3D || { mode: "off" };
+  if (M.mode === "off") return;
+  const load = (name, el) => import(`./js/stage/${name}.js`).then((m) => m.mount({ el, QN: window.QN, mode: M.mode })).catch((e) => window.QN.fail(name, e));
+  const idle = (fn) => (window.requestIdleCallback ? requestIdleCallback(fn, { timeout: 1500 }) : setTimeout(fn, 200));
+  const start = () => {
+    idle(() => load("hero", $("#stage-hero")));
+    const road = $("#stage-road");
+    if (!road) return;
+    if (!window.IntersectionObserver) { window.QN.fail("road", new Error("no IntersectionObserver")); return; }
+    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); load("road", road); } }, { rootMargin: "100% 0px" });
+    io.observe(road);
+  };
+  if (document.readyState === "complete") start(); else addEventListener("load", start, { once: true });
 })();
