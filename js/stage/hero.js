@@ -160,9 +160,10 @@ function fairPair(lite, half) {
    Small deterministic random: the poster must equal the first live frame. */
 function rng(seed) { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
-/* Posts on both shoulders, one every `step` metres: they give the eye a measure of the distance. The first stands where no post
-   touches the outline of the Cobalt in the poster. One draw call. */
-function markerPosts({ x = 5.5, from = -20, to = -350, step = 11 } = {}) {
+/* Posts on both shoulders, one every `step` metres (far away, where they melt into the light, every second one): they give the eye a
+   measure of the distance. The first stands where no post touches the outline of the Cobalt in the poster; in the wide frame the first
+   one on the left would stand behind the words, there it is left out. One draw call. */
+function markerPosts({ x = 5.5, from = -20, to = -720, step = 11 } = {}) {
   const parts = [[0, 0.3, "#e9ecf2"], [0.3, 0.66, "#e9ecf2"], [0.66, 0.84, "#0d1017"], [0.84, 1.02, "#e9ecf2"]], w = 0.075, d = 0.055, pos = [], nor = [], col = [], c = new THREE.Color();
   const quad = (a, b, e, f, n, k) => { [a, b, e, a, e, f].forEach((v) => { const foot = 0.42 + 0.58 * smooth(-0.05, 0.42, v[1]); pos.push(...v); nor.push(...n); col.push(k.r * foot, k.g * foot, k.b * foot); }); };
   parts.forEach(([y0, y1, css], i) => {
@@ -173,14 +174,16 @@ function markerPosts({ x = 5.5, from = -20, to = -350, step = 11 } = {}) {
   });
   const geo = new THREE.BufferGeometry();
   geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3)); geo.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
-  const n = Math.floor((from - to) / step) + 1, r = rng(41), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), one = new THREE.Vector3(1, 1, 1);
-  const mesh = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0, envMapIntensity: 1.5 }), n * 2);
-  for (let i = 0; i < n * 2; i++) {
-    const side = i % 2 ? 1 : -1, z = from - Math.floor(i / 2) * step;
-    mesh.setMatrixAt(i, M.compose(new THREE.Vector3(side * x, -0.02, z), Q.setFromEuler(E.set((r() - 0.5) * 0.05, side * -0.12, (r() - 0.5) * 0.05)), one));
+  const zs = [], r = rng(41), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), one = new THREE.Vector3(1, 1, 1);
+  for (let z = from; z >= to; z -= z > -340 ? step : 2 * step) zs.push(z);
+  const mesh = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0, envMapIntensity: 1.5 }), zs.length * 2);
+  for (let i = 0; i < zs.length * 2; i++) {
+    const side = i % 2 ? 1 : -1;
+    mesh.setMatrixAt(i, M.compose(new THREE.Vector3(side * x, -0.02, zs[i >> 1]), Q.setFromEuler(E.set((r() - 0.5) * 0.05, side * -0.12, (r() - 0.5) * 0.05)), one));
   }
   mesh.frustumCulled = false; mesh.name = "posts";
-  return mesh;
+  const first = new THREE.Matrix4(), none = new THREE.Matrix4().makeScale(0, 0, 0); mesh.getMatrixAt(0, first);
+  return { mesh, tall(on) { mesh.setMatrixAt(0, on ? first : none); mesh.instanceMatrix.needsUpdate = true; } };
 }
 
 /* The country beside the road (js/stage/land.js), as it looks along the road through a long lens: whole trees on the horizon, small and far.
@@ -206,7 +209,7 @@ function farBand(stage, soil) {
       }
     }
   } });
-  stage.scene.add(fieldGround([[-6.9, -1100, -20, -1048], [6.9, 1100, -20, -1048], [-7.3, 7.3, -60, -905]], { air: LAND_AIR, row: ROW, dusk: [120, 420, 0.12, 900] }), country.mesh);
+  stage.scene.add(fieldGround([[-6.9, -1100, -20, -1048], [6.9, 1100, -20, -1048], [-7.3, 7.3, -60, -905]], { air: LAND_AIR, row: ROW, dusk: [110, 420, 0.24, 900] }), country.mesh);
   /* the wide lens of the close views makes everything far away small: there the trees are a little taller than in the rest view */
   return { tall(on) { country.set({ grow: (lens) => (on ? 2.0 * lerp(1.0, 1.05, smooth(2.5, 6, lens)) : lerp(1.62, 1.12, smooth(4, 12, lens))) }); } };
 }
@@ -267,8 +270,8 @@ export async function mount({ el, QN, mode }) {
   const world = createDuskWorld(stage, { fogNear: 18, fogFar: 400, road: { start: { z: 0, w: 0.30, half: 4.3 }, dash: { len: 3, gap: 4.5, w: 0.12, x: 0, to: -1.4 } } });
   const cobalt = makeCobalt(), saga = makeSaga();
   [cobalt, saga].forEach((c) => c.group.children.forEach((o) => { if (o.isSprite && o.position.z < 0) o.visible = false; }));      // the cars are seen from the front only: the glare of the tail lamps is not needed here
-  const band = farBand(stage, soil), cotton = cottonField(stage, soil), land = (kind) => [band, cotton].forEach((o) => o.tall(kind === "p"));
-  scene.add(cobalt.group, saga.group, markerPosts(), cotton.points); cobHalf = cobalt.size.length / 2; sagaHalf = saga.size.length / 2;
+  const band = farBand(stage, soil), cotton = cottonField(stage, soil), posts = markerPosts(), land = (kind) => [band, cotton, posts].forEach((o) => o.tall(kind === "p"));
+  scene.add(cobalt.group, saga.group, posts.mesh, cotton.points); cobHalf = cobalt.size.length / 2; sagaHalf = saga.size.length / 2;
   const laneOpts = { z0: -Z0, pitch: PITCH, gap: GAP, width: SLAB_W, max: cap, yearEvery: 12 };
   const uz = createSlabLane(Object.assign({ x: -LANE_X, color: token("--uz", "#4d97ee"), markLeft: LABEL.l.w + LABEL.l.gap + 0.12, markRight: 0.12 }, laneOpts));
   const my = createSlabLane(Object.assign({ x: LANE_X, color: token("--my", "#aab4c8"), markLeft: 0.12, markRight: LABEL.l.w + LABEL.l.gap + 0.12 }, laneOpts));

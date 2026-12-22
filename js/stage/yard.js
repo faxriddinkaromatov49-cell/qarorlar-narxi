@@ -133,7 +133,7 @@ export async function mount({ el, QN, mode, first = true }) {
   const soil = await loadLand(stage); if (dead) return { destroy };
 
   /* light, haze and sky colours come from the shared evening; its ground and dome are made for a low camera and stay hidden */
-  const world = createDuskWorld(stage, { silhouettes: false });
+  const world = createDuskWorld(stage);
   world.ground.visible = false; world.dome.visible = false;
   /* seen from above, roofs must keep the country's colour: the warm rim only grazes, the light from above is the cool one */
   world.lights.rim.position.set(6, 1.5, -10); world.lights.rim.intensity = 1.5;
@@ -293,7 +293,7 @@ export async function mount({ el, QN, mode, first = true }) {
           col *= 1.0 - 0.24 * cross * exp( - lane * lane * 34.0 ) * ( 0.45 + 0.55 * yNoise( vec2( p.x * 2.6, p.y * 0.35 ) ) );
           /* light from the posts and from the last glow behind the trees */
           float pool = qnPool( p );
-          float glow = ( 1.0 - smoothstep( uEnd.x, 30.0, p.y ) ) * exp( - p.x * p.x / 3600.0 );
+          float glow = ( 1.0 - smoothstep( uEnd.x, 30.0, p.y ) ) * exp( - p.x * p.x / 3600.0 ) * smoothstep( uEnd.x - 2.0, uEnd.x + 14.0, p.y );
           col += vec3( 0.330, 0.222, 0.112 ) * pool * ( 0.84 + 0.16 * mid + 0.12 * ( fine - 0.5 ) ) + vec3( 0.085, 0.060, 0.074 ) * glow;
           col = mix( col, vec3( 0.66, 0.70, 0.80 ) + vec3( 0.20, 0.12, 0.02 ) * pool, bays * ( 0.55 + 0.45 * min( pool, 1.0 ) ) );
           /* the border: the brightest thing on the ground */
@@ -301,7 +301,7 @@ export async function mount({ el, QN, mode, first = true }) {
           col += uPaint * spill;
           col = mix( col, uPaint * ( 0.93 + 0.07 * fine ), edge );
           /* beyond the yard: a dark field, then mist */
-          float field = 1.0 - smoothstep( uEnd.x - 0.4, uEnd.x + 0.4, p.y );
+          float field = 1.0 - smoothstep( uEnd.x - 3.2, uEnd.x + 2.4, p.y );
           col = mix( col, vec3( 0.085, 0.098, 0.140 ) + 0.03 * yNoise( p * vec2( 0.8, 0.25 ) ), field );
           col += uGrain * ( yHash( gl_FragCoord.xy ) - 0.5 ) / 255.0;
           gl_FragColor = vec4( col, smoothstep( uEnd.y, uEnd.x, p.y ) );

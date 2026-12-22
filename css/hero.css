@@ -58,9 +58,9 @@ html.try3d .hero > .calc { grid-row: 7; margin-top: var(--s4); }
 html.try3d .hero > .lede { grid-row: 10; }
 html.try3d .hero > .calc-after { grid-row: 11; }
 html:not(.try3d) .hero > .hero-copy { grid-row: 2; z-index: 2; }
-html:not(.try3d) .hero > .lede { grid-row: 3; }
-html:not(.try3d) .hero > .calc { grid-row: 4; margin-top: var(--s5); }
-html:not(.try3d) .hero > .cars { grid-row: 5; margin-top: var(--s6); }
+html:not(.try3d) .hero > .cars { grid-row: 3; margin-top: var(--s4); }      /* savol tagida darhol javob: ikki mashina, ikki belgi */
+html:not(.try3d) .hero > .calc { grid-row: 4; margin-top: var(--s6); }
+html:not(.try3d) .hero > .lede { grid-row: 5; }
 html:not(.try3d) .hero > .calc-after { grid-row: 6; }
 
 /* ───────── joy band turadi: matnlarni skript to'ldiradi, u kelguncha ham qatorlar o'z balandligida ───────── */
@@ -88,7 +88,6 @@ html:not(.try3d) .hero .lede { min-height: 8em; }
 .hero h1 { margin: 0; max-width: 11em; padding-bottom: var(--s1); }
 .hero .by-line { margin: 0; font-family: var(--f-ui); font-size: clamp(.78rem, 3.5vw, .9375rem); line-height: 1.35; color: var(--ink-2); text-wrap: balance; }
 .hero .lede { margin: var(--s6) 0 0; max-width: 34rem; font-size: 1.1875rem; line-height: 1.6; color: var(--ink); }
-html:not(.try3d) .hero .lede { margin-top: var(--s3); }
 
 /* ───────── kalkulyator ───────── */
 .hero .calc { font-family: var(--f-ui); max-width: 30rem; }

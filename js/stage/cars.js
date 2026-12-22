@@ -227,7 +227,7 @@ export async function loadCar(name) {
     const d = v * BEAM.l, x = (u - 0.5) * BEAM.w, sig = 0.34 + 0.15 * d;
     const two = [-1, 1].reduce((a, s) => a + Math.exp(-Math.pow(x - s * head.x * (1 + 0.05 * d), 2) / (2 * sig * sig)), 0);
     return two * smooth(0, 2.4, d) * Math.exp(-d / 4.2) * 0.62 * (1 - smooth(0.62, 1, Math.abs(u * 2 - 1))) * (1 - smooth(0.55, 1, v));
-  }, 255, 229, 194), 128, 256);
+  }, 255, 238, 216), 128, 256);
 
   return function make({ paint = spec.paint, glow: glow0 = 1, beam: withBeam = true } = {}) {
     const group = new THREE.Group(); group.name = name;

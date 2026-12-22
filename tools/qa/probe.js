@@ -332,7 +332,8 @@ module.exports = function probe() {
   /* Bottom edge of the bars that stick to the top of the screen (header, reading progress). What is under them cannot be measured
      at this scroll position. Tall sticky boxes, like a 3D scene behind the text, are not bars. */
   const stuckEdge = () => {
-    let edge = 0;
+    const line = document.querySelector(".progress"); // it grows from the left, so a hit test in the middle can miss it
+    let edge = line ? Math.max(0, line.getBoundingClientRect().bottom) : 0;
     for (const x of [1, innerWidth / 2, innerWidth - 2])
       for (const hit of document.elementsFromPoint(x, 1))
         for (let e = hit; e && e !== document.body; e = e.parentElement) {

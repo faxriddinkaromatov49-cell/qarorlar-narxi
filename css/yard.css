@@ -16,13 +16,12 @@
 .yard-table > summary { display: none; }      /* 3D bo'lmasa ustunlar doim ochiq (app.js: foldBars), yopadigan tugma ham yo'q */
 @media screen {
   .try3d:not(.no3d-yard) .export { gap: 0 var(--ust); }
-  .try3d:not(.no3d-yard) .export > div:first-child { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-column: 1 / -1; gap: var(--s4) var(--ust); align-items: baseline; }      /* sarlavha chapda, matn o'ngda: keyingi topilma bilan bir xil */
+  .try3d:not(.no3d-yard) .export > div:first-child { position: static; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-column: 1 / -1; gap: var(--s4) var(--ust); align-items: baseline; }      /* sarlavha chapda, matn o'ngda: keyingi topilma bilan bir xil. Sahna ostiga kirib qolmasin: bu yerda u sahifa bilan ketadi */
   .try3d:not(.no3d-yard) .export h3 { margin: 0; }
   .try3d:not(.no3d-yard) .yard { display: block; grid-column: 1 / -1; margin-top: var(--s5); }
   .try3d:not(.no3d-yard) .yard-table { grid-column: 2; margin-top: var(--s3); }
   .try3d:not(.no3d-yard) .yard-table > summary { display: flex; width: max-content; max-width: 100%; }
   .try3d:not(.no3d-yard) .yard-table .panel { margin-top: var(--s2); }
-  .try3d:not(.no3d-yard) .yard-table .src { display: none; }      /* shu gap sahnaning tagida, ochiq turibdi */
 }
 
 .yard .stage {

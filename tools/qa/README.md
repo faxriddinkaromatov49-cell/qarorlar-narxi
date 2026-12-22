@@ -51,7 +51,7 @@ Exit code: 0 = no FAIL, 1 = at least one FAIL, 2 = the harness itself could not 
 | G6 | contrast of every visible line of text (4.5, large type 3) and of the chart marks (3), measured on the rendered pixels, also over photos, the poster and the 3D picture. The report lists the 10 weakest |
 | G7 | Tab reaches every control, each one shows the yellow focus ring on the screen, and language buttons, calculator and fold-outs work without a mouse |
 | G8 | for 4 021 309, 5 357 000, 10 000 000, 1 000 000 and "abc": the plate shows what `DATA` gives, `QN.state()` and the 3D scene agree, the car stands farther for more months |
-| G9 | at most 60 draw calls and 80 000 triangles, sharpness cap 2 (phone 1.5), nothing drawn at rest or out of sight, 3D files asked for only after `load`, first paint does not wait for them, no jump when 3D replaces the poster |
+| G9 | at most 60 draw calls and 140 000 triangles, sharpness cap 2, nothing drawn at rest or out of sight, 3D files asked for only after `load`, first paint does not wait for them, no jump when 3D replaces the poster |
 | G10 | with reduced motion nothing moves after settling and changes are cuts; `?3d=off` loads no 3D file |
 | E1 | extra: `tools/check_delay.js` against the Study 2 code table, when that table is on the machine |
 

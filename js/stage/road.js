@@ -77,7 +77,6 @@ function countryside(stage, soil, midZ) {
   const ground = fieldGround([[-7.0, -LAND, midZ - LAND, midZ + LAND]], { air: LAND_AIR, row: ROW, turn: midZ, round: [0, midZ, LAND], from: [0, 1], edge: 1.2, order: 0.1 });
   stage.scene.add(ground, line.mesh, field.points);
   field.points.onBeforeRender = (rn) => field.setHeight(rn.domElement.height);      // the poster is drawn in its own size
-  return () => {};                            // the land stands on both sides of the middle: nothing to turn for the other camera
 }
 
 export async function mount({ el, QN, mode, first = true }) {
@@ -120,12 +119,12 @@ export async function mount({ el, QN, mode, first = true }) {
   /* ── scene ── */
   let kind = "l";                             // which of the two cameras; set from the style sheet
   const UZ = token("--uz", "#4d97ee"), WHITE = token("--belgi", "#f4f5f3"), YELLOW = token("--chiziq", "#f4c20d"), INK = token("--asfalt", "#12151d");
-  const world = createDuskWorld(stage, { fogNear: 34, fogFar: 330, road: ROAD, silhouettes: false });      // its far band would float above this field
+  const world = createDuskWorld(stage, { fogNear: 34, fogFar: 330, road: ROAD });
   [world.dome, world.ground].forEach((m) => widenGlow(m.material));
   world.ground.material.fragmentShader = world.ground.material.fragmentShader.replace("gl_FragColor = vec4( col, 1.0 );",     // the land ends behind the line of trees: from there on the glow of the sky
     `if ( length( vW.xz - vec2( 0.0, ${midZ.toFixed(2)} ) ) > ${LAND.toFixed(1)} ) discard; gl_FragColor = vec4( col, 1.0 );`);
 
-  const turnLand = countryside(stage, soil, midZ);
+  countryside(stage, soil, midZ);
   const car = make(); car.group.rotation.y = Math.PI; scene.add(car.group);
   const half = car.size.length / 2;
   car.group.children.forEach((m) => { if (m.renderOrder === 4) m.material.color.set("#ffbb6e"); });      // on dark asphalt the shared light pool looks grey: warmer here
@@ -492,7 +491,7 @@ export async function mount({ el, QN, mode, first = true }) {
   const onLang = () => { rows = QN.delay(); tl = QN.tl; texts(); settled = false; stage.invalidate(); };
   document.addEventListener("qn:lang", onLang);
 
-  function aim() { const P = POSTER[kind]; spread(); world.setFog(...P.fog); glowAz.value = P.az; turnLand(true); buildLabels(); buildLight(); buildArrows(); dress(); }     // everything that depends on the camera
+  function aim() { const P = POSTER[kind]; spread(); world.setFog(...P.fog); glowAz.value = P.az; buildLabels(); buildLight(); buildArrows(); dress(); }     // everything that depends on the camera
   aim(); texts(); say(waiting ? 0 : 1); built = true;
   stage.drawNow(); reveal("auto");
   document.fonts.ready.then(() => { if (!dead) { steady(); settled = false; stage.invalidate(); } });

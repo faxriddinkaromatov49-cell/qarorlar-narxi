@@ -21,10 +21,10 @@
  *         ready,                               Promise, resolves after the first drawn frame
  *         info(),                              { calls, triangles, dpr, w, h, frames, mode }
  *         destroy() }
- * createDuskWorld(stage, { fogNear, fogFar, road, silhouettes })
+ * createDuskWorld(stage, { fogNear, fogFar, road })
  *     Sky dome, haze (fog that takes the colour of the horizon in each direction), image-based light from
  *     a procedural equirect canvas through PMREM, three lights, the ground (asphalt road with edge lines,
- *     centre dashes and an optional start line, shoulder, field) and the far silhouette band.
+ *     centre dashes and an optional start line, shoulder, field). Trees and fields: js/stage/land.js.
  *     road: { half, edgeX, edgeW, shoulder, dash: { len, gap, w, x, to } | null, start: { z, w, half } | null }
  *     (dash.to: the centre line exists only beyond this z)
  *     → { ground, setRoad(road), setFog(near, far), rebuildEnv(), dispose() }
@@ -355,7 +355,7 @@ const ROAD = { half: 4.75, edgeX: 4.3, edgeW: 0.15, shoulder: 6.2, dash: { len: 
 
 export function createDuskWorld(stage, opts = {}) {
   const { scene, renderer } = stage;
-  const o = Object.assign({ fogNear: 14, fogFar: 185, silhouettes: true }, opts);
+  const o = Object.assign({ fogNear: 14, fogFar: 185 }, opts);
   const road = Object.assign({}, ROAD, opts.road || {});
   scene.fog = new THREE.Fog(new THREE.Color(SKY.haze), o.fogNear, o.fogFar);
 
@@ -504,19 +504,12 @@ export function createDuskWorld(stage, opts = {}) {
   }
   setRoad({});
 
-  /* far band: poplars, low buildings, lamp posts, a few warm lights. Real geometry, 2 draw calls. */
-  let band = null;
-  if (o.silhouettes) { band = silhouetteBand(stage); scene.add(band.mesh, band.lights); }
-
   return {
     ground, dome, lights: { hemi, rim, fill }, road, setRoad, rebuildEnv,
     setFog(near, far) { scene.fog.near = near; scene.fog.far = far; groundMat.uniforms.uFog.value.set(near, far); stage.invalidate(); },
     dispose() { offRestore(); if (envRT) envRT.dispose(); }
   };
 }
-
-/* The far band of the first version (cones and boxes) is gone: the trees, hedges, houses and fields of all scenes are js/stage/land.js. */
-function silhouetteBand() { return { mesh: new THREE.Group(), lights: new THREE.Group() }; }
 
 /* ───────────────────────── slab lane ───────────────────────── */
 export function createSlabLane(opts = {}) {

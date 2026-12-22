@@ -47,7 +47,7 @@ async function street({ kind, shot, scale, samples, tune }) {
   THREE.ShaderChunk.fog_pars_fragment = turned(shared);
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30, W / H, 1, 3000), below = new THREE.PerspectiveCamera(30, W / H, 1, 3000);
   const never = () => () => {}, stage = { scene, renderer, camera, canvas, size: { w: W, h: H, dpr: 1 }, still: true, onRestore: never, onResize: never, onUpdate: never, invalidate() {} };
-  const world = createDuskWorld(stage, { fogNear: shot.fog[0], fogFar: shot.fog[1], silhouettes: !landLib });
+  const world = createDuskWorld(stage, { fogNear: shot.fog[0], fogFar: shot.fog[1] });
   world.ground.visible = false; world.dome.material.fragmentShader = turned(world.dome.material.fragmentShader);
   /* the last light comes from the far end on the camera's side and runs along the flanks; the cool sky fills the fronts */
   world.lights.rim.position.set(-3.4, 2.2, -10); world.lights.rim.intensity = T.rim;

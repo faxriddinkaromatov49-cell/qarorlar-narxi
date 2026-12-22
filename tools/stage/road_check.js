@@ -17,6 +17,7 @@ const ok = (name, pass, info = "") => { if (!pass) bad++; console.log(`${pass ? 
 
 async function open(browser, query, w = 1280, h = 800, extra = {}) {
   const page = await browser.newPage(Object.assign({ viewport: { width: w, height: h } }, extra));
+  page.setDefaultTimeout(240000);      // software rendering on a busy machine
   page.logs = [];
   page.on("pageerror", (e) => page.logs.push("pageerror: " + e.message));
   page.on("console", (m) => { if (m.type() === "error") page.logs.push(m.text()); });
@@ -142,11 +143,10 @@ const toRoad = async (page) => {
     const kb = await page.evaluate(() => ({ sel: window.__qnStage.road.state().id, second: document.querySelectorAll(".tr-pick button")[1].dataset.id, ring: getComputedStyle(document.activeElement).outlineStyle + " " + getComputedStyle(document.activeElement).outlineColor }));
     ok("Tab and Enter choose a decision, the focus ring shows", kb.sel === kb.second && /^solid/.test(kb.ring), kb.ring);
     await page.keyboard.press("Tab");
-    /* the link leads to the card and opens nothing */
-    const before = await page.evaluate(() => document.querySelectorAll("details[open], .tl-card:not([hidden])").length);
+    /* the link opens the row of this decision in the table and brings it under the header, the focus goes with it */
     await page.click(".tr-more"); await page.waitForTimeout(1200);
-    const card = await page.evaluate(() => { const id = window.__qnStage.road.state().id, r = document.querySelector(`#dc-list .dc[data-id="${id}"]`).getBoundingClientRect(); return { top: r.top, h: innerHeight, open: document.querySelectorAll("details[open], .tl-card:not([hidden])").length, focus: document.activeElement.id }; });
-    ok("the link shows the card and opens nothing", card.top >= 0 && card.top < card.h / 2 && card.open === before, `card at ${Math.round(card.top)} px, focus on ${card.focus}`);
+    const card = await page.evaluate(() => { const id = window.__qnStage.road.state().id, li = document.querySelector(`#dc-list .dc[data-id="${id}"]`), r = li.getBoundingClientRect(); return { id, top: r.top, h: innerHeight, open: [...document.querySelectorAll(".tl-card:not([hidden])")].map((e) => e.id).join(), focus: li.contains(document.activeElement) }; });
+    ok("the link opens the row of the decision and nothing else", card.top >= 0 && card.top < card.h / 2 && card.open === "tl-card-" + card.id && card.focus, `row at ${Math.round(card.top)} px, open: ${card.open}`);
     /* where the page can open the row of a decision, the link asks it to do so */
     const row = await page.evaluate(() => { const had = QN.openRow; let got = null; QN.openRow = (id) => { got = id; }; const y = scrollY; document.querySelector(".tr-more").click(); if (had) QN.openRow = had; else delete QN.openRow; return { got, id: window.__qnStage.road.state().id, still: scrollY === y }; });
     ok("the link calls QN.openRow when the page has it", row.got === row.id && row.still, `asked for ${row.got}`);
