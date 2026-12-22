@@ -602,11 +602,10 @@ function fitPlates() {
   const plates = ["#res-uz", "#res-my"].map((s) => $(s));
   plates.forEach((p) => p.querySelector(".pv").style.removeProperty("--pf"));
   let fs = Math.min(...plates.map((p) => parseFloat(getComputedStyle(p.querySelector(".pv")).fontSize)));
-  const fits = () => plates.every((p) => p.offsetWidth <= p.parentNode.clientWidth - 28);
+  const fits = () => plates.every((p) => p.scrollWidth <= p.clientWidth);   // belgi o'z ustunidan (max-width:100%) chiqmasin
   const apply = () => plates.forEach((p) => p.querySelector(".pv").style.setProperty("--pf", fs + "px"));
   apply();
-  while (!fits() && fs > 18) { fs -= 1; apply(); }
-  plates.forEach((p) => p.closest(".car").style.setProperty("--ph", p.offsetHeight + "px"));
+  while (!fits() && fs > 13) { fs -= 1; apply(); }
 }
 function fmtInput() {
   const el = $("#pay"), d = el.value.replace(/\D/g, "").slice(0, 12);
@@ -991,14 +990,13 @@ function noIntro() {
   document.querySelectorAll(".plate.wait").forEach((p) => p.classList.remove("wait"));
 }
 function intro() {
-  if (RM.matches) { noIntro(); return; }
+  // 3D sahna bor joyda kirish harakati sahnaning o'zida (js/stage/hero.js). Raqam belgilari har doim birinchi chizishdan ko'rinadi.
+  if (RM.matches || document.documentElement.classList.contains("try3d")) { noIntro(); return; }
   const START = 250, CELL = 320;
-  const plan = [["#grid-my", "#res-my", DATA.sagaYearsMY * 12], ["#grid-uz", "#res-uz", uzMonths()]];
-  plan.forEach(([g, p, m]) => {
+  const plan = [["#grid-my", DATA.sagaYearsMY * 12], ["#grid-uz", uzMonths()]];
+  plan.forEach(([g, m]) => {
     const n = Math.ceil(Math.min(m || 0, 120)), step = n > 60 ? Math.max(6, (1600 - START - CELL) / n) : 28;
     $(g).style.setProperty("--step", step + "ms");
-    $(p).classList.add("wait");
-    introTimers.push(setTimeout(() => { $(p).classList.remove("wait"); $(p).classList.add("drop"); }, START + Math.max(0, n - 1) * step + CELL * 0.6));
   });
   introTimers.push(setTimeout(() => document.querySelectorAll(".grid").forEach((g) => g.classList.remove("intro")), 2400));
 }

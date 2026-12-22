@@ -19,7 +19,24 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sofia+Sans:wght@400;600;800&family=Sofia+Sans+Condensed:wght@800&family=Sofia+Sans+Extra+Condensed:wght@800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
 <!-- HERO-HEAD:start (egasi: A. Bosh rasm uchun preload shu yerda) -->
-<link rel="preload" as="image" type="image/webp" href="img/cobalt-480.webp" imagesrcset="img/cobalt-480.webp 480w, img/cobalt-960.webp 960w, img/cobalt-1600.webp 1600w" imagesizes="(max-width: 860px) 46vw, 27vw" fetchpriority="high">
+<script>
+/* Birinchi rasm: 3D sinab ko'rilsa sahna afishasi, aks holda Cobalt rasmi. Qaror pastdagi skriptda chiqadi,
+   shuning uchun <html> klassi qo'yilishi bilan to'g'ri preload shu yerda qo'shiladi. */
+(function () {
+  var d = document.documentElement;
+  if (!window.MutationObserver) return;
+  new MutationObserver(function (m, o) {
+    var on = d.classList.contains("try3d");
+    if (!on && !d.classList.contains("no3d")) return;
+    o.disconnect();
+    var l = document.createElement("link");
+    l.rel = "preload"; l.as = "image"; l.type = "image/webp"; l.setAttribute("fetchpriority", "high");
+    if (on) l.href = "img/poster/hero-" + (window.matchMedia && matchMedia("(min-width: 62rem)").matches ? "l" : "p") + ".webp";
+    else { l.setAttribute("imagesrcset", "img/cobalt-480.webp 480w, img/cobalt-960.webp 960w, img/cobalt-1600.webp 1600w"); l.setAttribute("imagesizes", "(max-width: 700px) 46vw, 20rem"); l.href = "img/cobalt-480.webp"; }
+    document.head.appendChild(l);
+  }).observe(d, { attributes: true, attributeFilter: ["class"] });
+})();
+</script>
 <!-- HERO-HEAD:end -->
 <script>
 /* 3D yoqiladimi: birinchi chizishdan oldin hal qilinadi, shunda sahifa keyin sakramaydi.
@@ -79,52 +96,51 @@
 <section class="hero" aria-labelledby="h1">
 <!-- HERO:start (egasi: A. Ichini qayta tuzish mumkin, lekin har bir id, data-i18n va data-alt saqlanadi) -->
   <div class="stage" id="stage-hero" aria-hidden="true"></div>
+  <div class="safe" aria-hidden="true"></div>
   <div class="hero-copy">
     <h1 id="h1" data-i18n="hero_h1"></h1>
-    <p class="lede" data-i18n="hero_lede"></p>
-    <form class="calc" id="calc" novalidate>
-      <label for="pay" data-i18n="calc_label"></label>
-      <div class="payrow">
-        <input id="pay" name="pay" type="text" inputmode="numeric" autocomplete="off" aria-describedby="pay-msg privacy">
-        <span class="unit" data-i18n="calc_unit"></span>
-      </div>
-      <p class="pay-msg" id="pay-msg" hidden></p>
-      <div class="chips" id="chips" role="group"></div>
-      <p class="privacy" id="privacy" data-i18n="privacy"></p>
-    </form>
   </div>
+  <form class="calc" id="calc" novalidate>
+    <label for="pay" data-i18n="calc_label"></label>
+    <div class="payrow">
+      <input id="pay" name="pay" type="text" inputmode="numeric" autocomplete="off" aria-describedby="pay-msg privacy">
+      <span class="unit" data-i18n="calc_unit"></span>
+    </div>
+    <p class="pay-msg" id="pay-msg" hidden></p>
+    <div class="chips" id="chips" role="group"></div>
+    <p class="privacy" id="privacy" data-i18n="privacy"></p>
+  </form>
   <div class="cars">
+    <p class="key road-key" data-i18n="road_key"></p>
+    <p class="key grid-key" data-i18n="grid_key"></p>
     <article class="car uz">
       <div class="car-photo">
         <picture>
-          <source type="image/webp" srcset="img/cobalt-480.webp 480w, img/cobalt-960.webp 960w, img/cobalt-1600.webp 1600w" sizes="(max-width: 860px) 46vw, 27vw">
-          <img data-alt="alt_ill_cobalt" src="img/cobalt-480.png" srcset="img/cobalt-480.png 480w, img/cobalt-960.png 960w, img/cobalt-1600.png 1600w" sizes="(max-width: 860px) 46vw, 27vw" width="480" height="240" loading="eager" decoding="async" alt="">
+          <source type="image/webp" srcset="img/cobalt-480.webp 480w, img/cobalt-960.webp 960w, img/cobalt-1600.webp 1600w" sizes="(max-width: 700px) 46vw, 20rem">
+          <img data-alt="alt_ill_cobalt" src="img/cobalt-480.png" srcset="img/cobalt-480.png 480w, img/cobalt-960.png 960w, img/cobalt-1600.png 1600w" sizes="(max-width: 700px) 46vw, 20rem" width="480" height="240" loading="lazy" decoding="async" alt="">
         </picture>
-        <p class="plate uz" id="res-uz"></p>
       </div>
-      <h2 class="car-name" data-i18n="uz_head"></h2>
       <p class="car-who" id="who-uz"></p>
-      <p class="key grid-key" data-i18n="grid_key"></p>
+      <p class="plate uz" id="res-uz"></p>
+      <h2 class="car-name" data-i18n="uz_head"></h2>
       <div class="grid intro" id="grid-uz" role="img"></div>
     </article>
     <article class="car my">
       <div class="car-photo">
         <picture>
-          <source type="image/webp" srcset="img/saga-480.webp 480w, img/saga-960.webp 960w, img/saga-1600.webp 1600w" sizes="(max-width: 860px) 46vw, 27vw">
-          <img data-alt="alt_ill_saga" src="img/saga-480.png" srcset="img/saga-480.png 480w, img/saga-960.png 960w, img/saga-1600.png 1600w" sizes="(max-width: 860px) 46vw, 27vw" width="480" height="240" loading="eager" decoding="async" alt="">
+          <source type="image/webp" srcset="img/saga-480.webp 480w, img/saga-960.webp 960w, img/saga-1600.webp 1600w" sizes="(max-width: 700px) 46vw, 20rem">
+          <img data-alt="alt_ill_saga" src="img/saga-480.png" srcset="img/saga-480.png 480w, img/saga-960.png 960w, img/saga-1600.png 1600w" sizes="(max-width: 700px) 46vw, 20rem" width="480" height="240" loading="lazy" decoding="async" alt="">
         </picture>
-        <p class="plate my" id="res-my"></p>
       </div>
-      <h2 class="car-name" data-i18n="my_head"></h2>
       <p class="car-who" id="who-my"></p>
+      <p class="plate my" id="res-my"></p>
+      <h2 class="car-name" data-i18n="my_head"></h2>
       <div class="grid intro" id="grid-my" role="img"></div>
       <p class="fixed" data-i18n="my_fixed"></p>
     </article>
     <p class="sr" id="res-live" aria-live="polite"></p>
-    <p class="key road-key" data-i18n="road_key"></p>
-    <p class="credit ill-credit" data-i18n="ill_credit"></p>
-    <p class="credit ill-credit model-credit"><span data-i18n="model_credit"></span> · <span data-i18n="model_note"></span></p>
   </div>
+  <p class="lede" data-i18n="hero_lede"></p>
   <div class="calc-after">
     <p class="avg" data-i18n="avg_line"></p>
     <p class="note" id="calc-note"></p>
@@ -137,6 +153,8 @@
       <summary data-i18n="t1_more_h"></summary>
       <div data-i18n="t1_more"></div>
     </details>
+    <p class="credit ill-credit" data-i18n="ill_credit"></p>
+    <p class="credit ill-credit model-credit"><span data-i18n="model_credit"></span> · <span data-i18n="model_note"></span></p>
   </div>
 <!-- HERO:end -->
 </section>
