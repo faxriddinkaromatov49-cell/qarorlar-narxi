@@ -1,0 +1,4 @@
+/* The "100 cars" export scene (#stage-yard) and the layout of its finding. Owner: piece E. */
+.yard { display: none; }
+.try3d .yard { display: block; }
+.no3d-yard .yard { display: none; }

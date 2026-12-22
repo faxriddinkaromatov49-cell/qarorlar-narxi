@@ -28,11 +28,7 @@
  *     road: { half, edgeX, edgeW, shoulder, dash: { len, gap, w, x, to } | null, start: { z, w, half } | null }
  *     (dash.to: the centre line exists only beyond this z)
  *     → { ground, setRoad(road), setFog(near, far), rebuildEnv(), dispose() }
- * loadCobalt() → Promise<make>;  make() → car
- *     car: { group (nose toward +Z, origin under the middle of the car, on the ground),
- *            roll(dz)  turn the wheels for a move of dz metres along the car's own forward axis,
- *            setGlow(k) 0..1 strength of the lamp glows and light pools (the glare of a lamp also falls
- *            off when it is seen from the side), size: { length, width, height } }
+ * The cars live in js/stage/cars.js (loadCar, loadLite), which is built on this file.
  * createSlabLane({ x, z0, pitch, gap, width, max, color, offColor, off, yearEvery, markColor, markLeft, markRight })
  *     One lane of luminous slabs running toward -Z from z0, drawn by one quad (prefiltered, so it never
  *     shimmers far away). set({ count, from, to, tail }): `count` slabs exist (float: the last one is
@@ -55,11 +51,9 @@
  *
  * A second scene (for example a road of year slabs seen from the side, a car driving between two markers)
  * is built from the same calls: createStage → createDuskWorld → createSlabLane / createGroundLabels /
- * loadCobalt → its own camera through lookPose or fitPose. It does not need to edit this file.
+ * loadCar (cars.js) → its own camera through lookPose or fitPose. It does not need to edit this file.
  */
 import * as THREE from "../../vendor/three.r187.min.js";
-import { GLTFLoader } from "../../vendor/three.r187.min.js";
-
 export { THREE };
 
 /* ───────────────────────── small helpers ───────────────────────── */
@@ -583,7 +577,7 @@ function silhouetteBand(stage) {
   return { mesh, lights };
 }
 
-/* ───────────────────────── the Cobalt ───────────────────────── */
+/* Joins the meshes of one material into a single geometry (fewer draw calls). */
 function mergeMeshes(list) {
   let nv = 0, ni = 0;
   list.forEach((m) => { nv += m.geometry.attributes.position.count; ni += m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count; });
@@ -602,94 +596,6 @@ function mergeMeshes(list) {
   out.setAttribute("position", new THREE.BufferAttribute(P, 3)); out.setAttribute("normal", new THREE.BufferAttribute(N, 3)); out.setIndex(new THREE.BufferAttribute(I, 1));
   out.computeBoundingSphere(); out.computeBoundingBox();
   return out;
-}
-
-export async function loadCobalt() {
-  const gltf = await new GLTFLoader().loadAsync(asset("3d/cobalt.glb"));
-  const root = gltf.scene;
-  root.traverse((n) => { if (n.name.startsWith("cobalt")) n.scale.setScalar(1); });   // the file is scaled for an old viewer: back to metres
-  root.updateMatrixWorld(true);
-
-  const mats = {
-    paint: new THREE.MeshPhysicalMaterial({ color: 0xf1f2f0, roughness: 0.5, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.04, envMapIntensity: 1.7 }),
-    glass: new THREE.MeshPhysicalMaterial({ color: 0x05080e, roughness: 0.05, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 2.2 }),
-    rubber: new THREE.MeshStandardMaterial({ color: 0x0b0b0d, roughness: 0.92, envMapIntensity: 0.6 }),
-    trim: new THREE.MeshStandardMaterial({ color: 0x0c0e12, roughness: 0.58, envMapIntensity: 0.8 }),
-    chrome: new THREE.MeshStandardMaterial({ color: 0xd2d8e0, roughness: 0.17, metalness: 1, envMapIntensity: 1.25 }),
-    headlight: new THREE.MeshPhysicalMaterial({ color: 0x9aa7ba, roughness: 0.14, metalness: 0.65, clearcoat: 1, emissive: 0xffe2b8, emissiveIntensity: 0.55 }),
-    lens: new THREE.MeshBasicMaterial({ color: 0xfff4dc, toneMapped: false }),
-    lens_rear: new THREE.MeshStandardMaterial({ color: 0xc4c9d0, roughness: 0.22 }),
-    plate: new THREE.MeshStandardMaterial({ color: 0xf4f5f3, roughness: 0.5 }),
-    taillight: new THREE.MeshStandardMaterial({ color: 0x4a0406, emissive: 0xff1c1c, emissiveIntensity: 1.5, roughness: 0.35 })
-  };
-  const under = (n, name) => { for (let p = n; p; p = p.parent) if (p.name === name) return true; return false; };
-  const wheelOf = (n) => { for (let p = n; p; p = p.parent) if (/^wheel-/.test(p.name)) return p; return null; };
-  const groups = {}, wheelNodes = [];
-  const lampSum = { head: new THREE.Vector3(), headN: 0, tail: new THREE.Vector3(), tailN: 0 };
-  root.traverse((n) => {
-    if (/^wheel-/.test(n.name)) wheelNodes.push(n);
-    if (!n.isMesh) return;
-    let key = n.material.name;
-    if (key === "lens" && under(n, "taillights")) key = "lens_rear";
-    if (!mats[key]) key = "trim";
-    n.userData.key = key;
-    if (wheelOf(n)) return;
-    (groups[key] = groups[key] || []).push(n);
-    if (key === "lens" || key === "taillight") {     // lamp centres on the +x side, for the glows
-      const p = n.geometry.attributes.position, v = new THREE.Vector3();
-      for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(n.matrixWorld); if (v.x > 0) { if (key === "lens") { lampSum.head.add(v); lampSum.headN++; } else { lampSum.tail.add(v); lampSum.tailN++; } } }
-    }
-  });
-  const body = Object.keys(groups).map((k) => ({ key: k, geo: mergeMeshes(groups[k]) }));
-  const head = lampSum.headN ? lampSum.head.divideScalar(lampSum.headN) : new THREE.Vector3(0.68, 0.72, 1.97);
-  const tail = lampSum.tailN ? lampSum.tail.divideScalar(lampSum.tailN) : new THREE.Vector3(0.7, 0.89, -2.03);
-  const bb = new THREE.Box3().setFromObject(root), dim = bb.getSize(new THREE.Vector3());
-
-  const lampGlow = glowTexture([[0, "rgba(255,246,226,1)"], [0.09, "rgba(255,238,206,0.72)"], [0.22, "rgba(255,226,182,0.2)"], [0.5, "rgba(255,214,160,0.05)"], [1, "rgba(255,210,150,0)"]]);
-  const tailGlow = glowTexture([[0, "rgba(255,70,60,0.9)"], [0.25, "rgba(255,40,40,0.28)"], [1, "rgba(255,30,30,0)"]]);
-  /* contact shadow: a tight dark core under the body, darker under the four wheels, a wide soft skirt */
-  const shadow = shadowTexture((g, w, h) => {
-    g.filter = "blur(30px)"; g.fillStyle = "rgba(0,0,0,0.62)"; g.beginPath(); g.roundRect(w * 0.20, h * 0.11, w * 0.60, h * 0.78, 40); g.fill();
-    g.filter = "blur(11px)"; g.fillStyle = "rgba(0,0,0,0.80)"; g.beginPath(); g.roundRect(w * 0.27, h * 0.15, w * 0.46, h * 0.70, 26); g.fill();
-    g.filter = "blur(6px)"; g.fillStyle = "rgba(0,0,0,0.9)";
-    [[0.29, 0.303], [0.71, 0.303], [0.29, 0.715], [0.71, 0.715]].forEach(([x, y]) => { g.beginPath(); g.ellipse(w * x, h * y, w * 0.062, h * 0.058, 0, 0, 7); g.fill(); });
-    g.filter = "none";
-  });
-  /* headlight pools on the asphalt: a hot spot under each lamp and a long soft lobe ahead; zero at every edge */
-  const pool = shadowTexture((g, w, h) => {
-    const blob = (cx, cy, rx, ry, stops) => {
-      const gr = g.createRadialGradient(0, 0, 0, 0, 0, 1); stops.forEach(([p, c]) => gr.addColorStop(p, c));
-      g.save(); g.translate(cx, cy); g.scale(rx, ry); g.fillStyle = gr; g.fillRect(-1, -1, 2, 2); g.restore();
-    };
-    g.globalCompositeOperation = "lighter";
-    [0.37, 0.63].forEach((x) => {
-      blob(w * x, h * 0.48, w * 0.32, h * 0.47, [[0, "rgba(255,226,186,0.26)"], [0.5, "rgba(255,222,178,0.11)"], [1, "rgba(255,218,170,0)"]]);
-      blob(w * x, h * 0.80, w * 0.21, h * 0.15, [[0, "rgba(255,236,204,0.42)"], [0.5, "rgba(255,230,192,0.15)"], [1, "rgba(255,226,184,0)"]]);
-    });
-  }, 256, 512);
-
-  return function make() {
-    const group = new THREE.Group(); group.name = "cobalt";
-    body.forEach(({ key, geo }) => { const m = new THREE.Mesh(geo, mats[key]); m.name = "cobalt-" + key; group.add(m); });
-    const wheels = wheelNodes.map((src) => { const w = src.clone(true); w.traverse((n) => { if (n.isMesh) n.material = mats[n.userData.key]; }); group.add(w); return w; });
-    const sh = createGroundDecal(shadow, dim.x * 1.72, dim.z * 1.42, { opacity: 0.92, order: 2 }); sh.position.y = 0.004; group.add(sh);
-    const beam = createGroundDecal(pool, 6.6, 10, { additive: true, opacity: 1, order: 4 }); beam.position.set(0, 0.006, dim.z / 2 + 4.25); beam.rotation.y = Math.PI; group.add(beam);
-    const glows = [];
-    const sprite = (tex, x, y, z, s, op) => { const mt = new THREE.SpriteMaterial({ map: tex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: op, toneMapped: false }); mt.defines = { QN_FOG_FADE: "" }; const sp = new THREE.Sprite(mt); sp.position.set(x, y, z); sp.scale.setScalar(s); sp.renderOrder = 10; sp.userData.op = op; group.add(sp); glows.push(sp); return sp; };
-    [1, -1].forEach((s) => { sprite(lampGlow, s * head.x, head.y, head.z + 0.06, 0.85, 1).userData.axis = [s * 0.45, 1]; sprite(tailGlow, s * tail.x, tail.y, tail.z - 0.05, 0.7, 0.8).userData.axis = [s * 0.45, -1]; });
-    let angle = 0, glow = 1;
-    const axis = new THREE.Vector3(), toEye = new THREE.Vector3();
-    glows.forEach((sp) => { sp.onBeforeRender = (r, sc, camera) => {      // a lamp shines along its axis: seen from the side its glare is weaker
-      axis.set(sp.userData.axis[0], 0, sp.userData.axis[1]).transformDirection(group.matrixWorld);
-      toEye.setFromMatrixPosition(sp.matrixWorld).sub(camera.position).negate().normalize();
-      sp.material.opacity = sp.userData.op * glow * lerp(0.35, 1, smooth(0.45, 0.95, axis.dot(toEye)));
-    }; });
-    return {
-      group, wheels, size: { length: dim.z, width: dim.x, height: dim.y }, lamps: { head, tail },
-      roll(dz) { angle += dz / 0.316; wheels.forEach((w) => { w.rotation.x = angle; }); },
-      setGlow(k) { glow = k; beam.material.opacity = k; }
-    };
-  };
 }
 
 /* ───────────────────────── slab lane ───────────────────────── */

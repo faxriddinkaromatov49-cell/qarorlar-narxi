@@ -11,9 +11,10 @@
  * (--poster l | p, --poster-x, --poster-y), so that the first live frame equals the poster.
  */
 import {
-  THREE, createStage, createDuskWorld, loadCobalt, createSlabLane, createGroundLabels, createLightbox,
+  THREE, createStage, createDuskWorld, createSlabLane, createGroundLabels, createLightbox,
   fitPose, lookPose, aimPose, applyPose, ease, clamp, lerp, smooth, token
 } from "./core.js";
+import { loadCar } from "./cars.js";
 
 const LANE_X = 1.75;        // lane centres (contract 3.1)
 const PITCH = 0.70;         // one slab + one gap, metres
@@ -61,7 +62,7 @@ export async function mount({ el, QN, mode }) {
   };
 
   let make;
-  try { make = await loadCobalt(); } catch (e) { stage.destroy(); if (hooks.hero === hook) delete hooks.hero; throw e; }
+  try { make = await loadCar("cobalt"); } catch (e) { stage.destroy(); if (hooks.hero === hook) delete hooks.hero; throw e; }
   if (dead) return { destroy };
 
   /* ── scene ── */

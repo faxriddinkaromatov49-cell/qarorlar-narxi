@@ -212,6 +212,12 @@ uz: {
   grid_key: "Bir katak bir oylik daromad. Bir qator bir yil.",
   road_key: "Bir plita bir oylik daromad. Sariq chiziq har to'liq yilni bildiradi.",   // 3D yo'l uchun o'qish yo'riqnomasi (yangi fakt yo'q)
   troad_key: "Bir plita bir yil. Ko'k plitalar zarari yozilgan yildan qaror bekor qilingan yilgacha yoki hozirgacha boradi.",   // vaqt yo'li uchun (tl_cap va dc_cap mazmuni)
+  yard_key: "Har davlatdan 100 ta ishlab chiqarilgan mashina. Oq chiziqdan o'tganlari chet elga sotilgan.",   // eksport sahnasi (c1_src mazmuni, yangi fakt yo'q)
+  yard_range: "Chala bo'yalgan mashinalar: aniq ulush shu oraliqda.",   // c1_src dagi oraliq
+  yard_abroad: "Chet elga sotilgan", yard_home: "Mamlakatda qolgan",
+  yard_model: "Bu sahnadagi mashinalar bitta shartli model, rangi davlatni bildiradi.",
+  model_note2: "Malayziya yo'lidagi 3D mashina: Proton Saga'ning soddalashtirilgan modeli, suratlariga qarab shu sayt uchun yasalgan.",
+  road_pick: "Qarorni tanlang",
   uz_head: "O'zbekiston: Chevrolet Cobalt, 146,5 mln so'm (2024)",
   my_head: "Malayziya: shunga o'xshash sedan, Proton Saga (2024)",
   res_uz: (y, m) => `<small>Sizning daromadingiz bilan</small>${dur(y, m, "uz")}`,
@@ -400,6 +406,12 @@ en: {
   grid_key: "One square is one month of income. One row is one year.",
   road_key: "One slab is one month of income. A yellow line marks each full year.",   // reading guide for the 3D road (no new fact)
   troad_key: "One slab is one year. Blue slabs run from the year the cost was first reported to the year of repeal, or to now.",   // time road (same content as tl_cap and dc_cap)
+  yard_key: "100 cars produced in each country. Those past the white line were sold abroad.",   // export scene (same content as c1_src)
+  yard_range: "Partly painted cars: the exact share lies within this range.",   // the range in c1_src
+  yard_abroad: "Sold abroad", yard_home: "Stayed in the country",
+  yard_model: "The cars in this scene are one generic model; the colour stands for the country.",
+  model_note2: "The 3D car on the Malaysian lane: a simplified model of the Proton Saga, made for this site from photographs.",
+  road_pick: "Choose a decision",
   uz_head: "Uzbekistan: Chevrolet Cobalt, 146.5 million soum (2024)",
   my_head: "Malaysia: a comparable sedan, the Proton Saga (2024)",
   res_uz: (y, m) => `<small>On your income</small>${dur(y, m, "en")}`,
@@ -627,6 +639,8 @@ window.QN = {
     const open = r.R == null && !r.noAct, end = r.noAct ? r.noAct.year : open ? TL_TO : r.R;
     return { id: r.id, name: t().cases[r.id][0], E: r.E, R: r.R, end, open, noAct: !!r.noAct, label: rowLbl(r) };
   }),
+  /* eksport ulushi: pct foiz, range bo'lsa [quyi, yuqori]; label ekranda yozilgan ko'rinishi (bars() bilan bir xil) */
+  exports: () => DATA.export.map((r) => ({ id: r.id, name: { th: t().th, uz: t().uzn, my: t().myn }[r.id], pct: r.pct, range: r.range || null, year: r.year, label: exportLabel(r) })),
   get tl() { return { from: TL_FROM, to: TL_TO, guide: 2016 }; },
   setPay,
   fail(name, err) {
@@ -642,8 +656,9 @@ function bars() {
   $("#chart-export").innerHTML = DATA.export.map((r) =>
     `<div class="bar-row" title="${name[r.id]}, ${r.year}: ${num(r.pct)}%"><div>${name[r.id]}<small>${r.year}</small></div>
      <div class="bar-track"><div class="bar-fill" style="width:${r.pct}%;background:var(--${r.id})"></div>
-     <span class="bar-val" style="left:${r.pct}%">${r.range ? num(r.range[0]) + "–" + num(r.range[1]) : num(r.pct)}%</span></div></div>`).join("");
+     <span class="bar-val" style="left:${r.pct}%">${exportLabel(r)}</span></div></div>`).join("");
 }
+const exportLabel = (r) => (r.range ? num(r.range[0]) + "–" + num(r.range[1]) : num(r.pct)) + "%";
 function line() {
   const svg = $("#chart-share"), tip = $("#tip");
   const W = Math.max(300, Math.round(svg.parentNode.clientWidth)), small = W < 520;
@@ -1070,11 +1085,14 @@ if (!RM.matches && window.IntersectionObserver) {
   const idle = (fn) => (window.requestIdleCallback ? requestIdleCallback(fn, { timeout: 1500 }) : setTimeout(fn, 200));
   const start = () => {
     idle(() => load("hero", $("#stage-hero")));
-    const road = $("#stage-road");
-    if (!road) return;
-    if (!window.IntersectionObserver) { window.QN.fail("road", new Error("no IntersectionObserver")); return; }
-    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); load("road", road); } }, { rootMargin: "100% 0px" });
-    io.observe(road);
+    /* pastdagi sahnalar bir ekran qolganda yuklanadi */
+    ["yard", "road"].forEach((name) => {
+      const el = $("#stage-" + name);
+      if (!el) return;
+      if (!window.IntersectionObserver) { window.QN.fail(name, new Error("no IntersectionObserver")); return; }
+      const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); load(name, el); } }, { rootMargin: "100% 0px" });
+      io.observe(el);
+    });
   };
   if (document.readyState === "complete") start(); else addEventListener("load", start, { once: true });
 })();
