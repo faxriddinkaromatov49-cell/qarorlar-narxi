@@ -30,7 +30,7 @@ REAR_LOW = on(TOP, [(-1.668, .619), (-1.722, .46), (-1.762, .24), (-1.774, .0)])
 k_in = int(np.argmin(np.abs(np.linalg.norm(TAIL_IN - TAIL_IN[-1], axis=1) - .022)))                                    # the boot line meets the inner edge of the lamp just under its corner
 BOOT_SIDE = np.vstack([on(TOP, [(-1.668, .619), (-1.72, .640), (-1.84, .646), (-1.94, .640), (-2.00, .632)]), TAIL_IN[k_in:k_in + 1]])
 TAIL_IN, TAIL_TIP = TAIL_IN[:k_in + 1], TAIL_IN[k_in:]
-BONNET_SIDE = np.vstack([HEAD[:1], on(TOP, [(1.590, .749), (1.485, .753), (1.375, .756), (1.305, .742), (1.262, .712), (1.248, .700)])])
+BONNET_SIDE = np.vstack([HEAD[:1], on(SIDE, [(1.590, .8945), (1.485, .9145), (1.390, .9315), (1.330, .9430)]), on(TOP, [(1.300, .738), (1.264, .713), (1.248, .700)])])
 BONNET_REAR = on(TOP, [(1.248, .700), (1.283, .62), (1.315, .52), (1.360, .30), (1.378, .15), (1.384, .0)])
 BONNET_FRONT = np.vstack([HEAD[i_front:i_front + 1], on(TOP, [(1.985, .518), (2.034, .362), (2.072, .161), (2.080, .0)])])
 # ── seen from the side (z, y)

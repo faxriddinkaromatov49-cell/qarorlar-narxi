@@ -92,6 +92,43 @@ def thin(meshes):
     return out
 
 
+def relax(V, N, F, tol):
+    """Fewer points along the borders: a border point goes when the straight edge stays within tol of every point it replaces."""
+    F = [tuple(f) for f in F]; at = {}
+    for i, f in enumerate(F):
+        for v in f: at.setdefault(v, set()).add(i)
+    alive = [True] * len(F)
+    for loop in border(np.array(F)):
+        n = len(loop)
+        if n < 5: continue
+        P = V[loop]; nx = {int(loop[i]): int(loop[(i + 1) % n]) for i in range(n)}; pv = {b: a for a, b in nx.items()}; gone = {int(v): [] for v in loop}      # points already replaced by the edge v -> next
+        def dev(a, c, pts): d = V[c] - V[a]; L2 = d @ d + 1e-18; q = np.asarray(pts) - V[a]; t = np.clip(q @ d / L2, 0, 1); return np.linalg.norm(q - t[:, None] * d, axis=1).max()
+        todo = True; rounds = 0
+        while todo and rounds < 12:
+            todo = False; rounds += 1; done = set(); order = sorted(nx, key=lambda b: dev(pv[b], nx[b], [V[b]]))
+            for b in order:
+                if b not in nx or b in done or len(nx) < 5: continue
+                a, c = pv[b], nx[b]
+                if a in done or c in done or (abs(V[a, 0]) < 1e-6) != (abs(V[c, 0]) < 1e-6) and abs(V[b, 0]) < 1e-6 or abs(V[b, 0]) < 1e-6 and not (abs(V[a, 0]) < 1e-6 and abs(V[c, 0]) < 1e-6): continue
+                pts = gone[a] + [V[b]] + gone[b]
+                if dev(a, c, pts) > tol or np.linalg.norm(V[c] - V[a]) > .30: continue
+                for keep in ((a, c) if np.linalg.norm(V[a] - V[b]) < np.linalg.norm(V[c] - V[b]) else (c, a)):
+                    ok = True; T = [i for i in at[b] if alive[i]]
+                    for i in T:
+                        f = F[i]
+                        if keep in f: continue
+                        g = [keep if v == b else v for v in f]; n0 = np.cross(V[f[1]] - V[f[0]], V[f[2]] - V[f[0]]); n1 = np.cross(V[g[1]] - V[g[0]], V[g[2]] - V[g[0]]); l0, l1 = np.linalg.norm(n0), np.linalg.norm(n1)
+                        if l1 < 1e-9 or n0 @ n1 < .80 * l0 * l1 or n1 @ N[g[0]] < .5 * l1 or n1 @ N[g[1]] < .5 * l1 or n1 @ N[g[2]] < .5 * l1: ok = False; break
+                    if ok: break
+                if not ok: continue
+                for i in T:
+                    f = F[i]
+                    if keep in f: alive[i] = False; continue
+                    F[i] = tuple(keep if v == b else v for v in f); at[keep].add(i)
+                nx[a] = c; pv[c] = a; del nx[b], pv[b]; gone[a] = pts; done |= {a, c}; todo = True
+    F = np.array([f for f, k in zip(F, alive) if k]); use = np.unique(F); m = np.zeros(len(V), int); m[use] = np.arange(len(use)); return V[use], N[use], m[F]
+
+
 def lift(poly, chart, h=.014, extra=None, sink=0.0):
     """Region of a chart to a dense mesh on the body (sink = metres below the skin), counter-clockwise from outside."""
     q, F = triangulate(poly, h, extra); P = chart.to3d(q); bad = np.isnan(P[:, 0])

@@ -12,7 +12,7 @@ E = LENGTH / 2
 
 # ── top on the centre line (z, y): bonnet, then windscreen + roof + rear glass + boot
 BONNET = [(2.32, .790), (2.20, .838), (2.10, .878), (1.98, .915), (1.80, .955), (1.60, .994), (1.29, 1.045), (1.00, 1.080), (.70, 1.100)]
-SCREEN = [(1.70, .880), (1.50, .985), (1.34, 1.066), (1.00, 1.223), (.70, 1.345), (.46, 1.427), (.25, 1.476), (.02, 1.500), (-.25, 1.511), (-.55, 1.506),
+SCREEN = [(1.70, .880), (1.50, .962), (1.34, 1.047), (1.00, 1.215), (.70, 1.345), (.46, 1.427), (.25, 1.476), (.02, 1.500), (-.25, 1.511), (-.55, 1.506),
           (-.80, 1.488), (-1.00, 1.459), (-1.18, 1.412), (-1.40, 1.327), (-1.62, 1.231), (-1.80, 1.158), (-1.95, 1.104), (-2.10, 1.055), (-2.40, .960)]
 BOOT = [(-1.20, 1.180), (-1.60, 1.156), (-1.80, 1.146), (-2.00, 1.138), (-2.12, 1.131), (-2.40, 1.105)]
 # ── nose and tail on the centre line (y, z)
@@ -26,9 +26,12 @@ SECTION = [(-2.24, 1.110, .640, .722, .742, .716, .662, .500), (-2.05, 1.110, .7
            (1.80, .950, .776, .830, .8430, .824, .752, .540), (2.05, .925, .735, .788, .8020, .782, .712, .520), (2.24, .905, .655, .722, .7400, .716, .655, .500)]
 BOW_TOP = [(-2.30, -.25), (-1.75, -.20), (-1.10, -.13), (-.25, .0), (.45, .13), (1.10, .24), (1.80, .30), (2.30, .34)]   # plan curve: z moves by k x^2
 CROWN = [(-2.30, .085), (-1.60, .080), (-.90, .075), (0, .070), (.60, .070), (1.30, .062), (1.80, .072), (2.30, .090)]     # the top falls by k x^2
-UNDER = [(-2.30, .275), (-1.95, .290), (-1.60, .275), (-1.20, .262), (-.80, .258), (0, .248), (.90, .242), (1.40, .215), (1.80, .190), (2.05, .190), (2.30, .205)]     # lower edge of the body (z, y)
+UNDER = [(-2.30, .290), (-1.95, .300), (-1.60, .280), (-1.20, .262), (-.80, .258), (0, .248), (.90, .244), (1.40, .248), (1.80, .250), (2.05, .256), (2.30, .268)]     # lower edge of the body (z, y)
 BOW_NOSE, BOW_TAIL = .415, .335
 BLEND = [(-2.30, .13), (-1.90, .15), (-1.50, .16), (-1.05, .16), (-.60, .17), (0, .17), (.40, .14), (.75, .11), (1.10, .12), (1.40, .15), (1.80, .17), (2.30, .20)]   # side to top
+
+
+_ease = lambda v: (lambda u: u * u * (3 - 2 * u))(np.clip(v, 0, 1))
 
 
 def sm(a, b, k):
@@ -71,7 +74,6 @@ def _side():
     return W
 
 
-_ease = lambda v: (lambda u: u * u * (3 - 2 * u))(np.clip(v, 0, 1))
 DOOR_CREASE = lambda z: .567 - .022 * z            # height of the fold low on the doors
 SILL_LEDGE = lambda z: .409 - .018 * z             # height of the ledge above the sill
 
@@ -83,6 +85,26 @@ def relief(y, z):
     t = y - DOOR_CREASE(z); fold = np.where(t < 0, (1 - np.exp(np.minimum(t, 0) / .0055)) * np.exp(-(t / .105) ** 2), 0) * .0068
     t = y - SILL_LEDGE(z); ledge = np.where(t < 0, (1 - np.exp(np.minimum(t, 0) / .0060)) * np.exp(-(t / .075) ** 2), 0) * .0062
     return lip + along * (ledge - fold)
+
+
+_sp = lambda t, e: .5 * (t + np.sqrt(t * t + e * e))                       # positive part with a rounded corner of size e
+# folds of the front bumper: (angle round the nose, y), (y, x)
+SHOULDER = [(-.10, .558), (.0, .558), (.273, .560), (.36, .562), (.449, .5635), (.534, .570), (.642, .579), (.745, .5895), (.832, .601), (.886, .624), (.9215, .658), (.944, .693), (1.05, .80)]
+SHIELD = [(.50, .425), (.578, .4534), (.62, .479), (.663, .4988), (.7266, .5246), (.7676, .544), (.797, .5604), (.8216, .5775), (.90, .625)]
+LOWER = [(-.10, .303), (.48, .3035), (.62, .305), (.72, .307), (.85, .3055), (.983, .2826), (1.2, .262)]
+_uu = np.linspace(-.1, 1.2, 1301); _yy = np.linspace(.5, .9, 801); _sh, _lo, _ed = _curve(SHOULDER, _uu, .012), _curve(LOWER, _uu, .03), _curve(SHIELD, _yy, .01)
+shoulder = lambda u: np.interp(u, _uu, _sh)
+lower = lambda u: np.interp(u, _uu, _lo)
+shield = lambda y: np.interp(y, _yy, _ed)
+
+
+def relief_nose(x, y, z):
+    """Folds of the front bumper: the shoulder that runs under the lamps and the grille, the raised shield round the grille, the lower lip."""
+    u = np.arctan2(x, np.maximum(z - 1.25, 1e-3)); m = _ease((z - 1.55) / .20)
+    t = y - shoulder(u); a = np.clip(1 - _sp(t, .004) / .036, 0, 1) ** 1.7 * np.exp(-(np.minimum(t, 0) / .20) ** 2) * .0100 * _ease((.955 - u) / .09)
+    s = (shield(y) - x) * .93; b = np.clip(1 - _sp(-s, .004) / .040, 0, 1) ** 1.7 * .0050 * _ease((t - .002) / .020) * _ease((.93 - y) / .06)
+    c = -.40 * _sp(lower(u) - y, .004) * _ease((1.02 - u) / .12)
+    return m * (a + b + c)
 
 
 def _top():
@@ -111,7 +133,8 @@ def F(P):
     k = np.interp(z, zs, _blend); f = sm(side, top, k)
     v, n = Ng(x, y); f = sm(f, (z - v) * n, .20)
     v, n = Rg(x, y); f = sm(f, (v - z) * n, np.where(y > .9, .07, .07 + .11 * np.clip((.9 - y) / .3, 0, 1)))
-    return sm(f, (np.interp(z, zs, _under) - y) * .98, .06)
+    if np.any(z > 1.5): f = f - np.where(z > 1.5, relief_nose(x, y, z), 0)
+    return sm(f, (np.interp(z, zs, _under) - y) * .98, .045)
 
 
 def normal(P, e=6e-4):

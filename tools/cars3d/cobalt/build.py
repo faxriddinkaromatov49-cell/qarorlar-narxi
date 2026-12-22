@@ -14,7 +14,7 @@ under = lambda z: np.interp(z, S.zs, S._under)
 # ───────────────────────── painted skin ─────────────────────────
 class Edges:
     """What kind of edge a border point has: the nearest marked curve decides. radius, depth and dark floor of the rolled edge."""
-    KIND = dict(shut=(LIP, .013, GAP + .0016), window=(.0030, .010, 0), arch=(.0060, .034, 0), low=(.0080, .060, 0), lamp=(LIP, .020, 0), hole=(.0035, .030, 0), pocket=(.0065, .010, 0))
+    KIND = dict(shut=(LIP, .013, GAP + .0016), window=(.0030, .010, 0), arch=(.0060, .034, 0), low=(.0080, .060, 0), lamp=(LIP, .020, 0), hole=(.0035, .030, 0), pocket=(.0045, .008, 0), recess=(.0040, .018, 0))
     def __init__(self): self.P, self.K = [], []
     def mark(self, kind, P): self.P.append(np.asarray(P)); self.K += [kind] * len(P); return P
     def __call__(self, p):
@@ -67,15 +67,18 @@ def arch_in(chart, c):
     """The arch opening in another chart, run straight down past the lower edge."""
     q = L.arch(c, .006); q = chart.to2d(SIDE.to3d(q[q[:, 1] > .30])); return Polygon(np.vstack([[[q[0, 0], 0]], q, [[q[-1, 0], 0]]]))
 bump = mirror_closed(NOSE, L.BONNET_FRONT[::-1], L.HEAD_IN, L.WING_BUMPER, edge)
-FOG = L.seen("T", [(819 * 0 + 667, 742, "c"), (700, 721), (742, 717), (785, 731), (815, 754), (825, 778, "c"), (790, 784), (740, 779), (695, 763)], True)
+FOG = L.on(NOSE, [(.990, .418, "c"), (.915, .470), (.846, .4865), (.724, .475), (.647, .459), (.604, .433), (.574, .388), (.570, .354), (.597, .3355), (.693, .3345), (.795, .3445), (.905, .3625), (.955, .385)], True)
 fog = NOSE.to2d(EDGE.mark("pocket", FOG)); cut3 = [Polygon(NOSE.to2d(holes3[k])).buffer(.0035 if k != "INTAKE" else .0035) for k in holes3]
-dense += skin(NOSE, bump, [arch_in(NOSE, S.AXLE_F), *cut3, Polygon(fog).buffer(.0065)], NOSE.to2d(SIDE.to3d(offsets(S.AXLE_F, (.018, .030, .045, .062)))), h=.012, err=.0007)
+uu = np.arange(0, 1.0, .011); folds = np.concatenate([np.stack([uu, S.shoulder(uu) + d], 1) for d in (-.022, -.008, -.002, .004, .011, .022, .036)] + [np.stack([uu, S.lower(uu) + d], 1) for d in (-.018, -.006, .000, .006, .016)])
+yy = np.arange(.585, .86, .009); folds = np.concatenate([folds] + [NOSE.to2d(FACE.to3d(np.stack([S.shield(yy) + d, yy], 1))) for d in (-.010, -.003, .003, .012, .026, .042)])
+dense += skin(NOSE, bump, [arch_in(NOSE, S.AXLE_F), *cut3, Polygon(fog).buffer(.0065)], np.concatenate([NOSE.to2d(SIDE.to3d(offsets(S.AXLE_F, (.018, .030, .045, .062)))), folds]), h=.012, err=.0007)
 say("front bumper")
 edge_r = TAIL.to3d(np.stack([np.linspace(1.15, 0, 60), np.interp(np.linspace(1.15, 0, 60), [0, .8, 1.15], [under(-2.2) + .012, under(-1.95) + .012, under(-1.6) + .012])], 1)); EDGE.mark("low", edge_r)
 bump_r = mirror_closed(TAIL, L.BOOT_LOW[::-1], L.TAIL_LOW[::-1], L.TAIL_BUMPER, edge_r)
-dense += skin(TAIL, bump_r, [arch_in(TAIL, S.AXLE_R)], TAIL.to2d(SIDE.to3d(offsets(S.AXLE_R, (.018, .030, .045, .062)))), h=.012, err=.0009)
+PLATE = smooth([(-.30, .589), (.462, .589, "c"), (.448, .560), (.395, .452), (.372, .424), (.330, .412), (.20, .408), (-.30, .408)], .01); recess = EDGE.mark("recess", STERN.to3d(PLATE))
+dense += skin(TAIL, bump_r, [arch_in(TAIL, S.AXLE_R), Polygon(TAIL.to2d(recess)).buffer(.004)], TAIL.to2d(SIDE.to3d(offsets(S.AXLE_R, (.018, .030, .045, .062)))), h=.012, err=.0009)
 say("rear bumper", sum(len(d[2]) for d in dense), "dense triangles")
-panels = thin(dense); say("thinned to", sum(len(p[2]) for p in panels), [len(p[2]) for p in panels])
+panels = [relax(*p, .0009) for p in thin(dense)]; say("thinned to", sum(len(p[2]) for p in panels), [len(p[2]) for p in panels])
 def paint_panels(ps, material="paint", kind=EDGE):
     n = 0
     for V, N, F in ps:
