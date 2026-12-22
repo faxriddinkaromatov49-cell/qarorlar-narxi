@@ -138,7 +138,8 @@ class Car:
                 if m not in mats: mats.append(m)
                 prim = dict(attributes=dict(POSITION=acc(V, "VEC3", 34962, 5126), NORMAL=acc(N, "VEC3", 34962, 5126), COLOR_0=acc(np.repeat(A[:, None], 3, 1), "VEC3", 34962, 5126)),
                             indices=acc(F.reshape(-1), "SCALAR", 34963, 5125), material=mats.index(m))
-                meshes.append(dict(name=group + "-" + m, primitives=[prim])); nodes.append(dict(name=group + "-" + m, mesh=len(meshes) - 1)); kids.append(len(nodes) - 1)
+                meshes.append(dict(name=m + "-" + group, primitives=[prim])); nodes.append(dict(name=m + "-" + group, mesh=len(meshes) - 1))      # not "wheel-…": cars.js takes such names for wheel places
+                kids.append(len(nodes) - 1)
             nodes.append(dict(name=group, children=kids, **({"extras": extras} if group == "car" else {})))
         tops = [i for i, n in enumerate(nodes) if n["name"] in ("car", "wheel")]
         doc = dict(asset=dict(version="2.0", generator="qarorlar-narxi tools/cars3d"), scene=0, scenes=[dict(name=self.name, nodes=tops)], nodes=nodes, meshes=meshes, accessors=accs, bufferViews=views,
