@@ -188,7 +188,7 @@ export async function mount({ el, QN, mode, first = true }) {
   const turnLand = countryside(scene, midZ);
   const car = make(); car.group.rotation.y = Math.PI; scene.add(car.group);
   const half = car.size.length / 2;
-  car.group.children.forEach((m) => { if (m.renderOrder === 4) m.material.color.set("#ffc783"); });      // on dark asphalt the shared light pool looks grey: warmer here
+  car.group.children.forEach((m) => { if (m.renderOrder === 4) m.material.color.set("#ffbb6e"); });      // on dark asphalt the shared light pool looks grey: warmer here
 
   const lane = (o) => { const s = createSlabLane(Object.assign({ x: SLAB.x, z0: 0, pitch: PITCH, gap: GAP, width: SLAB.w, max: total, color: UZ }, o)); widenGlow(s.mesh.material); scene.add(s.mesh); return s; };
   const years = lane({ offColor: "#46527f", off: 0.62 });                           // every year of the timeline; lit ones glow
@@ -221,7 +221,7 @@ export async function mount({ el, QN, mode, first = true }) {
   const flare = paintMesh(1.3, 0.0105, true), litAt = new Array(total).fill(-1e9), FLARE = 230;
   let clock = 0;
   const lamp = (() => {                       // a warm patch that moves with the bumper: it reaches the slabs two metres ahead and is gone after eleven
-    const NX = 7, ND = 16, pos = [], col = [], idx = [], c = new THREE.Color("#ffcf8f"), x0 = SLAB.x - SLAB.w / 2 - 0.05;
+    const NX = 7, ND = 16, pos = [], col = [], idx = [], c = new THREE.Color("#ffc27a"), x0 = SLAB.x - SLAB.w / 2 - 0.05;
     for (let i = 0; i <= ND; i++) for (let j = 0; j <= NX; j++) {
       const d = 0.5 + i / ND * 10.5, x = x0 + j / NX * SLAB.w, wide = 0.7 + 0.36 * d, off = x - CAR_X - 0.6;
       pos.push(x, 0.011, -d); col.push(c.r, c.g, c.b, 0.62 * Math.exp(-off * off / (2 * wide * wide)) * smooth(0.3, 3, d) * Math.exp(-d / 6.5) * (1 - smooth(7, 11, d)));

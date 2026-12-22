@@ -120,19 +120,20 @@ const toRoad = async (page) => {
     const first = await page.evaluate(() => { const s = window.__qnStage.road.state(), closed = QN.delay().filter((r) => !r.open && !r.noAct); return { s, best: Math.max(...closed.map((r) => r.end - r.E)) }; });
     ok("first choice is the longest closed decision", first.s.end - first.s.E === first.best, `${first.s.id}, ${first.best} years`);
     ok("the first drive starts when the picture is on the screen", first.s.moving && first.s.carYear === first.s.E);
-    const run = await page.evaluate(() => {
+    const run = await page.evaluate(async () => {
       const S = window.__qnStage.road, car = S.dev.car, out = []; const m = new S.dev.THREE.Matrix4();
       let z = car.group.position.z, turned = 0, last = null, slip = 0;
       const angle = () => { car.wheels.getMatrixAt(0, m); return Math.atan2(m.elements[6], m.elements[5]); };      // where the wheel's own "up" points now
       last = angle();
       for (let i = 0; i < 900 && S.state().moving; i++) {
-        S.tick(20); S.dev.stage.renderer.getContext().finish(); /* the software renderer must not pile up frames */ const a = angle(); let d = a - last; d = Math.atan2(Math.sin(d), Math.cos(d)); last = a;
+        S.tick(20); S.dev.stage.renderer.getContext().finish(); if (i % 8 === 7) await new Promise((r) => setTimeout(r, 0)); /* the software renderer must not pile up frames, nor hold the page for seconds */ const a = angle(); let d = a - last; d = Math.atan2(Math.sin(d), Math.cos(d)); last = a;
         const dz = Math.abs(car.group.position.z - z); z = car.group.position.z; turned += Math.abs(d);
         const s = S.state(), want = S.dev.at(s.lit[1], car.group.position.x) + 0.12;      // the bumper stands 12 cm before the line of the year up to which the slabs are lit
         slip = Math.max(slip, Math.abs(Math.abs(d) - dz / 0.316)); out.push(Math.abs(z - car.size.length / 2 - want) / 0.7);
       }
-      return { gap: Math.max(...out), steps: out.length, slip, turned };
+      return { gap: Math.max(...out), steps: out.length, slip, turned, alive: !S.dev.stage.renderer.getContext().isContextLost() };
     });
+    ok("the picture survives the drive", run.alive);
     ok("slabs light up exactly to the nose of the car", run.gap < 0.02, `largest gap ${run.gap.toFixed(4)} years in ${run.steps} steps`);
     ok("wheels roll as far as the car moves", run.slip < 0.03, `largest slip ${run.slip.toFixed(4)} rad per step, ${run.turned.toFixed(1)} rad in all`);
 
