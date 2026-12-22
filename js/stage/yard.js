@@ -24,12 +24,13 @@ import { loadLite } from "./cars.js";
 
 const BAY = { w: 2.5, l: 5.2 };                 // one parking bay, metres
 /* cols: cars per row · gap: metres between two lots · strip: free asphalt on each side of the line · safe: where the cars
-   may stand (NDC) · edge: how far beyond the last bays the land dissolves into the evening · size: the poster, px */
+   may stand (NDC) · edge: how far beyond the last bays the land dissolves into the evening ·
+   wave: seconds between one row and the next · speed: metres per second · lampOut: lamp posts outside the lots · size: the poster, px */
 export const SCENES = {
-  l: { cols: 10, gap: 8, strip: 4.4, side: 5.0, pitch: 34, fov: 17, safe: { x0: -0.90, x1: 0.90, y0: -0.93, y1: 0.60 }, edge: 15, size: [1440, 700] },
-  p: { cols: 5, gap: 4.2, strip: 6.4, side: 1.6, pitch: 33, fov: 26, safe: { x0: -0.97, x1: 0.97, y0: -0.95, y1: 0.66 }, edge: 17, size: [780, 1240] }
+  l: { cols: 10, gap: 9, strip: 6.0, side: 4.0, pitch: 31, fov: 14, safe: { x0: -0.93, x1: 0.93, y0: -0.90, y1: 0.57 }, edge: 13, wave: 0.15, speed: 30, lampOut: 2.9, size: [1440, 760] },
+  p: { cols: 5, gap: 4.6, strip: 8.6, side: 0.4, pitch: 27.5, fov: 15, safe: { x0: -0.97, x1: 0.97, y0: -0.94, y1: 0.68 }, edge: 15, wave: 0.085, speed: 52, lampOut: 2.6, size: [780, 1320] }
 };
-const PACE = { hold: 0.35, row: 0.17, col: 0.022, base: 0.75, speed: 27 };     // seconds; metres per second
+const PACE = { hold: 0.35, col: 0.22, base: 0.75 };      // seconds: everybody waits, spread inside a row, the shortest drive
 const REST_LAMP = 0.42;                          // parked abroad, lamps left on at this strength
 
 const rnd = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };   // the same on every machine: the poster must match
@@ -57,6 +58,8 @@ const DRIVE = /* glsl */`
 attribute vec4 aMove;            /* metres to drive (0 = stays), start (s), duration (s), lot */
 uniform vec3 uClock;             /* seconds since the start, one clock per lot */
 uniform float uRest;             /* lamp strength of a car that has arrived */
+/* 0 at home, 1 beyond the line: how much a car shows its uncertain share */
+float qnDoubt() { float t = ( aMove.w < 0.5 ? uClock.x : aMove.w < 1.5 ? uClock.y : uClock.z ) - aMove.y; return smoothstep( 0.30, 0.75, t / aMove.z ); }
 /* x: metres driven, y: push (+1 pulls away, -1 brakes), z: lamps 0..1, w: 1 while driving */
 vec4 qnDrive() {
 	if ( aMove.x <= 0.0 ) return vec4( 0.0 );
@@ -142,10 +145,10 @@ export async function mount({ el, QN, mode, first = true }) {
       for (let r = 0; r < homeRows; r++) for (let c = 0; c < S.cols; c++) {
         const seed = li * 1000 + r * S.cols + c, jx = (rnd(seed + 1) - 0.5) * 0.14, jz = (rnd(seed + 2) - 0.5) * 0.22;
         const x = cx[li] + (c + 0.5 - S.cols / 2) * BAY.w, z = zHome(r), goes = r < deep[c];
-        M.compose(P.set(x + jx, 0, z + jz), Q.setFromAxisAngle(Y, Math.PI + (rnd(seed + 3) - 0.5) * 0.028), ONE); matrix.push(M.clone());
+        M.compose(P.set(x + jx, 0, z + jz), Q.setFromAxisAngle(Y, Math.PI), ONE); matrix.push(M.clone());
         if (goes) {
           const to = deep[c] - 1 - r, metres = z + jz - zAway(to) + (rnd(seed + 4) - 0.5) * 0.2;       // the front car goes farthest
-          const start = PACE.hold + r * PACE.row + Math.abs(c + 0.5 - S.cols / 2) * PACE.col * 10 / S.cols + rnd(seed + 5) * 0.05, dur = PACE.base + metres / PACE.speed;
+          const start = PACE.hold + r * S.wave + Math.abs(c + 0.5 - S.cols / 2) / S.cols * PACE.col + rnd(seed + 5) * 0.05, dur = PACE.base + metres / S.speed;
           longest[li] = Math.max(longest[li], start + dur + 0.5);
           const car = lot.cars[to * S.cols + c];
           move.push(metres, start, dur, li); look.push(car.solid, car.maybe, 0.94 + 0.12 * rnd(seed + 6), 1);
@@ -163,7 +166,7 @@ export async function mount({ el, QN, mode, first = true }) {
     }
 
     /* ── lamp posts stand between the lots, never in front of a car ── */
-    const lampX = [-(halfAll + S.side * 0.72), ...cx.slice(1).map((x) => x - stepX / 2), halfAll + S.side * 0.72];
+    const lampX = [-(halfAll + S.lampOut), ...cx.slice(1).map((x) => x - stepX / 2), halfAll + S.lampOut];
     const lampZ = kind === "l" ? [zFar * 0.52, zNear * 0.60] : [zFar * 0.62, zNear * 0.28, zNear * 0.80];
     const lamps = []; lampZ.forEach((z) => lampX.forEach((x) => lamps.push(new THREE.Vector4(x, z, kind === "l" ? 11.5 : 10, 1))));
     const defines = { LAMP_N: lamps.length }, uLamp = { value: lamps };
@@ -175,15 +178,15 @@ export async function mount({ el, QN, mode, first = true }) {
     carMat.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, U, { uLamp });
       s.vertexShader = s.vertexShader
-        .replace("#include <common>", `#include <common>\n${DRIVE}\nattribute vec3 aPart; attribute vec4 aLook; attribute vec3 aTint;\nvarying vec3 vPart; varying vec4 vLook; varying vec3 vTint; varying vec3 vBody; varying float vLamps; varying vec2 vGround;`)
+        .replace("#include <common>", `#include <common>\n${DRIVE}\nattribute vec3 aPart; attribute vec4 aLook; attribute vec3 aTint;\nvarying vec3 vPart; varying vec4 vLook; varying vec3 vTint; varying vec3 vBody; varying float vLamps; varying float vDoubt; varying vec2 vGround;`)
         .replace("#include <begin_vertex>", `#include <begin_vertex>
           vec4 drive = qnDrive();
           transformed.y += clamp( drive.y, - 1.0, 1.0 ) * transformed.z * 0.016;
           transformed.z += drive.x;
-          vPart = aPart; vLook = aLook; vTint = aTint; vBody = position; vLamps = drive.z;
+          vPart = aPart; vLook = aLook; vTint = aTint; vBody = position; vLamps = drive.z; vDoubt = aLook.x > 0.999 ? 0.0 : qnDoubt();
           vGround = ( modelMatrix * instanceMatrix * vec4( transformed, 1.0 ) ).xz;`);
       s.fragmentShader = s.fragmentShader
-        .replace("#include <common>", `#include <common>\n${LAMPS}\nvarying vec3 vPart; varying vec4 vLook; varying vec3 vTint; varying vec3 vBody; varying float vLamps; varying vec2 vGround;`)
+        .replace("#include <common>", `#include <common>\n${LAMPS}\nvarying vec3 vPart; varying vec4 vLook; varying vec3 vTint; varying vec3 vBody; varying float vLamps; varying float vDoubt; varying vec2 vGround;`)
         .replace("#include <color_fragment>", `
           float paint = smoothstep( 0.35, 0.65, vPart.x ), glassy = ( 1.0 - paint ) * smoothstep( 0.80, 0.95, vBody.y );
           /* a car that is only partly certain: bare dark body, painted from the tail (the side of the line) forward as far as the number goes */
@@ -191,15 +194,15 @@ export async function mount({ el, QN, mode, first = true }) {
           float sure = vLook.x > 0.999 ? 1.0 : smoothstep( - fa, fa, vLook.x - along );
           float maybe = vLook.y > 0.001 ? smoothstep( - fa, fa, vLook.x + vLook.y - along ) * ( 1.0 - sure ) : 0.0;
           float hp = ( vBody.x + vBody.z ) / 0.86, hw = fwidth( hp ) + 1e-4, hatch = smoothstep( - hw, hw, abs( fract( hp ) - 0.5 ) - 0.25 );
-          vec3 body = mix( vec3( 0.022, 0.028, 0.052 ), vTint * vLook.z, max( sure, maybe * hatch ) );
+          vec3 body = mix( vec3( 0.022, 0.028, 0.052 ), vTint * vLook.z, max( max( sure, maybe * hatch ), 1.0 - vDoubt ) );
           diffuseColor.rgb = mix( mix( vec3( 0.010, 0.011, 0.014 ), vec3( 0.006, 0.008, 0.013 ), glassy ), body, paint );`)
-        .replace("#include <roughnessmap_fragment>", "float roughnessFactor = mix( mix( 0.85, 0.12, glassy ), 0.42, paint );")
+        .replace("#include <roughnessmap_fragment>", "float roughnessFactor = mix( mix( 0.85, 0.34, glassy ), 0.42, paint );")
         .replace("#include <emissivemap_fragment>", `
           float tail = smoothstep( 0.75, 0.95, vPart.z ), head = smoothstep( 0.30, 0.45, vPart.z ) * ( 1.0 - tail );
           totalEmissiveRadiance += vec3( 1.0, 0.045, 0.03 ) * tail * ( 0.05 + 2.6 * vLamps ) + vec3( 1.0, 0.86, 0.62 ) * head * 2.4 * vLamps;
           /* the lamp posts, as light from above */
           totalEmissiveRadiance += ( diffuseColor.rgb * 0.62 + 0.012 ) * ${WARM} * qnPool( vGround ) * ( 0.30 + 0.70 * clamp( normalize( ( vec4( normal, 0.0 ) * viewMatrix ).xyz ).y, 0.0, 1.0 ) );`)
-        .replace("#include <aomap_fragment>", "float ao = mix( 0.25, 1.0, vPart.y ); reflectedLight.indirectDiffuse *= ao; reflectedLight.indirectSpecular *= ao * ao;");
+        .replace("#include <aomap_fragment>", "float ao = mix( 0.25, 1.0, vPart.y ); reflectedLight.indirectDiffuse *= ao; reflectedLight.indirectSpecular *= ao * ao * mix( vec3( 1.0 ), vec3( 0.30, 0.42, 0.62 ), glassy );");
     };
     carMat.customProgramCacheKey = () => "qn-yard-car-" + kind;
     const geo = lite.geometry.clone(); geo.setAttribute("aPart", geo.attributes.color); geo.deleteAttribute("color");
@@ -210,7 +213,7 @@ export async function mount({ el, QN, mode, first = true }) {
     let outline = null;
     if (unsure.length) {
       const m = new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { uClock: U.uClock, uRest: U.uRest, uWide: { value: kind === "l" ? 0.085 : 0.12 } },
-        vertexShader: `${DRIVE}\nattribute vec3 aTint; uniform float uWide; varying vec3 vTint;\nvoid main() { vec3 p = position + normal * uWide; p.z += qnDrive().x; vTint = aTint; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4( p, 1.0 ); }`,
+        vertexShader: `${DRIVE}\nattribute vec3 aTint; uniform float uWide; varying vec3 vTint;\nvoid main() { vec3 p = position + normal * uWide * qnDoubt(); p.z += qnDrive().x; vTint = aTint; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4( p, 1.0 ); }`,
         fragmentShader: `varying vec3 vTint; void main() { gl_FragColor = vec4( pow( vTint, vec3( 0.4545 ) ) * 1.04, 1.0 ); }` });
       outline = crowd(geo, m, unsure, 4);
     }
@@ -257,10 +260,10 @@ export async function mount({ el, QN, mode, first = true }) {
           /* light from the posts and from the last glow behind the trees */
           float pool = qnPool( p );
           float glow = smoothstep( 30.0, uEnd.x, p.y ) * exp( - p.x * p.x / 3600.0 );
-          col += vec3( 0.150, 0.094, 0.044 ) * pool * ( 0.70 + 0.55 * mid ) + vec3( 0.085, 0.060, 0.074 ) * glow;
+          col += vec3( 0.255, 0.165, 0.080 ) * pool * ( 0.70 + 0.55 * mid ) + vec3( 0.085, 0.060, 0.074 ) * glow;
           col = mix( col, vec3( 0.66, 0.70, 0.80 ) + vec3( 0.20, 0.12, 0.02 ) * pool, bays * ( 0.55 + 0.45 * min( pool, 1.0 ) ) );
           /* the border: the brightest thing on the ground */
-          float edge = yLine( p.y, 0.34, w.y ), spill = exp( - abs( p.y ) * 0.85 ) * 0.055;
+          float edge = yLine( p.y, 0.40, w.y ), spill = exp( - abs( p.y ) * 0.85 ) * 0.055;
           col += uPaint * spill;
           col = mix( col, uPaint * ( 0.93 + 0.07 * fine ), edge );
           /* beyond the yard: a dark field, then mist */
@@ -320,10 +323,10 @@ export async function mount({ el, QN, mode, first = true }) {
         float trees( float x, float s, float seed ) {
           float h = 0.0;
           for ( int i = - 1; i <= 1; i ++ ) {
-            float c = floor( x * s ) + float( i ), r = yHash( vec2( c, seed ) ), r2 = yHash( vec2( c, seed + 7.0 ) ), group = yNoise( vec2( c * 0.13, seed ) );
-            float d = ( x * s - c - 0.5 - ( r2 - 0.5 ) * 0.7 ) / ( 0.30 + 0.22 * r2 );
-            float tall = smoothstep( 0.34, 0.62, group ) * ( 0.55 + 0.45 * r );
-            h = max( h, tall * pow( max( 1.0 - d * d, 0.0 ), 0.42 ) );
+            float c = floor( x * s ) + float( i ), r = yHash( vec2( c, seed ) ), r2 = yHash( vec2( c, seed + 7.0 ) ), row = yNoise( vec2( c * 0.11, seed ) );
+            float d = abs( x * s - c - 0.5 - ( r2 - 0.5 ) * 0.5 ) / ( 0.34 + 0.20 * r2 );
+            float slim = smoothstep( 0.42, 0.60, row ) * ( 0.62 + 0.38 * r );                 /* poplars stand in rows, with gaps */
+            h = max( h, slim * pow( max( 1.0 - d, 0.0 ), 0.38 ) );
           }
           return h;
         }
@@ -333,7 +336,7 @@ export async function mount({ el, QN, mode, first = true }) {
           float cl = yNoise( vec2( x * 1.3 + 4.0, v * 7.0 ) ) * 0.65 + yNoise( vec2( x * 3.4, v * 17.0 + 7.0 ) ) * 0.35;
           c = mix( c, mix( QN_S3, QN_MAUVE, 0.55 ), smoothstep( 0.55, 0.8, cl ) * smoothstep( 0.25, 0.6, v ) * 0.28 );
           float px = fwidth( v );
-          float far = trees( x, 11.0, 3.0 ) * 0.30 + 0.035, near = trees( x + 5.0, 6.0, 19.0 ) * 0.44 + 0.02 * yNoise( vec2( x * 9.0, 1.0 ) );
+          float hedge = yNoise( vec2( x * 9.0, 1.0 ) ), far = max( trees( x, 46.0, 3.0 ) * 0.22, 0.02 + 0.05 * hedge ), near = max( trees( x + 5.0, 26.0, 19.0 ) * 0.36, 0.05 * yNoise( vec2( x * 5.0, 9.0 ) ) * yNoise( vec2( x * 23.0, 4.0 ) ) );
           vec3 mist = qnSkyAt( 0.2, vN.x * 40.0 );
           c = mix( c, mix( vec3( 0.110, 0.128, 0.215 ), mist, 0.45 ), ( 1.0 - smoothstep( far - px, far + px, v ) ) );
           c = mix( c, mix( vec3( 0.066, 0.080, 0.140 ), mist, 0.12 ), ( 1.0 - smoothstep( near - px, near + px, v ) ) );
@@ -372,9 +375,10 @@ export async function mount({ el, QN, mode, first = true }) {
   function placeLabels() {
     if (!built || !sides.length) return;
     const b = built, at = (n, p) => { n.style.left = (p[0] * 100).toFixed(3) + "%"; n.style.top = (p[1] * 100).toFixed(3) + "%"; };
-    tags.forEach((n, i) => { const deep = Math.ceil(lots[i].cars.length / b.S.cols); at(n, project(b.cx[i], 0, b.zAway(deep - 1) - BAY.l / 2 - 0.9)); });
-    const x = b.cx[0] - b.lotW / 2;
-    at(sides[0], project(x, 0, -b.S.strip * 0.56)); at(sides[1], project(x, 0, b.S.strip * 0.60));
+    tags.forEach((n, i) => { const deep = Math.ceil(lots[i].cars.length / b.S.cols); at(n, project(b.cx[i], 0, b.zAway(deep - 1) - BAY.l / 2 - 2.6)); });
+    const x = b.cx[0] - b.lotW / 2, out = b.kind === "l";        // beside the first lot, or (phones) in the free strip in front of it
+    at(sides[0], project(x - (out ? 1.6 : 0), 0, -b.S.strip * (out ? 0.60 : 0.66))); at(sides[1], project(x - (out ? 1.6 : 0), 0, b.S.strip * (out ? 0.55 : 0.50)));
+    labels.classList.toggle("beside", out);
   }
 
   /* ───────────────────────── the one movement ───────────────────────── */

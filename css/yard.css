@@ -1,33 +1,34 @@
 /* Qarorlar narxi · css/yard.css · eksport sahnasi: "100 mashina" (#stage-yard). Egasi: E.
    Ikki tarkib: --yard:l (qatorda o'nta mashina) va --yard:p (telefon, qatorda beshta). Har tarkibda rasm nisbati
    doim bir xil, shuning uchun afisha (poster) va birinchi jonli kadr har qanday kenglikda bitta rasm bo'ladi.
-   Yozuvlar HTML: o'rnini js/stage/yard.js sahnadagi nuqtalardan hisoblab qo'yadi. */
-#mashina { overflow-x: clip; }        /* sahna ekran enicha: aylantirish chizig'i eni yon tomonga siljish bermasin */
+   Yozuvlar HTML: o'rnini js/stage/yard.js sahnadagi nuqtalardan hisoblab qo'yadi, kattaligi rasm eniga qarab (cqi) o'zgaradi. */
+#mashina { overflow-x: clip; }        /* sahna ekran enicha: sahifa yon tomonga siljimasin */
 .yard { display: none; }
 .try3d .yard { display: block; margin-top: var(--s6); }
 .no3d-yard .yard { display: none; }
 
 .yard .stage {
-  --yard: l;
-  position: relative; width: 100vw; max-width: 120rem; margin-inline: 50%; translate: -50% 0; aspect-ratio: 1440 / 700; overflow: hidden; cursor: pointer;
-  background: url(../img/poster/yard-l.webp) 50% 50% / 100% 100% no-repeat;
-  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 9%, #000 88%, transparent 100%);
-  mask-image: linear-gradient(180deg, transparent 0, #000 9%, #000 88%, transparent 100%);
+  --yard: l; --afisha: url(../img/poster/yard-l.webp);
+  --chet: linear-gradient(180deg, transparent 0, #000 9%, #000 95%, transparent 100%);      /* rasm sahifa foniga singib ketadi */
+  position: relative; width: 100vw; max-width: 120rem; margin-inline: 50%; translate: -50% 0; aspect-ratio: 1440 / 760; overflow: hidden; cursor: pointer; container-type: inline-size;
 }
+.yard .stage::before, .yard .stage canvas { -webkit-mask-image: var(--chet); mask-image: var(--chet); }
+.yard .stage::before { content: ""; position: absolute; inset: 0; background: var(--afisha) 50% 50% / 100% 100% no-repeat; }
 .yard .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; opacity: 0; transition: opacity .4s linear; }
 .yard .stage.is-live canvas { opacity: 1; }
 
 /* ───────── yozuvlar ───────── */
 .yard-labels { position: absolute; inset: 0; pointer-events: none; font-family: var(--f-ui); line-height: 1.2; color: var(--ink); }
 .yard-side, .yard-tag { position: absolute; white-space: nowrap; }
-.yard-side { translate: 0 -50%; font-weight: 600; font-size: 1rem; }
-.yard-tag { display: grid; justify-items: center; gap: 6px; translate: -50% -100%; }
-.yard-who { font-weight: 800; font-size: 1.0625rem; }
-.yard-who small { margin-left: .4em; font-weight: 400; font-size: .875em; color: var(--ink-2); }
+.yard-side { translate: 0 -50%; font-weight: 600; font-size: clamp(.8125rem, 1.3cqi, 1.125rem); }
+.yard-labels.beside .yard-side { translate: -100% -50%; }
+.yard-tag { display: grid; justify-items: center; gap: clamp(4px, .55cqi, 8px); padding-bottom: 5px; translate: -50% -100%; }
+.yard-who { font-weight: 800; font-size: clamp(.875rem, 1.35cqi, 1.1875rem); }
+.yard-who small { margin-left: .35em; font-weight: 400; font-size: .9em; color: var(--ink-2); }
 .yard-plate { display: inline-flex; align-items: stretch; overflow: hidden; line-height: 1; color: var(--asfalt); background: var(--belgi); border: 2px solid var(--asfalt); border-radius: var(--r-plate); box-shadow: 0 0 0 2px var(--belgi); }
 .yard-plate .yc { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 0 .4rem; font-weight: 800; font-size: .6875rem; letter-spacing: .02em; background: var(--c); border-right: 2px solid var(--asfalt); }
 .yard-plate .yc i { width: 8px; height: 8px; border: 2px solid var(--asfalt); border-radius: 50%; }
-.yard-plate .yv { padding: .15em .34em .07em; font-family: var(--f-xc); font-weight: 800; font-size: 2.125rem; letter-spacing: .02em; font-variant-numeric: lining-nums; }
+.yard-plate .yv { padding: .15em .34em .07em; font-family: var(--f-xc); font-weight: 800; font-size: clamp(1.375rem, 2.7cqi, 2.625rem); letter-spacing: .02em; font-variant-numeric: lining-nums; }
 
 /* ───────── rasm tagidagi izoh ───────── */
 .yard-note { display: grid; gap: var(--s2); margin-top: var(--s3); font-family: var(--f-ui); font-size: .9375rem; line-height: 1.45; color: var(--ink-2); }
@@ -35,10 +36,15 @@
 .yard-note .yard-key { font-weight: 600; font-size: 1.0625rem; color: var(--ink); }
 
 @media (max-width: 640px) {
-  .yard .stage { --yard: p; max-width: 27.5rem; aspect-ratio: 780 / 1240; background-image: url(../img/poster/yard-p.webp); }
+  .yard .stage { --yard: p; --afisha: url(../img/poster/yard-p.webp); max-width: 27.5rem; aspect-ratio: 780 / 1320; }
   .yard-side { font-size: .875rem; }
-  .yard-who { font-size: .9375rem; }
-  .yard-plate .yv { font-size: 1.625rem; }
+  .yard-tag { gap: 5px; }
+  .yard-who { display: grid; justify-items: center; font-size: .9375rem; line-height: 1.15; }
+  .yard-who small { margin: 0; font-size: .875rem; }
+  .yard-plate .yc { width: 9px; padding: 0; font-size: 0; }
+  .yard-plate .yc i { display: none; }
+  .yard-plate .yv { padding-inline: .28em; font-size: 1.375rem; }
 }
-@media (prefers-reduced-motion: reduce) { .yard .stage { background-image: none; } }      /* afishada hamma mashina uyda: harakatsiz holatda u ko'rsatilmaydi */
-.motion-off .yard .stage { background-image: none; }
+/* Afishada hamma mashina hali uyda. Harakat kamaytirilgan holatda sahna darrov yakuniy ko'rinishda ochiladi, afisha ko'rsatilmaydi. */
+@media (prefers-reduced-motion: reduce) { .yard .stage { --afisha: none; } }
+.motion-off .yard .stage { --afisha: none; }
