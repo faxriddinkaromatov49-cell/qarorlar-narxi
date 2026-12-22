@@ -14,7 +14,8 @@
  * paper   in print the bars are open and the scene is gone; for screen readers the three numbers are there from the start
  * street  only the picture that is shown is loaded: the queue with 3D on, the owner's illustration without
  * start   the cars set off when about 80 percent of the picture is on the screen, not before; a window too low for that starts it too
- * widths  320 to 1920 px: every one of the 300 cars is visible, no label covers a car, no label leaves the picture or
+ * widths  320 to 1920 px: every one of the 300 cars is visible, the cars beyond the line cover the share of the paint that they are of the hundred
+ *         (within 3 points: 64 cars must look like 64 percent, not like one half), no label covers a car, no label leaves the picture or
  *         touches another one or comes nearer than 12 px to its edge, the side words stand inside the page margin wherever the first lot leaves
  *         room for them, label text has a contrast of at least 4.5 : 1 against the pixels behind it
  * drive   no car touches the one in front of it at any time, nobody moves sideways, everybody arrives in his own bay
@@ -44,7 +45,7 @@ function census() {
   b.cars.material = old; hidden.forEach(([n, v]) => { n.visible = v; }); rt.dispose(); id.dispose();
   const line = d.project(0, 0, 0)[1] * h, seen = new Map(), at = new Int16Array(W * H);
   for (let i = 0; i < W * H; i++) { const c = px[i * 4] + px[i * 4 + 1] * 256; if (!c) continue; const yy = h - (Math.floor(i / W) + 0.5) / k, s = seen.get(c) || { n: 0, sum: 0 }; s.n++; s.sum += yy; seen.set(c, s); at[(H - 1 - Math.floor(i / W)) * W + i % W] = c; }
-  const lots = window.QN.exports().map((e, li) => { let beyond = 0, home = 0, least = Infinity; for (let i = li * 100; i < li * 100 + 100; i++) { const s = seen.get(i + 1); if (!s) { least = 0; continue; } least = Math.min(least, s.n / k / k); if (s.sum / s.n < line) beyond++; else home++; } return { id: e.id, beyond, home, least: +least.toFixed(1) }; });
+  const lots = window.QN.exports().map((e, li) => { let beyond = 0, home = 0, least = Infinity, over = 0, all = 0; for (let i = li * 100; i < li * 100 + 100; i++) { const s = seen.get(i + 1); if (!s) { least = 0; continue; } least = Math.min(least, s.n / k / k); all += s.n; if (s.sum / s.n < line) { beyond++; over += s.n; } else home++; } return { id: e.id, beyond, home, least: +least.toFixed(1), share: +(100 * over / all).toFixed(1) }; });
   const box = d.stage.el.getBoundingClientRect(), labels = [];
   d.stage.el.querySelectorAll(".yard-side, .yard-who, .yard-plate").forEach((n) => {
     const q = n.getBoundingClientRect(), ring = n.className === "yard-plate" ? 2 : 0, x0 = q.left - box.left - ring, y0 = q.top - box.top - ring, x1 = q.right - box.left + ring, y1 = q.bottom - box.top + ring;
@@ -167,9 +168,9 @@ function contrast() {
       const least = Math.min(...r.rest.lots.map((l) => l.least)), L = r.rest.labels, hits = [];
       L.forEach((a, i) => L.slice(i + 1).forEach((b) => { if (a.x0 < b.x1 - 0.5 && b.x0 < a.x1 - 0.5 && a.y0 < b.y1 - 0.5 && b.y0 < a.y1 - 0.5) hits.push(a.text + " x " + b.text); }));
       const cover = L.filter((l) => l.cover > 0).map((l) => `${l.text}: ${l.cover} px`), atHome = r.home.labels.filter((l) => l.cover > 0).map((l) => `${l.text}: ${l.cover} px`);
-      const outside = L.filter((l) => l.x0 < 12 || l.y0 < 12 || l.x1 > r.rest.w - 12 || l.y1 > r.rest.h - 12).map((l) => `${l.text} ${l.x0.toFixed(1)}..${l.x1.toFixed(1)} x ${l.y0.toFixed(1)}..${l.y1.toFixed(1)}`).concat(L.filter((l) => /yard-side/.test(l.cls) && r.lot - r.margin > 100 && l.x0 < r.margin - 1).map((l) => `${l.text} ${(r.margin - l.x0).toFixed(0)} px outside the margin`)), tiny = L.filter((l) => l.small < 13).map((l) => `${l.text} ${l.size}/${l.small}`), low = r.con.filter((c) => c.p95 < 4.5);
-      say(least >= 20 && !cover.length && !atHome.length && !hits.length && !outside.length && !tiny.length && !low.length && r.over <= 0 && !page.logs.length, `${w} px`,
-        `smallest visible car ${least} px², lowest contrast ${Math.min(...r.con.map((c) => c.p95))}, smallest text ${Math.min(...L.map((l) => l.small)).toFixed(1)} px, side words from ${Math.min(...L.filter((l) => /yard-side/.test(l.cls)).map((l) => l.x0)).toFixed(0)} px (margin ${r.margin.toFixed(0)})` + [["covers cars", cover], ["covers cars before the drive", atHome], ["overlap", hits], ["outside", outside], ["under 13 px", tiny], ["low contrast", low.map((c) => c.text + " " + c.p95)], ["log", page.logs]].filter((x) => x[1].length).map((x) => ` · ${x[0]}: ${x[1].join("; ")}`).join("") + (r.over > 0 ? ` · page ${r.over} px too wide` : ""));
+      const outside = L.filter((l) => l.x0 < 12 || l.y0 < 12 || l.x1 > r.rest.w - 12 || l.y1 > r.rest.h - 12).map((l) => `${l.text} ${l.x0.toFixed(1)}..${l.x1.toFixed(1)} x ${l.y0.toFixed(1)}..${l.y1.toFixed(1)}`).concat(L.filter((l) => /yard-side/.test(l.cls) && r.lot - r.margin > 100 && l.x0 < r.margin - 1).map((l) => `${l.text} ${(r.margin - l.x0).toFixed(0)} px outside the margin`)), tiny = L.filter((l) => l.small < 13).map((l) => `${l.text} ${l.size}/${l.small}`), low = r.con.filter((c) => c.p95 < 4.5), wrong = r.rest.lots.filter((l) => Math.abs(l.share - l.beyond) > 3).map((l) => `${l.beyond} cars cover ${l.share} %`);
+      say(least >= 20 && !cover.length && !atHome.length && !hits.length && !outside.length && !tiny.length && !low.length && !wrong.length && r.over <= 0 && !page.logs.length, `${w} px`,
+        `${r.rest.lots[0].beyond} cars cover ${r.rest.lots[0].share} % of the paint, smallest visible car ${least} px², lowest contrast ${Math.min(...r.con.map((c) => c.p95))}, smallest text ${Math.min(...L.map((l) => l.small)).toFixed(1)} px, side words from ${Math.min(...L.filter((l) => /yard-side/.test(l.cls)).map((l) => l.x0)).toFixed(0)} px (margin ${r.margin.toFixed(0)})` + [["covers cars", cover], ["covers cars before the drive", atHome], ["overlap", hits], ["outside", outside], ["under 13 px", tiny], ["low contrast", low.map((c) => c.text + " " + c.p95)], ["wrong share", wrong], ["log", page.logs]].filter((x) => x[1].length).map((x) => ` · ${x[0]}: ${x[1].join("; ")}`).join("") + (r.over > 0 ? ` · page ${r.over} px too wide` : ""));
       await shut(page);
     }
 
