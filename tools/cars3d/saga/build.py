@@ -1,6 +1,6 @@
 """Builds 3d/saga.glb: python build.py [--fast]    (see README.md)"""
 import os, sys, time
-import numpy as np, shapely
+import numpy as np, shapely, shapely.affinity
 from shapely.geometry import Polygon, LineString, Point, box
 from shapely.ops import unary_union
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, HERE + "/../lib"]
@@ -42,7 +42,9 @@ doors[1] = np.concatenate([doors[1], [doors[1][-1] + [0, -.012]]])
 low_door = smooth(np.concatenate([[doors[2][-1]], SIDE.flat(np.array([[.805, .352, -.5], [.805, .349, 0], [.803, .345, .4]])), [doors[0][-1]]]), .001)
 flap = rounded(Polygon(SIDE.flat(C["flap"])), .018)
 lines = [LineString(d) for d in doors] + [LineString(low_door), flap.exterior]
-panel = region.buffer(-GAP).difference(unary_union([l.buffer(GAP) for l in lines])).difference(dlo.buffer(.001))
+def cup(z, y): c = SIDE.flat(np.array([[.80, y, z], [.80, y, z + .05]])); d = c[1] - c[0]; return shapely.affinity.rotate(shapely.affinity.scale(Point(c[0] + d * -.1).buffer(1, quad_segs=8), .070, .027), np.degrees(np.arctan2(d[1], d[0])))
+cups = [cup(-.005, .832), cup(-1.066, .897)]
+panel = region.buffer(-GAP).difference(unary_union([l.buffer(GAP) for l in lines])).difference(dlo.buffer(.001)).difference(unary_union(cups))
 panel = [p for p in polys(panel) if p.area > 3e-4]
 _zz = np.linspace(-2.3, 2.3, 231); _w = lambda y: SIDE.flat(np.stack([shape.width(y, _zz), y, _zz], 1))[:, 1]
 _g = [shape.Curve(np.stack([_zz, _w(y)], 1)[::3].tolist(), .03) for y in (shape.floor(_zz), .395 + .012 * _zz, shape.crease_y(_zz), shape.belt_y(_zz))]
@@ -54,11 +56,12 @@ def rows(u, base=False):                                       # rows of vertice
 skin(SIDE, shapely.MultiPolygon(panel), "paint", "side", grid=(.014, .006), err=.0007, nw=.0095, rows=rows, edge=.005, lipped=dict(one=True, tol=.0008))
 skin(SIDE, unary_union([l.buffer(.008) for l in lines]).union(LineString(front_cut).buffer(.009)).union(LineString(back_cut).buffer(.009)).difference(dlo.buffer(.002)).difference(hole), "gap", "gapside", lipped=None, off=-.0088, err=.004, nw=.001)
 
+for c in cups: skin(SIDE, c.buffer(.0035), "paint", "cup", lipped=None, off=lambda q, d: -.0025 - .013 * shape.step(d / .020), err=.0014, nw=.003, grid=(.007, .006))
 # side windows: black frame, B-pillar, divider, mirror patch, then the panes
 bp = Polygon(np.concatenate([fl(SIDE, C["bpR"])[0] + [[0, .05], [0, -.05]], rev(fl(SIDE, C["bpF"])[0] + [[0, .05], [0, -.05]])]))
 qd = fl(SIDE, C["qdiv"])[0]; qd = LineString([qd[0] + (qd[0] - qd[1]) * .3, qd[1] + (qd[1] - qd[0]) * .3]).buffer(.0055)
 sail = Polygon(SIDE.flat(np.array([[.68, 1.07, .60], [.70, .85, .62], [.74, .80, .95], [.68, 1.2, .95]])))
-panes = rounded(dlo.buffer(-.013).difference(unary_union([bp, qd, sail])), .006)
+panes = unary_union([rounded(g, .006) for g in polys(dlo.buffer(-.013).difference(unary_union([bp, qd, sail])))])
 skin(SIDE, dlo.buffer(-.001).difference(panes.buffer(.0005)), "rubber", "frame", lipped=dict(r=.0012, depth=.029, one=True, tol=.0014), off=-.0025, err=.0010, nw=.004)
 skin(SIDE, panes.buffer(.001), "glass", "sideglass", lipped=None, off=-.0060, err=.0008, nw=.02, f=shape.side_glass)
 
@@ -71,12 +74,12 @@ def topline(P): return P[:, [0, 2]]
 hood = Polygon(np.concatenate([smooth(topline(C["grilleTop"])[::-1]), smooth(topline(C["lampTop"])), smooth(topline(hood_side)), rev(topline(curve_top(hood_back, .640)))])).buffer(0)
 def inset(p, g=GAP):                                       # shrink, but not along the middle line
     m = shapely.affinity.scale(p, -1, 1, origin=(0, 0)); return unary_union([p.buffer(1e-4), m.buffer(1e-4)]).buffer(-g - 1e-4).intersection(half)
-import shapely.affinity
 skin(TOP, inset(hood), "paint", "hood", err=.0005, nw=.016, lipped=dict(one=True))
 screen = Polygon(np.concatenate([topline(curve_top(ws_low, .646)), smooth(topline(ws_side)), rev(topline(curve_top(ws_top, .523)))])).buffer(0)
 back = Polygon(np.concatenate([topline(curve_top(rw_low, .572)), smooth(topline(rw_side)), rev(topline(curve_top(rw_top, .520)))])).buffer(0)
 for p, n, w in ((screen, "screen", (.030, .022)), (back, "rear", (.034, .030))):
     pane = rounded(inset(p, w[0]), .02) if False else inset(p, w[0]); pane = inset(rounded(unary_union([pane, shapely.affinity.scale(pane, -1, 1, origin=(0, 0))]).buffer(.0005), .035).intersection(half), 0)
+    skin(TOP, p.difference(pane.buffer(.011)), "interior", n + "inside", lipped=None, off=-.012, err=.003, nw=.001, f=shape.screen_glass, flip=True, grid=(.02, .02), edge=.015)
     skin(TOP, inset(p, .003).difference(pane.buffer(.0004)), "gloss-black", n + "edge", lipped=None, off=-.0028, err=.0008, nw=.01, f=shape.screen_glass); skin(TOP, pane, "glass", n, lipped=None, off=-.0030, err=.0008, nw=.02, f=shape.screen_glass)
 roof = Polygon(np.concatenate([topline(curve_top(ws_top, .523)), topline(gutter), rev(topline(curve_top(rw_top, .520)))])).buffer(0); skin(TOP, inset(roof), "paint", "roof", err=.0008, nw=.008, lipped=dict(one=True, depth=.027, tol=.001))
 skin(TOP, roof.buffer(.012).intersection(half), "interior", "headliner", lipped=None, off=-.026, err=.004, nw=.001, flip=True, grid=(.03, .03), edge=.02)
@@ -222,9 +225,9 @@ for i in range(4): a = np.pi / 4 + i * np.pi / 2; V, F = lathe([(.066, .0068), (
 
 # ───────── wheel wells, floor, dark inside ─────────
 for zc in (ZF, ZR):
-    t = np.radians(np.linspace(-9, 189, 15)); ring = lambda x, r: np.stack([np.full(15, x), YW + r * np.sin(t), zc + r * np.cos(t)], 1)
-    V = np.concatenate([ring(.838, .3475), ring(.60, .352), ring(.50, .352)]); V[:15, 0] = np.minimum(SIDE.lift(SIDE.flat(ring(.838, .3475)))[:, 0] - .006, .838); i = np.arange(14); F = np.concatenate([np.stack([i + k * 15, i + k * 15 + 1, i + (k + 1) * 15 + 1], 1) for k in (0, 1)] + [np.stack([i + k * 15, i + (k + 1) * 15 + 1, i + (k + 1) * 15], 1) for k in (0, 1)]); F = np.concatenate([F, np.stack([np.full(13, 30), 30 + i[1:] + 1, 30 + i[1:]], 1)])
-    fn = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); inw = (V[F].mean(1) - [.7, YW, zc]); inw[:, 0] *= .2; F = np.where(((fn * inw).sum(1) > 0)[:, None], F[:, ::-1], F); car.add("well", "gap", V, F, mirror=True); K = F[(V[F].mean(1)[:, 1] < .46)]; car.add("wellback", "gap", (V - [0, YW, zc]) * [1, 1.012, 1.012] + [0, YW, zc], K[:, ::-1], mirror=True)
+    t = np.radians(np.linspace(-11, 189, 15) if zc > 0 else np.linspace(-7, 171, 15)); ring = lambda x, r: np.stack([np.full(15, x), YW + r * np.sin(t), zc + r * np.cos(t)], 1)
+    V = np.concatenate([ring(.838, .3512), ring(.60, .354), ring(.50, .354)]); V[:15, 0] = np.minimum(SIDE.lift(SIDE.flat(ring(.838, .3512)))[:, 0] - .0085, .838); i = np.arange(14); F = np.concatenate([np.stack([i + k * 15, i + k * 15 + 1, i + (k + 1) * 15 + 1], 1) for k in (0, 1)] + [np.stack([i + k * 15, i + (k + 1) * 15 + 1, i + (k + 1) * 15], 1) for k in (0, 1)]); F = np.concatenate([F, np.stack([np.full(13, 30), 30 + i[1:] + 1, 30 + i[1:]], 1)])
+    fn = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); inw = (V[F].mean(1) - [.7, YW, zc]); inw[:, 0] *= .2; F = np.where(((fn * inw).sum(1) > 0)[:, None], F[:, ::-1], F); car.add("well", "gap", V, F, mirror=True); K = F[(V[F].mean(1)[:, 1] < .46)]; car.add("wellback", "gap", (V - [0, YW, zc]) * [1, 1.012, 1.012] + [-.004, YW, zc], K[:, ::-1], mirror=True)
 import trimesh
 from skimage.measure import marching_cubes
 h = .045; gx, gy, gz = np.arange(-.02, .90, h), np.arange(.14, 1.12, h), np.arange(-2.25, 2.25, h); G = np.stack(np.meshgrid(gx, gy, gz, indexing="ij"), -1); Q = G.reshape(-1, 3)
@@ -243,7 +246,7 @@ def taper(V): V = V.copy(); k = V[:, 0] / .085; V[:, 1] *= 1 - .10 * k; V[:, 2] 
 V, F = blob([.832, .990, .790], [.085, .058, .050], 3.6, 16, 8, taper); car.add("mirror", "trim", V, F, mirror=True, angle=60)
 V, F = sweep(np.array([[.700, .925, .800], [.745, .930, .790], [.790, .950, .780]]), [0, 0, 1], rr(.016, .030, .008, 2)); car.add("mirrorfoot", "trim", V, F, mirror=True, angle=50)
 for n, z, y in (("handf", -.005, .832), ("handr", -1.066, .897)):
-    q = SIDE.flat(np.array([[.80, y, z + d] for d in (.092, .070, .035, 0, -.035, -.070, -.092)])); P, N = on(SIDE, q, [.004, .016, .024, .026, .024, .016, .004]); V, F = sweep(P, N, rr(.0125, .0075, .006, 2)); car.add(n, "trim", V, F, mirror=True, angle=50)
+    q = SIDE.flat(np.array([[.80, y, z + d] for d in (.092, .070, .035, 0, -.035, -.070, -.092)])); P, N = on(SIDE, q, [.006, .0135, .0175, .0185, .0175, .0135, .006]); V, F = sweep(P, N, rr(.0125, .0070, .006, 2), scale=np.array([.75, .95, 1, 1, 1, .95, .75])); car.add(n, "trim", V, F, mirror=True, angle=50)
 q = np.array([[-.02, 1.052], [-.20, 1.005], [-.40, .925]]); 
 def wiper(name, base, tip, arm):
     P = TOP.lift(np.linspace(arm, tip, 7)); V, F = sweep(P + shape.normal(P) * .012, shape.normal(P), rr(.006, .008, .003, 2)); car.add(name + "blade", "trim", V, F)
