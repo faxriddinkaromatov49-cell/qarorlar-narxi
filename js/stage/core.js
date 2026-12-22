@@ -252,8 +252,9 @@ export function createStage(el, opts = {}) {
   }
   function loop(ts) {
     raf = 0;
-    if (manual || !awake()) { lastTs = 0; return; }
-    const dt = lastTs ? Math.min(ts - lastTs, 64) : 16.7;
+    if (manual || !awake() || (!dirty && !tweens.size)) { lastTs = 0; return; }   // e.g. a resize already drew this state
+    if (measure()) resizers.forEach((f) => f(size));                             // a pending layout change is drawn in this same frame
+    const dt = lastTs ? Math.min(ts - lastTs, 1000) : 16.7;   // real time: on a slow machine a move has fewer frames, not a longer duration
     if (lastTs && tweens.size) {            // DPR steps down (never up) when animated frames are slow
       slow.push(ts - lastTs);
       if (slow.length >= 14) { const avg = slow.reduce((a, b) => a + b, 0) / slow.length; slow = [];
@@ -823,7 +824,8 @@ export function createGroundLabels(stage, opts = {}) {
     geo.attributes.position.needsUpdate = true; geo.setDrawRange(0, items.length * 6);
     paint(); stage.invalidate();
     const mine = ++token_;
-    fontsReady([o.font]).then(() => { if (mine === token_) { paint(); stage.invalidate(); } });
+    if (!(document.fonts && document.fonts.check && document.fonts.check(o.font)))      // the web font is still on its way: paint again when it lands
+      fontsReady([o.font]).then(() => { if (mine === token_) { paint(); stage.invalidate(); } });
   }
   function setAlpha(i, a) {
     if (i >= o.max || col[i * 16 + 3] === a) return;

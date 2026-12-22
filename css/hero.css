@@ -4,7 +4,7 @@
    shuning uchun canvas afisha o'rniga kelganda sahifa siljimaydi. .safe: kamera yo'laklarni sig'diradigan bo'sh joy. */
 
 main > section.hero {
-  --win-h: clamp(19rem, 100vh - var(--hh) - 24rem, 27rem);   /* yo'l ko'rinadigan oyna (telefon) */
+  --win-h: clamp(15.5rem, 100vh - var(--hh) - 24rem, 27rem);   /* yo'l ko'rinadigan oyna (telefon) */
   --under: 8.5rem;                 /* rasm belgilar tagida yana shuncha davom etadi va so'nadi */
   --pl: 2.25rem;                   /* raqam belgisi harfi */
   --poster: p; --poster-x: 50%; --poster-y: 50%;
@@ -13,9 +13,10 @@ main > section.hero {
   position: relative; isolation: isolate; display: grid; margin: 0; padding: 0 0 var(--s7); max-width: none;
   grid-template-columns: [full-start] minmax(var(--pad), 1fr) [content-start copy-start road-start] minmax(0, var(--max)) [content-end copy-end road-end] minmax(var(--pad), 1fr) [full-end];
 }
-@supports (height: 1svh) { main > section.hero { --win-h: clamp(19rem, 100svh - var(--hh) - 24rem, 27rem); } }
+@supports (height: 1svh) { main > section.hero { --win-h: clamp(15.5rem, 100svh - var(--hh) - 24rem, 27rem); } }
 .hero > * { grid-column: content; min-width: 0; position: relative; z-index: 1; }
 .hero p { max-width: none; }
+.hero p.plate { max-width: 100%; }
 
 /* ───────── sahna qutisi, afisha, canvas ───────── */
 .hero > .stage {
@@ -29,7 +30,9 @@ main > section.hero {
 .hero > .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; opacity: 0; transition: opacity .55s linear; touch-action: pan-y; }
 .hero > .stage.is-live canvas { opacity: 1; }
 .hero > .stage::after { content: ""; position: absolute; inset: 0; pointer-events: none;      /* sarlavha osmon ustida o'qilishi uchun */
-  background: linear-gradient(180deg, rgb(13 19 38 / .5) 0, rgb(13 19 38 / .22) 9rem, rgb(13 19 38 / 0) 15rem); }
+  background:
+    linear-gradient(0deg, rgb(13 19 38 / .82) 0, rgb(13 19 38 / .74) calc(var(--under) - .5rem), rgb(13 19 38 / 0) calc(var(--under) + 2rem)),   /* belgilar tagi */
+    linear-gradient(180deg, rgb(13 19 38 / .5) 0, rgb(13 19 38 / .22) 9rem, rgb(13 19 38 / 0) 15rem); }
 html.no3d .hero > .stage, html.no3d .hero > .safe, html:not(.try3d) .hero > .stage, html:not(.try3d) .hero > .safe { display: none; }
 .hero > .safe { visibility: hidden; pointer-events: none; }
 
@@ -188,7 +191,9 @@ html:not(.try3d) .hero .fixed { grid-row: 7; margin: var(--s3) 0 0; }
     grid-template-columns: [full-start] minmax(var(--pad), 1fr) var(--bleed) [content-start copy-start] calc(var(--cw) * .42) [copy-end road-start] calc(var(--cw) * .58) [content-end] var(--bleed) [road-end] minmax(var(--pad), 1fr) [full-end];
   }
   .hero > .stage { background-image: url(../img/poster/hero-l.webp), linear-gradient(180deg, #162039 0, #27345a 12%, #4a5488 22%, var(--ufq-1) 27%, var(--ufq-2) 29%, #1c2233 29.4%, var(--asfalt) 70%); }
-  .hero > .stage::after { background: linear-gradient(90deg, rgb(13 19 38 / .8) 0, rgb(13 19 38 / .68) 26%, rgb(13 19 38 / .3) 44%, rgb(13 19 38 / 0) 58%); }
+  .hero > .stage::after { background:
+    linear-gradient(0deg, rgb(13 19 38 / .82) 0, rgb(13 19 38 / .74) calc(var(--under) - .5rem), rgb(13 19 38 / 0) calc(var(--under) + 2rem)),
+    linear-gradient(90deg, rgb(13 19 38 / .86) 0, rgb(13 19 38 / .78) 28%, rgb(13 19 38 / .46) 43%, rgb(13 19 38 / 0) 59%); }
   html.try3d .hero > .stage { grid-row: 1; }
   html.try3d .hero > .hero-copy { grid-column: copy; grid-row: 1; align-self: start; padding-top: var(--s5); }
   html.try3d .hero > .safe { grid-column: road-start / road-end; grid-row: 1; height: auto; min-height: var(--win-h); margin: var(--s5) 0 var(--s4) var(--s5); }

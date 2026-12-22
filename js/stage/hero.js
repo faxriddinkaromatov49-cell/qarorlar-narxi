@@ -101,6 +101,8 @@ export async function mount({ el, QN, mode }) {
     }
     return { l: w * 0.05, t: h * 0.1, r: w * 0.95, b: h * 0.82 };
   }
+  const safeKey = () => { const s = safeRect(); return [s.l, s.t, s.r, s.b, stage.size.w, stage.size.h].map(Math.round).join(","); };
+  let drawnKey = "";
   function boxPoints(out, cx, cz, hw, hl, top) {
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) out.push(new THREE.Vector3(cx + sx * hw, 0, cz + sz * hl), new THREE.Vector3(cx + sx * hw, top, cz + sz * hl));
   }
@@ -139,6 +141,7 @@ export async function mount({ el, QN, mode }) {
   /* ── one place that puts everything where the state says ── */
   function sync() {
     if (stage.size.w < 2 || stage.size.h < 2) return;
+    drawnKey = safeKey();
     if (view !== "intro") { litU = Math.min(carM, cap); litM = Math.min(S.monthsMY, cap); }
     const z = carZ(carM);
     if (lastZ !== null && z !== lastZ) car.roll(z - lastZ);
@@ -157,7 +160,7 @@ export async function mount({ el, QN, mode }) {
   }
   stage.onUpdate(sync);
   let ro = null;
-  if (safeEl && window.ResizeObserver) { ro = new ResizeObserver(() => stage.invalidate()); ro.observe(safeEl); }
+  if (safeEl && window.ResizeObserver) { ro = new ResizeObserver(() => { if (safeKey() !== drawnKey) stage.invalidate(); }); ro.observe(safeEl); }   // the free area moved: re-frame
 
   /* ── moves ── */
   function drive() {
