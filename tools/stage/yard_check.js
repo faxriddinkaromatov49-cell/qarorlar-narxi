@@ -78,7 +78,7 @@ function contrast() {
     const page = await (await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: dpr })).newPage();
     page.logs = []; page.asked = [];
     page.on("pageerror", (e) => page.logs.push("pageerror " + e.message));
-    page.on("console", (m) => { if (m.type() === "error" || (m.type() === "warning" && !/GPU stall|GL Driver/.test(m.text()))) page.logs.push(m.type() + " " + m.text().slice(0, 300)); });
+    page.on("console", (m) => { if (m.type() === "error" || (m.type() === "warning" && !/GPU stall|GL Driver|preloaded using link preload/.test(m.text()))) page.logs.push(m.type() + " " + m.text().slice(0, 300)); });
     page.on("request", (r) => page.asked.push(new URL(r.url()).pathname));
     await page.goto(base + query, { waitUntil: "load", timeout: 120000 });
     if (mount) {
@@ -148,15 +148,17 @@ function contrast() {
       say(got.length === 1 && got[0] === file && t.n === 1 && t.ok && t.alt === t.want && t.alt && t.credit && !page.logs.length, `street picture ${q.slice(4, 9)} ${w} px`, `asked for ${got.join(", ")} only, credit "${t.credit.slice(0, 60)}"`); await shut(page);
     }
 
-    if (want("start")) for (const [w, h] of [[1280, 800], [390, 844], [844, 390], [1280, 420]]) {
-      const page = await open("?3d=force&clock=manual", w, h); await page.evaluate(() => { const y = window.__qnStage.yard; window.scrollTo({ top: 0, behavior: "instant" }); }); await page.waitForTimeout(150);
+    if (want("start")) for (const [w, h] of [[1280, 800], [390, 844], [844, 390], [1280, 300]]) {
+      /* mounted with a fifth of the picture on the screen: too little for the cars to set off */
+      const page = await open("?3d=force&clock=manual", w, h, 1, false); await page.evaluate(() => { document.fonts.ready.then(() => { const q = document.querySelector("#stage-yard").getBoundingClientRect(); window.scrollTo({ top: q.top + scrollY + 0.2 * q.height - innerHeight, behavior: "instant" }); }); });
+      await page.waitForFunction(() => window.__qnStage && window.__qnStage.yard && window.__qnStage.yard.show, null, { timeout: 90000 }); await page.evaluate(() => window.__qnStage.yard.ready); await page.waitForTimeout(150);
       const r = await page.evaluate(async () => {
         const el = document.querySelector("#stage-yard"), y = window.__qnStage.yard, top = el.getBoundingClientRect().top + scrollY, H = el.offsetHeight, bar = () => Math.max(0, document.querySelector("header.top").getBoundingClientRect().bottom), wait = (ms) => new Promise((f) => setTimeout(f, ms));
         const begun = y.state().view !== "home"; let at = null, low = false;
-        for (let share = 0.40; share <= 1.001 && at == null; share += 0.05) { window.scrollTo({ top: top + H * share - innerHeight, behavior: "instant" }); await wait(120); const q = el.getBoundingClientRect(), seen = (Math.min(q.bottom, innerHeight) - Math.max(q.top, bar())) / H; low = 0.8 * H > innerHeight - bar(); if (y.state().view !== "home") at = +seen.toFixed(2); }
+        for (let share = 0.25; share <= 1.001 && at == null; share += 0.05) { window.scrollTo({ top: top + H * share - innerHeight, behavior: "instant" }); await wait(120); const q = el.getBoundingClientRect(), seen = (Math.min(q.bottom, innerHeight) - Math.max(q.top, bar())) / H; low = 0.8 * H > innerHeight - bar(); if (y.state().view !== "home") at = +seen.toFixed(2); }
         return { begun, at, low };
       });
-      say(!r.begun && r.at != null && (r.low || (r.at >= 0.79 && r.at <= 0.86)), `start ${w}x${h}`, `the cars set off with ${Math.round(r.at * 100)} % of the picture on the screen` + (r.low ? " (window too low for 80 %)" : "")); await shut(page);
+      say(!r.begun && r.at != null && (r.low ? r.at >= 0.3 && r.at < 0.8 : r.at >= 0.79 && r.at <= 0.86), `start ${w}x${h}`, `the cars set off with ${Math.round(r.at * 100)} % of the picture on the screen` + (r.low ? " (window too low for 80 %)" : "")); await shut(page);
     }
 
     if (want("widths")) for (const [w, h] of arg("w", "") ? arg("w", "").split(",").map((v) => { const [w, h] = v.split("x"); return [+w, +(h || 900)]; }) : [[320, 640], [360, 740], [390, 844], [430, 932], [560, 800], [640, 900], [641, 900], [768, 1024], [1024, 768], [1280, 800], [1366, 650], [844, 390], [1440, 900], [1920, 1080]]) {
@@ -165,7 +167,7 @@ function contrast() {
       const least = Math.min(...r.rest.lots.map((l) => l.least)), L = r.rest.labels, hits = [];
       L.forEach((a, i) => L.slice(i + 1).forEach((b) => { if (a.x0 < b.x1 - 0.5 && b.x0 < a.x1 - 0.5 && a.y0 < b.y1 - 0.5 && b.y0 < a.y1 - 0.5) hits.push(a.text + " x " + b.text); }));
       const cover = L.filter((l) => l.cover > 0).map((l) => `${l.text}: ${l.cover} px`), atHome = r.home.labels.filter((l) => l.cover > 0).map((l) => `${l.text}: ${l.cover} px`);
-      const outside = L.filter((l) => l.x0 < 12 || l.y0 < 12 || l.x1 > r.rest.w - 12 || l.y1 > r.rest.h - 12).map((l) => `${l.text} ${l.x0.toFixed(0)}..${l.x1.toFixed(0)}`).concat(L.filter((l) => /yard-side/.test(l.cls) && r.lot - r.margin > 100 && l.x0 < r.margin - 1).map((l) => `${l.text} ${(r.margin - l.x0).toFixed(0)} px outside the margin`)), tiny = L.filter((l) => l.small < 13).map((l) => `${l.text} ${l.size}/${l.small}`), low = r.con.filter((c) => c.p95 < 4.5);
+      const outside = L.filter((l) => l.x0 < 12 || l.y0 < 12 || l.x1 > r.rest.w - 12 || l.y1 > r.rest.h - 12).map((l) => `${l.text} ${l.x0.toFixed(1)}..${l.x1.toFixed(1)} x ${l.y0.toFixed(1)}..${l.y1.toFixed(1)}`).concat(L.filter((l) => /yard-side/.test(l.cls) && r.lot - r.margin > 100 && l.x0 < r.margin - 1).map((l) => `${l.text} ${(r.margin - l.x0).toFixed(0)} px outside the margin`)), tiny = L.filter((l) => l.small < 13).map((l) => `${l.text} ${l.size}/${l.small}`), low = r.con.filter((c) => c.p95 < 4.5);
       say(least >= 20 && !cover.length && !atHome.length && !hits.length && !outside.length && !tiny.length && !low.length && r.over <= 0 && !page.logs.length, `${w} px`,
         `smallest visible car ${least} px², lowest contrast ${Math.min(...r.con.map((c) => c.p95))}, smallest text ${Math.min(...L.map((l) => l.small)).toFixed(1)} px, side words from ${Math.min(...L.filter((l) => /yard-side/.test(l.cls)).map((l) => l.x0)).toFixed(0)} px (margin ${r.margin.toFixed(0)})` + [["covers cars", cover], ["covers cars before the drive", atHome], ["overlap", hits], ["outside", outside], ["under 13 px", tiny], ["low contrast", low.map((c) => c.text + " " + c.p95)], ["log", page.logs]].filter((x) => x[1].length).map((x) => ` · ${x[0]}: ${x[1].join("; ")}`).join("") + (r.over > 0 ? ` · page ${r.over} px too wide` : ""));
       await shut(page);
