@@ -35,9 +35,11 @@ export const SCENES = {
   p: { cols: 5, bay: { w: 2.5, l: 4.95, a: 5.15 }, gap: 4.6, strip: [10.0, 10.0], side: 0.4, pitch: 24.5, fov: 1.0, safe: { x0: -0.97, x1: 0.97, y0: -0.95, y1: 0.68 }, edge: 15, wave: 0.085, speed: 57, lampOut: 2.6, size: [780, 1320] }
 };
 const PACE = { hold: 0.45, col: 0.22, base: 0.75 };      // seconds: everybody waits, spread inside a row, the shortest drive
-const ASLEEP = 0.66;                             // paint of a car that stays: the eye should go to the ones that left
+const ASLEEP = 0.74;                             // paint of a car that stays: the eye should go to the ones that left
 /* A car that lies inside a published range is a sign, not a measure: always cut in the middle, so the cut says "not certain" and no number (the plate says it). */
 const CUT = { at: 0.5, gap: 0.40, half: 0.13 };  // share of the car in paint; metres from the paint to the line that closes the empty part; half the width of that line
+const EVEN = [1.02, 1.06, 0.90];                 // the evening light is blue: the paint is evened out, so that a car has the colour of its bar
+const RIM = `pow( vTint / vec3( ${EVEN.map((v) => v.toFixed(2)).join(", ")} ), vec3( 0.4545 ) ) * 1.16`;      // the outline of an uncertain car needs no such help: it is not lit
 const SHARE = 0.8;                               // the cars set off when this much of the picture is on the screen
 
 const rnd = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };   // the same on every machine: the poster must match
@@ -137,10 +139,11 @@ export async function mount({ el, QN, mode, first = true }) {
   /* light, haze and sky colours come from the shared evening; its ground and dome are made for a low camera and stay hidden */
   const world = createDuskWorld(stage);
   world.ground.visible = false; world.dome.visible = false;
-  /* seen from above, roofs must keep the country's colour: the warm rim only grazes, the light from above is the cool one */
-  world.lights.rim.position.set(6, 1.5, -10); world.lights.rim.intensity = 1.5;
+  /* seen from above, roofs must keep the country's colour: the last glow only grazes the front edge of bonnet and roof, the light from above is the cool one,
+     and the tails, which look away from the glow, are a little darker: that gives a car seen without perspective its volume */
+  world.lights.rim.position.set(1.5, 1.7, -10); world.lights.rim.intensity = 0.9;
   world.lights.hemi.color.set(0xd9dfee); world.lights.hemi.intensity = 0.55;
-  world.lights.fill.color.set(0xdfe6fb); world.lights.fill.position.set(-6, 7, 3.2); world.lights.fill.intensity = 1.55;
+  world.lights.fill.color.set(0xdfe6fb); world.lights.fill.position.set(-4, 8.5, 1.8); world.lights.fill.intensity = 1.55;
 
   const clock = new THREE.Vector3(-1, -1, -1);
   const U = { uClock: { value: clock } }, uGrain = { value: 1 };
@@ -160,7 +163,7 @@ export async function mount({ el, QN, mode, first = true }) {
     const pace = (k) => k * k * k * (k * (6 * k - 15) + 10), after = (share) => { let a = 0, b = 1; for (let i = 0; i < 22; i++) { const k = (a + b) / 2; if (pace(k) < share) a = k; else b = k; } return b; };
     const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), P = new THREE.Vector3(), ONE = new THREE.Vector3(1, 1, 1);
     lots.forEach((lot, li) => {
-      const n = lot.cars.length, colour = lin(token("--" + lot.id, "#aab4c8")).map((v, i) => v * [1.02, 1.06, 0.90][i]);     // the evening light is blue: evened out, so that a car has the colour of its bar
+      const n = lot.cars.length, colour = lin(token("--" + lot.id, "#aab4c8")).map((v, i) => v * EVEN[i]);
       /* which bay beyond the line is whose: the first row at the line fills from the left */
       const deep = Array.from({ length: S.cols }, (_, c) => Math.floor(n / S.cols) + (c < n % S.cols ? 1 : 0));   // cars that leave from column c
       for (let r = 0; r < homeRows; r++) for (let c = 0; c < S.cols; c++) {
@@ -224,7 +227,7 @@ export async function mount({ el, QN, mode, first = true }) {
             float behind = ${halfL.toFixed(4)} - vBody.z - vLook.x * ${(2 * halfL).toFixed(4)}, aa = fwidth( behind ) + 1e-4;      /* metres behind the cut */
             float bare = smoothstep( - 0.5 * aa, 0.5 * aa, behind ) * vDoubt, rim = yLine( behind - ${CUT.gap.toFixed(2)}, ${CUT.half.toFixed(2)}, aa ) * vDoubt;
             gl_FragColor.rgb = mix( gl_FragColor.rgb, mix( vec3( 0.074, 0.084, 0.122 ), vec3( 0.150, 0.166, 0.226 ), max( paint, 1.0 - smoothstep( 0.80, 0.95, vBody.y ) ) ), bare );
-            gl_FragColor.rgb = mix( gl_FragColor.rgb, pow( vTint, vec3( 0.4545 ) ) * 1.16, rim );
+            gl_FragColor.rgb = mix( gl_FragColor.rgb, ${RIM}, rim );
           }`)
         .replace("#include <aomap_fragment>", "float ao = mix( 0.25, 1.0, vPart.y ); reflectedLight.indirectDiffuse *= ao; reflectedLight.indirectSpecular *= ao * ao * mix( vec3( 0.52 ), vec3( 0.30, 0.42, 0.62 ), glassy );");
     };
@@ -232,13 +235,14 @@ export async function mount({ el, QN, mode, first = true }) {
     const geo = lite.geometry.clone(); geo.setAttribute("aPart", geo.attributes.color); geo.deleteAttribute("color");
     const cars = crowd(seenFaces(geo.clone(), S), carMat, all, 5); cars.userData.clock = { uClock: U.uClock };
 
-    /* ── the empty half of such a car: an outline in the country's colour (inverted hull), closed at the cut ── */
+    /* ── the empty half of such a car: an outline in the country's colour, closed at the cut. A wider copy of the car, drawn over the
+       ground but two and a half metres deeper than the car itself, so that nothing of it shows except the rim ── */
     const unsure = movers.filter((i) => look[i * 4] < 0.999);
     let outline = null;
     if (unsure.length) {
-      const m = new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { uClock: U.uClock, uWide: { value: kind === "l" ? 0.17 : 0.20 } },
-        vertexShader: `${DRIVE}\nattribute vec3 aTint; attribute vec4 aLook; uniform float uWide; varying vec3 vTint; varying float vBehind;\nvoid main() { vec3 p = position + normal * uWide * qnDoubt(); vBehind = ${halfL.toFixed(4)} - position.z - aLook.x * ${(2 * halfL).toFixed(4)}; p.z += qnDrive().x; vTint = aTint; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4( p, 1.0 ); }`,
-        fragmentShader: `varying vec3 vTint; varying float vBehind; void main() { if ( vBehind < ${(CUT.gap - CUT.half).toFixed(2)} ) discard; gl_FragColor = vec4( pow( vTint, vec3( 0.4545 ) ) * 1.16, 1.0 ); }` });
+      const m = new THREE.ShaderMaterial({ side: THREE.DoubleSide, transparent: true, depthWrite: false, uniforms: { uClock: U.uClock, uWide: { value: kind === "l" ? 0.17 : 0.20 } },
+        vertexShader: `${DRIVE}\nattribute vec3 aTint; attribute vec4 aLook; uniform float uWide; varying vec3 vTint; varying float vBehind;\nvoid main() { vec3 p = position + normal * uWide * qnDoubt(); vBehind = ${halfL.toFixed(4)} - position.z - aLook.x * ${(2 * halfL).toFixed(4)}; p.z += qnDrive().x; vTint = aTint; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4( p, 1.0 ); gl_Position.z += 0.008 * gl_Position.w; }`,
+        fragmentShader: `varying vec3 vTint; varying float vBehind; void main() { if ( vBehind < ${(CUT.gap - CUT.half).toFixed(2)} ) discard; gl_FragColor = vec4( ${RIM}, 1.0 ); }` });
       const hull = geo.clone(), hp = hull.attributes.position, hn = hull.attributes.normal, sum = new Map(), key = (i) => [hp.getX(i), hp.getY(i), hp.getZ(i)].map((v) => Math.round(v * 200)).join();
       for (let i = 0; i < hp.count; i++) { const k = key(i), v = sum.get(k) || new THREE.Vector3(); sum.set(k, v.add(P.fromBufferAttribute(hn, i))); }
       for (let i = 0; i < hp.count; i++) { P.copy(sum.get(key(i))).normalize(); hn.setXYZ(i, P.x, P.y, P.z); }
@@ -332,7 +336,7 @@ export async function mount({ el, QN, mode, first = true }) {
     const panes = [];
     for (let i = 0; i < cx.length - (kind === "p" ? 2 : 1); i++) {
       const x = (cx[i] + cx[i + 1]) / 2, z = -2.6;
-      parts.push({ x, y: 0, z, w: booth, h: 2.5, d: 2.2, c: "#8f93a3" }, { x, y: 2.5, z: z + 0.15, w: booth + 0.7, h: 0.18, d: 3.0, c: "#a9afc0" });
+      parts.push({ x, y: 0, z, w: booth, h: 2.5, d: 2.2, c: "#a3a8b8" }, { x, y: 2.5, z: z + 0.15, w: booth + 0.7, h: 0.18, d: 3.0, c: "#868da4" }, { x, y: 2.34, z: z + 1.67, w: booth + 0.7, h: 0.34, d: 0.06, c: "#4c5676" }, { x, y: 1.05, z: z + 1.16, w: 0.12, h: 0.95, d: 0.05, c: "#4c5676" });
       panes.push({ x, y: 1.05, z: z + 1.12, w: booth * 0.74, h: 0.95, d: 0.04, c: "#ffd79a" });
     }
     /* lamp posts: a mast with two arms */
