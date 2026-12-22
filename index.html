@@ -179,7 +179,7 @@
   <div class="wrap">
     <header class="spread">
       <h2 id="car-h" data-i18n="car_h2"></h2>
-      <p class="intro drop" data-i18n="car_intro"></p>
+      <p class="intro" data-i18n="car_intro"></p>
     </header>
     <p class="term"><b data-i18n="boj_h"></b> <span data-i18n="boj_p"></span></p>
 
@@ -214,15 +214,17 @@
   </div>
 </section>
 
-<section id="hozir" class="wrap" aria-labelledby="now-h">
+<section id="hozir" aria-labelledby="now-h">
+  <div class="wrap">
   <header class="spread">
     <h2 id="now-h" data-i18n="now_h2"></h2>
     <p class="intro" data-i18n="now_intro"></p>
   </header>
   <ul class="news" id="news"></ul>
+  </div>
 </section>
 
-<section id="qarorlar" class="dark" aria-labelledby="delay-h">
+<section id="qarorlar" aria-labelledby="delay-h">
 <!-- ROAD:start (egasi: D, ikkinchi to'lqin) -->
   <div class="road" aria-hidden="true">
     <div class="stage" id="stage-road"></div>
@@ -235,8 +237,10 @@
 <!-- ROAD:end -->
   <div class="wrap">
     <h2 id="delay-h" data-i18n="delay_h2"></h2>
-    <p class="tl-lead" id="delay-lead"></p>
-    <p class="intro drop flow" data-i18n="delay_p"></p>
+    <div class="spread">
+      <p class="tl-lead" id="delay-lead"></p>
+      <p class="intro" data-i18n="delay_p"></p>
+    </div>
     <p class="demo-banner" id="demo-banner" role="note" hidden></p>
     <section class="dc-wrap" aria-labelledby="dc-h">
       <div class="dc-head">
@@ -263,7 +267,7 @@
         <h3 id="find-h" data-i18n="delay_find_h"></h3>
         <div data-i18n="delay_find"></div>
       </section>
-      <aside class="caveat on-dark" aria-labelledby="not2-h">
+      <aside class="caveat" aria-labelledby="not2-h">
         <h3 class="caveat-h" id="not2-h" data-i18n="tl_not_h"></h3>
         <div id="limits"></div>
       </aside>
@@ -287,27 +291,31 @@
   </div>
 </section>
 
-<section id="usul" class="wrap" aria-labelledby="method-h">
+<section id="usul" aria-labelledby="method-h">
+  <div class="wrap">
   <h2 id="method-h" data-i18n="method_h2"></h2>
   <ol class="steps" id="steps"></ol>
   <div class="cols">
-    <div class="m-long"><h3 data-i18n="m1_h"></h3><p class="drop flow" data-i18n="m1_p"></p></div>
+    <div class="m-long"><h3 data-i18n="m1_h"></h3><p data-i18n="m1_p"></p></div>
     <div><h3 data-i18n="m2_h"></h3><p data-i18n="m2_p"></p></div>
     <div><h3 data-i18n="m3_h"></h3><p data-i18n="m3_p"></p></div>
   </div>
   <details class="srcbox" id="srcbox"><summary data-i18n="src_h"></summary><div id="sources"></div></details>
+  </div>
 </section>
 
-<section id="loyiha" class="wrap" aria-labelledby="about-h">
+<section id="loyiha" aria-labelledby="about-h">
+  <div class="wrap">
   <div class="about">
     <div>
       <h2 id="about-h" data-i18n="about_h2"></h2>
-      <p class="drop" data-i18n="about_p"></p>
+      <p data-i18n="about_p"></p>
       <p data-i18n="about_who"></p>
     </div>
-    <blockquote class="voice pull"><p data-i18n="voice_q"></p><footer data-i18n="voice_by"></footer></blockquote>
+    <blockquote class="voice"><p data-i18n="voice_q"></p><footer data-i18n="voice_by"></footer></blockquote>
   </div>
   <ol class="path" id="path"></ol>
+  </div>
 </section>
 </main>
 
