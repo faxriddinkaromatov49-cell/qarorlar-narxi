@@ -12,9 +12,12 @@
  * vanishing point (--vanish, a share of the safe width) and the poster crop (--poster l | p, --poster-x, --poster-y),
  * so that the first live frame equals the poster.
  *
- * The camera: "rest" frames a list of points by itself (restPose). The intro is one spline through a few keys
- * (introKeysOf): the Cobalt's beauty shot = the poster, back along the road between the lanes, beside the Saga, rest.
- * A click on a car (visit) goes to its beauty shot and back. Nothing here writes to the page.
+ * The camera: "rest" frames a list of points by itself (restPose). The intro is one spline through a few keys (filmPose, FILM):
+ * the Cobalt's beauty shot = the poster, back along the road, past the Saga (over its roof on tall pictures), rest. A click on a car
+ * goes to its close view and back (goTo, visitWay); the scene is aria-hidden, so this is an extra for the eye only.
+ * Nothing here writes to the page.
+ *
+ * When the look changes, or a car file: node tools/stage/make_posters.js (the poster is the first live frame).
  */
 import {
   THREE, createStage, createDuskWorld, createSlabLane, createGroundLabels, createGroundDecal,
