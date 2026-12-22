@@ -55,13 +55,13 @@ def width(y, z):
     w = _W.ev(np.clip(y, .0, 1.3), np.clip(z, -2.4, 2.4))
     h = y - crease_y(z); w = w + crease_a(z) * np.tanh(h / crease_w(z)) * np.exp(-np.abs(h) / np.where(h > 0, .055, .075))
     lo = y - (.395 + .012 * z); w = w + .0030 * np.tanh(lo / .012) * np.exp(-np.abs(lo) / .055) * step((z + .80) / .35) * step((1.0 - z) / .55)   # lower door crease
-    for zc, a, wide in ((ZF, .0160, .36), (ZR, .0095, .36)):                  # wheel arches: one swell that starts flat and grows up to the edge of the opening; no shelf, no second bend, so a light band turns once
-        w = w + a * np.clip((.35 + wide - np.hypot(z - zc, y - YW)) / wide, 0, 1.12) ** 3
+    for zc, a, wide in ((ZF, .0185, .46), (ZR, .0130, .44)):                  # wheel arches: one swell that starts flat and grows up to the edge of the opening; no shelf, no second bend, so a light band turns once
+        w = w + a * np.clip((.35 + wide - np.hypot(z - zc, y - YW)) / wide, 0, 1.12) ** 2.5
     return w
 
 # ── ends ──
 nose = Curve([(.0, 2.05), (.12, 2.10), (.20, 2.130), (.26, 2.146), (.36, 2.156), (.44, 2.158), (.50, 2.153), (.56, 2.137), (.62, 2.114), (.68, 2.084), (.71, 2.062), (.75, 2.02), (.80, 1.95), (.9, 1.75)], .014)
-_tail = [(.0, -2.05), (.24, -2.08), (.34, -2.115), (.42, -2.150), (.50, -2.1690), (.58, -2.160), (.66, -2.137), (.72, -2.1285), (.80, -2.1172), (.88, -2.106), (.94, -2.090), (.985, -2.074), (1.018, -2.074), (1.036, -2.090), (1.060, -2.104), (1.09, -2.110), (1.2, -2.110)]
+_tail = [(.0, -2.05), (.24, -2.08), (.34, -2.115), (.42, -2.150), (.50, -2.1690), (.58, -2.1605), (.66, -2.1412), (.72, -2.1298), (.80, -2.1172), (.88, -2.106), (.94, -2.090), (.985, -2.074), (1.018, -2.074), (1.036, -2.090), (1.060, -2.104), (1.09, -2.110), (1.2, -2.110)]
 _soft, _lip = Curve(_tail, .018), Curve(_tail, .007)            # soft folds on the bumper, a crisp lip on the boot
 def tail(y): k = step((y - .925) / .06); return _soft(y) * (1 - k) + _lip(y) * k
 PF = Curve([(.1, 2.9), (.45, 2.9), (.62, 2.8), (.8, 2.55), (1.1, 2.5)], .05); PR = Curve([(.1, 3.2), (.45, 3.6), (.8, 4.0), (1.1, 3.8)], .05); CF, CR = 1.12, -1.22
