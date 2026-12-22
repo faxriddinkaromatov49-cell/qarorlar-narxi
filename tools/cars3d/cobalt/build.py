@@ -119,7 +119,7 @@ def paint_panels(ps, only=0, material="paint", kind=EDGE):
     for V, N, F in ps:
         lip, floor = rolled(V, N, F, kind); q = [(V, N, F)] + ([lip] if lip else []); o = np.cumsum([0] + [len(x[0]) for x in q[:-1]])
         put("panel", material, np.concatenate([x[0] for x in q]), np.concatenate([x[2] + k for x, k in zip(q, o)]), np.concatenate([x[1] for x in q])); n += sum(len(x[2]) for x in q)
-        if floor: put("floor", "gap", floor[0], floor[2], floor[1]); n += len(floor[2])
+        if floor: put("floor", "seam", floor[0], floor[2], floor[1]); n += len(floor[2])
     return n
 say("skin triangles (half)", paint_panels(panels), "left side", paint_panels(thin([main]), 1), "right side with flap", paint_panels([with_flap(*thin([main])[0])] + thin(flap), -1))
 exec(open(HERE + "/parts.py").read())

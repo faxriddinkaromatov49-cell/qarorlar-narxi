@@ -32,7 +32,7 @@ Where the real grille has a socket for the badge, a plain dark disc is allowed. 
 
 - `3d/cobalt.glb`, `3d/saga.glb`. Real metres, nose toward +Z, ground at y = 0, origin on the ground under the middle of
   the car's length. Left and right halves mirror each other.
-- Every mesh has a material **named** after a key of `MATERIALS`: `paint, gloss-black, trim, gap, interior, rubber, rim,
+- Every mesh has a material **named** after a key of `MATERIALS`: `paint, gloss-black, trim, gap, seam, interior, rubber, rim,
   disc, chrome, lamp-bowl, lamp-dark, lamp-led, amber, tail-red, tail-led, tail-clear, plate, glass, lamp-cover`.
   `glass` and `lamp-cover` are see-through. Need another kind? Ask the lead in your report and use the nearest name.
 - `COLOR_0`: baked ambient occlusion, 0..1, the same value in r, g and b.

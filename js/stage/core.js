@@ -195,7 +195,7 @@ float qnPulse( float x, float P, float L ) { float c = floor( x / P ); return c 
 
 /* ───────────────────────── stage: renderer, clock, on-demand loop ───────────────────────── */
 export function createStage(el, opts = {}) {
-  const o = Object.assign({ mode: "live", manualClock: false, name: "stage", near: 0.3, far: 1800, dprMax: 2, dprNarrow: 1.5, narrowBelow: 700 }, opts);
+  const o = Object.assign({ mode: "live", manualClock: false, name: "stage", near: 0.3, far: 1800, dprMax: 2, dprMin: 1.5 }, opts);
   const still = o.mode === "static";
   const canvas = document.createElement("canvas");
   canvas.setAttribute("aria-hidden", "true");
@@ -221,8 +221,8 @@ export function createStage(el, opts = {}) {
 
   function measure() {
     const w = Math.round(el.clientWidth), h = Math.round(el.clientHeight);
-    const cap = Math.max(1, (w < o.narrowBelow ? o.dprNarrow : o.dprMax) * adapt);
-    const dpr = Math.min(window.devicePixelRatio || 1, cap);
+    const cap = Math.max(1, o.dprMax * adapt);
+    const dpr = Math.min(Math.max(window.devicePixelRatio || 1, o.dprMin), cap);      // drawn finer than a plain screen shows: thin lines on small cars stay whole. Slow machines step down by themselves (adapt)
     if (w === size.w && h === size.h && dpr === size.dpr) return false;
     size.w = w; size.h = h; size.dpr = dpr;
     if (w > 0 && h > 0) { renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); }

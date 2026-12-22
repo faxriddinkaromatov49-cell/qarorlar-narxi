@@ -39,7 +39,8 @@ export const MATERIALS = {
   paint:          { color: "#f1f2f0", rough: 0.50, metal: 0.00, coat: 1.0, env: 1.70 },
   "gloss-black":  { color: "#07080a", rough: 0.35, metal: 0.00, coat: 1.0, env: 1.50 },   // mirror caps, pillar trims
   trim:           { color: "#0c0e12", rough: 0.58, metal: 0.00, coat: 0.0, env: 0.80 },   // matte plastic: grille slats, lower bumper, wipers
-  gap:            { color: "#030406", rough: 0.95, metal: 0.00, coat: 0.0, env: 0.15 },   // inside of shut lines, wheel wells, openings
+  gap:            { color: "#030406", rough: 0.95, metal: 0.00, coat: 0.0, env: 0.15 },   // wheel wells, openings, everything deep
+  seam:           { color: "#030406", rough: 0.95, metal: 0.00, coat: 0.0, env: 0.15, thin: true },   // the floor of the 5 mm shut lines between two panels
   interior:       { color: "#0b0d12", rough: 0.85, metal: 0.00, coat: 0.0, env: 0.50 },
   rubber:         { color: "#0b0b0d", rough: 0.92, metal: 0.00, coat: 0.0, env: 0.60 },
   rim:            { color: "#b9bec6", rough: 0.32, metal: 0.85, coat: 0.6, env: 1.20 },
@@ -78,7 +79,7 @@ function fetchCar(name) {
 }
 
 /* ───────────────────────── one physical material for everything opaque, values per vertex ─────────────────────────
-   aSurf = roughness, metalness, clearcoat, env strength · aGlow = emitted light (linear rgb) · aBase = colour (linear rgb), ambient occlusion;
+   aSurf = roughness, metalness, clearcoat, env strength (negative = a thin seam, see below) · aGlow = emitted light (linear rgb) · aBase = colour (linear rgb), ambient occlusion;
    aBase.r < 0 marks body paint, whose colour is the uniform uPaint. */
 function surfaceMaterial(transparent) {
   const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 1, metalness: 1, clearcoat: 1, clearcoatRoughness: 0.04, transparent, depthWrite: !transparent });
@@ -90,14 +91,19 @@ function surfaceMaterial(transparent) {
       .replace("#include <begin_vertex>", "#include <begin_vertex>\nvBase = aBase; vSurf = aSurf; vGlow = aGlow;");
     s.fragmentShader = s.fragmentShader
       .replace("#include <common>", "#include <common>\nuniform vec3 uPaint; uniform float uShine; uniform float uGlow; varying vec4 vBase; varying vec4 vSurf; varying vec4 vGlow;")
-      .replace("#include <color_fragment>", "diffuseColor.rgb = vBase.r < - 0.5 ? uPaint : vBase.rgb;" + (transparent ? " diffuseColor.a = vGlow.a;" : ""))
+      /* A seam is narrower than a pixel when the car is small: the picture then hits it here and misses it there, and the line breaks into
+         black dots. So the seam, and the shade baked into the rolled edges beside it, take on the paint's colour as a pixel grows wider than the seam. */
+      .replace("#include <color_fragment>", `
+        float qnSeam = clamp( 0.0085 / max( 0.7071 * length( vec2( dFdx( vViewPosition.x ), dFdy( vViewPosition.y ) ) ), 1e-5 ), 0.0, 1.0 ); qnSeam *= qnSeam;
+        diffuseColor.rgb = vBase.r < - 0.5 ? uPaint : vSurf.w < 0.0 ? mix( uPaint * 0.62, vBase.rgb, qnSeam ) : vBase.rgb;`
+        + (transparent ? " diffuseColor.a = vGlow.a;" : ""))
       .replace("#include <roughnessmap_fragment>", "float roughnessFactor = vSurf.x;")
       .replace("#include <metalnessmap_fragment>", "float metalnessFactor = vSurf.y;")
       .replace("#include <emissivemap_fragment>", "totalEmissiveRadiance = vGlow.rgb * uGlow * vBase.a;")
       .replace("#include <lights_physical_fragment>", "#include <lights_physical_fragment>\nmaterial.clearcoat = vSurf.z;")
       /* baked occlusion darkens the ambient light fully and the reflections partly (a deep gap reflects nothing) */
       .replace("#include <aomap_fragment>", `
-        float qnAO = vBase.a, qnSpec = clamp( pow( qnAO + 0.12, 1.6 ), 0.0, 1.0 ) * vSurf.w * ( vBase.r < - 0.5 ? uShine : 1.0 );
+        float qnAO = vSurf.w < 0.0 ? mix( 1.0, vBase.a, qnSeam ) : vBase.r < - 0.5 ? mix( max( vBase.a, 0.8 ), vBase.a, qnSeam ) : vBase.a, qnSpec = clamp( pow( qnAO + 0.12, 1.6 ), 0.0, 1.0 ) * abs( vSurf.w ) * ( vBase.r < - 0.5 ? uShine : 1.0 );
         reflectedLight.indirectDiffuse *= qnAO;
         reflectedLight.indirectSpecular *= qnSpec;
         reflectedLight.directSpecular *= mix( 1.0, 0.3 * qnAO, smoothstep( 0.5, 0.9, vSurf.x ) );      // rubber and rough plastic: no brown veil from the low sun
@@ -131,7 +137,7 @@ function mergeParts(parts) {
       v.fromBufferAttribute(p, i).applyMatrix4(matrix); P.set([v.x, v.y, v.z], o * 3);
       v.fromBufferAttribute(n, i).applyMatrix3(nm).normalize(); N.set([v.x, v.y, v.z], o * 3);
       B.set([base[0], base[1], base[2], ao ? ao.getX(i) : 1], o * 4);
-      S.set([def.rough, def.metal, def.coat, def.env], o * 4);
+      S.set([def.rough, def.metal, def.coat, def.thin ? -def.env : def.env], o * 4);
       G.set([glow[0], glow[1], glow[2], def.alpha == null ? 1 : def.alpha], o * 4);
     }
     const c = g.index ? g.index.count : p.count;

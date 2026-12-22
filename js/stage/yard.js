@@ -116,7 +116,7 @@ export async function mount({ el, QN, mode, first = true }) {
   const cfg = window.QN3D || {};
   const hooks = (window.__qnStage = window.__qnStage || {});
   let dead = false, built = null, view = first && mode !== "static" ? "home" : "rest";
-  const stage = createStage(el, { mode, manualClock: !!cfg.manualClock, name: "yard", near: 5, far: 900, dprNarrow: 2, onGiveUp: (e) => { destroy(); QN.fail("yard", e); } });
+  const stage = createStage(el, { mode, manualClock: !!cfg.manualClock, name: "yard", near: 5, far: 900, onGiveUp: (e) => { destroy(); QN.fail("yard", e); } });
   const { scene, camera } = stage;
   const kindNow = () => (getComputedStyle(el).getPropertyValue("--yard").trim() === "p" ? "p" : "l");
 

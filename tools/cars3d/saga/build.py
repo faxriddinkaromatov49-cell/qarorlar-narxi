@@ -58,7 +58,7 @@ def rows(u, base=False):                                       # rows of vertice
     return np.concatenate([s + [[.002, .006, .011, .017, .024]], s + .034 + (a - .034 - s - .034) * n(6), a + fa, a + .034 + (c - .046 - a - .034) * n(22), c + fc, c + .046 + (t - .013 - c - .046) * n(15), t + [[-.008, -.004, 0, .004, .008, .013, .019]], t + .028 + .70 * n(80)], 1)
 for p in panel:                                                
     skin(SIDE, p, "paint", "side", grid=(.014, .006), err=.0009, ang=.030, rows=rows, edge=.005, lipped=dict(one=True, tol=.0014, depth=lambda P: np.where(P[:, 1] > 1.0, .0248, np.where((P[:, 1] < .66) & (np.minimum(np.hypot(P[:, 1] - YW, P[:, 2] - ZF), np.hypot(P[:, 1] - YW, P[:, 2] - ZR)) < .36), .014, .010))))
-skin(SIDE, unary_union([l.buffer(.008) for l in lines]).union(LineString(front_cut).buffer(.009)).union(LineString(back_cut).buffer(.009)).difference(dlo.buffer(.002)).difference(hole), "gap", "gapside", lipped=None, off=-.0092, err=.006, nw=.001)
+skin(SIDE, unary_union([l.buffer(.008) for l in lines]).union(LineString(front_cut).buffer(.009)).union(LineString(back_cut).buffer(.009)).difference(dlo.buffer(.002)).difference(hole), "seam", "gapside", lipped=None, off=-.0092, err=.006, nw=.001)
 
 for c in cups: skin(SIDE, c.buffer(.0035), "paint", "cup", lipped=None, off=lambda q, d: -.0025 - .013 * shape.step(d / .020), err=.0018, nw=.003, grid=(.009, .008))
 # side windows: black frame, B-pillar, divider, mirror patch, then the panes
@@ -86,7 +86,7 @@ for p, n, w in ((screen, "screen", (.030, .022)), (back, "rear", (.034, .030))):
     skin(TOP, inset(p, .003).difference(pane.buffer(.0004)), "gloss-black", n + "edge", lipped=dict(r=.0008, depth=.0095, one=True, tol=.0012), off=-.0028, err=.0008, nw=.01, f=shape.screen_glass); skin(TOP, pane, "glass", n, lipped=None, off=-.0030, err=.0008, nw=.02, f=shape.screen_glass)
 roof = Polygon(np.concatenate([topline(curve_top(ws_top, .523)), topline(gutter), rev(topline(curve_top(rw_top, .520)))])).buffer(0); skin(TOP, inset(roof), "paint", "roof", err=.0009, ang=.034, lipped=dict(one=True, depth=.027, tol=.001))
 skin(TOP, roof.buffer(.001).intersection(half), "interior", "headliner", lipped=None, off=-.026, err=.004, nw=.001, flip=True, grid=(.03, .03), edge=.02)
-skin(TOP, unary_union([LineString(topline(P)).buffer(.009) for P in (hood_side, C["lampTop"], C["grilleTop"], smooth(ws_side), gutter, smooth(rw_side), curve_top(ws_top, .523), curve_top(rw_top, .52), curve_top(rw_low, .572))]).intersection(half), "gap", "gaptop", lipped=None, off=-.0088, err=.002)
+skin(TOP, unary_union([LineString(topline(P)).buffer(.009) for P in (hood_side, C["lampTop"], C["grilleTop"], smooth(ws_side), gutter, smooth(rw_side), curve_top(ws_top, .523), curve_top(rw_top, .52), curve_top(rw_low, .572))]).intersection(half), "seam", "gaptop", lipped=None, off=-.0088, err=.002)
 cowl = Polygon(np.concatenate([topline(curve_top(lambda x: ws_low(x) - .001, .646)), rev(topline(curve_top(lambda x: hood_back(x) + .012, .640)))])); skin(TOP, cowl, "rubber", "cowl", lipped=None, off=-.010, err=.001, nw=.008)
 
 # ───────── front (front chart) ─────────
@@ -136,7 +136,7 @@ skin(FRONT, wv.buffer(.01).intersection(fhalf), "gap", "grilleback", lipped=None
 skin(FRONT, Polygon(np.concatenate([under, rev(chrome_top[chrome_top[:, 0] < under[0, 0] + .02])])).buffer(.012).intersection(fhalf), "gap", "underback", lipped=None, off=-.020, err=.003)
 skin(FRONT, intake.buffer(.02).intersection(fhalf), "gap", "intakeback", lipped=None, off=-.055, err=.004)
 skin(FRONT, pocket.buffer(.012), "gap", "pocketback", lipped=None, off=-.030, err=.003)
-skin(FRONT, unary_union([LineString(FRONT.flat(FB)).buffer(.009), lamp.buffer(.012).difference(lamp.buffer(-.001)), LineString(chrome_low).buffer(.01)]).intersection(fhalf), "gap", "gapfront", lipped=None, off=-.0088, err=.002)
+skin(FRONT, unary_union([LineString(FRONT.flat(FB)).buffer(.009), lamp.buffer(.012).difference(lamp.buffer(-.001)), LineString(chrome_low).buffer(.01)]).intersection(fhalf), "seam", "gapfront", lipped=None, off=-.0088, err=.002)
 
 # ───────── rear (rear chart) ─────────
 Rf = lambda *n: fl(REAR, *n)
@@ -182,7 +182,7 @@ tskin(cellA, "tail-red", "tlcellA", bowl_, None, spot(([.556, .846, -2.05], .80,
 dish_ = lambda q, d: -.0100 - .0160 * (1 - np.exp(-(d / .009) ** 1.4))
 tskin(revw.buffer(.0015), "lamp-bowl", "tlrev", dish_, err=.0009); tskin(indw.buffer(.0015), "lamp-bowl", "tlind", dish_, err=.0009)
 skin(REAR, unary_union([tail.buffer(.012).difference(tail.buffer(-.005)), split.buffer(.0075).intersection(tail)]), "gap", "tailback", lipped=None, off=-.009, err=.002)
-skin(REAR, unary_union([LineString(boot_side).buffer(.009), LineString(boot_low).buffer(.009), LineString(REAR.flat(BQ)).buffer(.009)]).intersection(fhalf), "gap", "gaprear", lipped=None, off=-.0088, err=.002)
+skin(REAR, unary_union([LineString(boot_side).buffer(.009), LineString(boot_low).buffer(.009), LineString(REAR.flat(BQ)).buffer(.009)]).intersection(fhalf), "seam", "gaprear", lipped=None, off=-.0088, err=.002)
 
 # ───────── reduce, then roll the edges ─────────
 print("sampled", round(time.time() - T0, 1), "s", len(skins), "panels"); reduce_all(); import tight; e = np.concatenate(tight.REPORT); print("drawn normals against the surface: half under %.2f, 95 %% under %.2f, 99 %% under %.2f, largest %.2f degrees" % tuple(np.percentile(e, [50, 95, 99, 100])))
