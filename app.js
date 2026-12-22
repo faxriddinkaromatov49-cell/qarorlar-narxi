@@ -183,6 +183,7 @@ uz: {
   alt_ill_cobalt: "Kumushrang Chevrolet Cobalt rasmi, o'ngga qaragan.",
   alt_ill_saga: "To'q qizil Proton Saga rasmi, chapga qaragan.",
   alt_ill_kocha: "Toshkentdagi Chorsu bozoriga o'xshash naqshli gumbaz oldida qator turgan oq sedanlar rasmi.",
+  alt_navbat: "3D modeldan olingan rasm: kechki yo'lda navbatda turgan bir xil oq Cobalt mashinalari",
   gl: {   // matn_audit.md G bo'limi ta'riflari
     boj: "Boj: chet eldan kelgan molga davlat qo'shadigan to'lov. Mahalliy mashina uni to'lamaydi.",
     yaim: "Jon boshiga YaIM (yalpi ichki mahsulot): mamlakat bir yilda ishlab chiqargan hamma narsaning qiymati, aholi soniga bo'lingan. Bu maosh emas: davlatlarni bir xil o'lchov bilan solishtirish uchun ishlatiladi.",
@@ -380,6 +381,7 @@ en: {
   alt_ill_cobalt: "Drawing of a silver Chevrolet Cobalt, facing right.",
   alt_ill_saga: "Drawing of a maroon Proton Saga, facing left.",
   alt_ill_kocha: "Drawing of white sedans parked in a row in front of a tiled dome like that of Chorsu bazaar in Tashkent.",
+  alt_navbat: "Picture made from the 3D model: identical white Cobalts waiting in a queue on a road at dusk",
   gl: {   // matn_audit.md section G definitions
     boj: "Import duty: a tax the state adds to goods from abroad. A locally built car does not pay it.",
     yaim: "GDP per capita: the value of everything a country produces in a year, divided by its population. It is not a wage: it is used to compare countries on the same measure.",
@@ -666,6 +668,21 @@ function bars() {
     `<div class="bar-row" title="${name[r.id]}, ${r.year}: ${num(r.pct)}%"><div>${name[r.id]}<small>${r.year}</small></div>
      <div class="bar-track"><div class="bar-fill" style="width:${r.pct}%;background:var(--${r.id})"></div>
      <span class="bar-val" style="left:${r.pct}%">${exportLabel(r)}</span></div></div>`).join("");
+  /* Sahna rasm, uning raqamlari mashinalar chiziqdan o'tgach chiqadi: ekran o'quvchi dasturga uchala raqam boshidan matn bo'lib turadi. */
+  $("#export-list").innerHTML = DATA.export.map((r) => `<li>${name[r.id]}, ${r.year}: ${exportLabel(r)}</li>`).join("");
+  if (!foldBars.on) foldBars();
+}
+/* 3D sahna bor joyda ustunlar uning ostidagi yopiq "Jadval ko'rinishi" ichida turadi. 3D bo'lmasa yoki sahna keyin ishlamay qolsa, ochiq.
+   Qog'ozga sahna chiqmaydi, shuning uchun chop etishda ustunlar doim ochiladi, keyin avvalgi holatiga qaytadi. */
+function foldBars() {
+  const d = $(".yard-table"), c = document.documentElement.classList, scene = () => c.contains("try3d") && !c.contains("no3d-yard");
+  let before = null;
+  const open = () => { if (before == null) { before = d.open; d.open = true; } }, back = () => { if (before != null) { d.open = before; before = null; } };
+  foldBars.on = true; d.open = !scene();
+  if (d.open) return;
+  new MutationObserver((m, o) => { if (!scene()) { o.disconnect(); before = null; d.open = true; } }).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+  addEventListener("beforeprint", open); addEventListener("afterprint", back);
+  const paper = window.matchMedia && matchMedia("print"); if (paper && paper.addEventListener) paper.addEventListener("change", (e) => (e.matches ? open() : back()));
 }
 const exportLabel = (r) => (r.range ? num(r.range[0]) + "–" + num(r.range[1]) : num(r.pct)) + "%";
 function line() {
