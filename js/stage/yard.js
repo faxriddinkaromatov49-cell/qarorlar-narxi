@@ -77,7 +77,7 @@ float yLine( float d, float h, float w ) { return clamp( ( min( d + 0.5 * w, h )
 `;
 const LAMPS = /* glsl */`
 uniform vec4 uLamp[ LAMP_N ];    /* x, z, reach (m), strength */
-float qnPool( vec2 p ) { float s = 0.0; for ( int i = 0; i < LAMP_N; i ++ ) { vec2 d = ( p - uLamp[ i ].xy ) / uLamp[ i ].z; float q = dot( d, d ); s += uLamp[ i ].w * exp( - q * 1.7 ) * ( 0.75 + 0.25 * exp( - q * 9.0 ) ); } return s; }
+float qnPool( vec2 p ) { float s = 0.0; for ( int i = 0; i < LAMP_N; i ++ ) { vec2 d = ( p - uLamp[ i ].xy ) / uLamp[ i ].z; float q = 1.0 + 3.2 * dot( d, d ); s += uLamp[ i ].w * max( 1.0 / ( q * q ) - 0.012, 0.0 ); } return s; }
 `;
 
 /* Boxes merged into one geometry: { x, y, z, w, h, d, c: css colour }, (x, z) the middle, y the foot. */
@@ -123,7 +123,8 @@ export async function mount({ el, QN, mode, first = true }) {
   world.ground.visible = false; world.dome.visible = false;
   /* seen from above, roofs must keep the country's colour: the warm rim only grazes, the light from above is the cool one */
   world.lights.rim.position.set(6, 1.5, -10); world.lights.rim.intensity = 1.5;
-  world.lights.hemi.color.set(0xd9dfee); world.lights.hemi.intensity = 1.1; world.lights.fill.intensity = 0.75;
+  world.lights.hemi.color.set(0xd9dfee); world.lights.hemi.intensity = 0.55;
+  world.lights.fill.color.set(0xdfe6fb); world.lights.fill.position.set(-6, 7, 3.2); world.lights.fill.intensity = 1.55;
 
   const clock = new THREE.Vector3(-1, -1, -1);
   const U = { uClock: { value: clock }, uRest: { value: REST_LAMP } }, uGrain = { value: 1 };
@@ -171,7 +172,7 @@ export async function mount({ el, QN, mode, first = true }) {
     /* ── lamp posts stand between the lots, never in front of a car ── */
     const lampX = [-(halfAll + S.lampOut), ...cx.slice(1).map((x) => x - stepX / 2), halfAll + S.lampOut];
     const lampZ = kind === "l" ? [zFar * 0.52, zNear * 0.60] : [zFar * 0.62, zNear * 0.28, zNear * 0.80];
-    const lamps = []; lampZ.forEach((z) => lampX.forEach((x) => lamps.push(new THREE.Vector4(x, z, kind === "l" ? 11.5 : 10, 1))));
+    const lamps = []; lampZ.forEach((z) => lampX.forEach((x) => lamps.push(new THREE.Vector4(x, z, kind === "l" ? 15 : 12, 1))));
     const defines = { LAMP_N: lamps.length }, uLamp = { value: lamps };
 
     /* ── car body: the shared evening light on a standard material, colours per car ── */
@@ -274,7 +275,7 @@ export async function mount({ el, QN, mode, first = true }) {
           /* light from the posts and from the last glow behind the trees */
           float pool = qnPool( p );
           float glow = smoothstep( 30.0, uEnd.x, p.y ) * exp( - p.x * p.x / 3600.0 );
-          col += vec3( 0.255, 0.165, 0.080 ) * pool * ( 0.70 + 0.55 * mid ) + vec3( 0.085, 0.060, 0.074 ) * glow;
+          col += vec3( 0.330, 0.222, 0.112 ) * pool * ( 0.84 + 0.16 * mid + 0.12 * ( fine - 0.5 ) ) + vec3( 0.085, 0.060, 0.074 ) * glow;
           col = mix( col, vec3( 0.66, 0.70, 0.80 ) + vec3( 0.20, 0.12, 0.02 ) * pool, bays * ( 0.55 + 0.45 * min( pool, 1.0 ) ) );
           /* the border: the brightest thing on the ground */
           float edge = yLine( p.y, 0.40, w.y ), spill = exp( - abs( p.y ) * 0.85 ) * 0.055;
@@ -360,7 +361,7 @@ export async function mount({ el, QN, mode, first = true }) {
         }
         void main() {
           float v = ( vN.y - uH ) / ( 1.0 - uH ), x = vN.x * uAspect;
-          vec3 c = qnSkyAt( max( v, 0.0 ) * 9.5, vN.x * 40.0 );
+          vec3 c = qnSkyAt( max( v - 0.040, 0.0 ) * 9.5, vN.x * 34.0 );
           float cl = yNoise( vec2( x * 1.3 + 4.0, v * 7.0 ) ) * 0.65 + yNoise( vec2( x * 3.4, v * 17.0 + 7.0 ) ) * 0.35;
           c = mix( c, mix( QN_S3, QN_MAUVE, 0.55 ), smoothstep( 0.55, 0.8, cl ) * smoothstep( 0.25, 0.6, v ) * 0.28 );
           float px = fwidth( v );
@@ -368,7 +369,7 @@ export async function mount({ el, QN, mode, first = true }) {
           vec3 mist = qnSkyAt( 0.2, vN.x * 40.0 );
           c = mix( c, mix( vec3( 0.110, 0.128, 0.215 ), mist, 0.45 ), ( 1.0 - smoothstep( far - px, far + px, v ) ) );
           c = mix( c, mix( vec3( 0.066, 0.080, 0.140 ), mist, 0.12 ), ( 1.0 - smoothstep( near - px, near + px, v ) ) );
-          c = mix( c, mist * 0.62, ( 1.0 - smoothstep( - 0.02, 0.16, v ) ) * 0.55 );
+          c = mix( c, mist * 0.70, ( 1.0 - smoothstep( - 0.03, 0.15, v ) ) * 0.60 );
           /* a few windows far away */
           vec2 g = vec2( x * 15.0, 0.0 ); float id = floor( g.x ), on = step( 0.80, yHash( vec2( id, 41.0 ) ) );
           vec2 q = vec2( ( fract( g.x ) - 0.3 - 0.4 * yHash( vec2( id, 5.0 ) ) ) / 15.0 / uAspect * 2.0, ( v - 0.035 - 0.03 * yHash( vec2( id, 8.0 ) ) ) * ( 1.0 - uH ) );

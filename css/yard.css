@@ -16,6 +16,7 @@
 .yard .stage::before { content: ""; position: absolute; inset: 0; background: var(--afisha) 50% 50% / 100% 100% no-repeat; }
 .yard .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; opacity: 0; transition: opacity .4s linear; }
 .yard .stage.is-live canvas { opacity: 1; }
+.yard .stage.is-live::before { opacity: 0; transition: opacity 0s .4s; }      /* chetlari yarim shaffof: ikkita rasm ustma-ust turmasin */
 
 /* ───────── yozuvlar ───────── */
 .yard-labels { position: absolute; inset: 0; pointer-events: none; font-family: var(--f-ui); line-height: 1.2; color: var(--ink); }
@@ -36,6 +37,9 @@
 .yard-note { display: grid; gap: var(--s2); margin-top: var(--s3); font-family: var(--f-ui); font-size: .9375rem; line-height: 1.45; color: var(--ink-2); }
 .yard-note p { max-width: 72ch; margin: 0; }
 .yard-note .yard-key { font-weight: 600; font-size: 1.0625rem; color: var(--ink); }
+.yard-note .yard-range { display: flex; align-items: center; gap: var(--s3); color: var(--ink); }
+.yard-note .yard-range::before { content: ""; flex: none; width: 15px; height: 27px; border: 1.5px solid var(--my); border-radius: 5px 5px 4px 4px;      /* chala bo'yalgan mashina, tepadan */
+  background: linear-gradient(0deg, var(--my) 0 46%, transparent 0), repeating-linear-gradient(135deg, var(--my) 0 2.5px, transparent 2.5px 5.5px); }
 
 @media (max-width: 640px) {
   .yard .stage { --yard: p; --afisha: url(../img/poster/yard-p.webp); max-width: 27.5rem; aspect-ratio: 780 / 1320; }
