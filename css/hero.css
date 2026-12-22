@@ -5,7 +5,7 @@
 
 /* Sayt shrifti kelguncha turadigan zaxira: qurilmadagi oddiy shrift, eni sayt shriftiga tenglangan.
    Shunda sarlavha va belgilar almashganda qatorlar soni o'zgarmaydi, sahifa sakramaydi. */
-@font-face { font-family: "QN zaxira XC"; font-weight: 800; size-adjust: 63.6%; src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("Helvetica Neue Bold"), local("HelveticaNeue-Bold"), local("Roboto Bold"), local("Roboto-Bold"); }
+@font-face { font-family: "QN zaxira XC"; font-weight: 800; size-adjust: 61.5%; src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("Helvetica Neue Bold"), local("HelveticaNeue-Bold"), local("Roboto Bold"), local("Roboto-Bold"); }
 @font-face { font-family: "QN zaxira UI"; font-weight: 400; size-adjust: 96%; src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("Helvetica Neue"), local("HelveticaNeue"), local("Roboto"), local("Roboto-Regular"); }
 @font-face { font-family: "QN zaxira UI"; font-weight: 600 800; size-adjust: 90%; src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("Helvetica Neue Bold"), local("HelveticaNeue-Bold"), local("Roboto Bold"), local("Roboto-Bold"); }
 
@@ -63,15 +63,18 @@ html:not(.try3d) .hero > .calc-after { grid-row: 6; }
 /* ───────── joy band turadi: matnlarni skript to'ldiradi, u kelguncha ham qatorlar o'z balandligida ───────── */
 .hero h1 { min-height: calc(1.84em + var(--s3)); }
 .hero .calc label, .hero .car-who { min-height: 1.3em; }
-.hero > .calc { min-height: 13rem; }
+.hero > .calc { min-height: 13.25rem; }
 html.try3d .hero .cars { grid-template-rows: minmax(1.1rem, auto) minmax(calc(1.22 * var(--pl) + 7px), auto) minmax(2.9rem, auto); }
-html:not(.try3d) .hero .lede { min-height: 12.8em; }
+html:not(.try3d) .hero .lede { min-height: 8em; }
+@media (max-width: 26.9rem) { html:not(.try3d) .hero .lede { min-height: 11.2em; } html:not(.try3d):lang(uz) .hero .lede { min-height: 12.8em; } }
+@media (max-width: 25.2rem) { html:not(.try3d) .hero .lede { min-height: 12.8em; } html:not(.try3d):lang(uz) .hero .lede { min-height: 14.4em; } }
 @media (min-width: 62rem) {
   .hero > .calc { min-height: 12.9rem; }
   html.try3d .hero > .cars { min-height: 12.9rem; }
   html:not(.try3d) .hero h1 { min-height: calc(2.76em + var(--s3)); }
-  html:not(.try3d) .hero .lede { min-height: 9.6em; }
+  html:not(.try3d):lang(uz) .hero .lede { min-height: 9.6em; }
 }
+@media (min-width: 70rem) and (max-width: 84rem) { html:not(.try3d) .hero .lede { min-height: 9.6em; } html:not(.try3d):lang(uz) .hero .lede { min-height: 11.2em; } }
 @media (min-width: 82rem) { html.try3d .hero .cars { grid-template-rows: minmax(1.1rem, auto) minmax(calc(1.22 * var(--pl) + 7px), auto) minmax(2rem, auto); } }
 
 /* ───────── sarlavha va kirish matni ───────── */
@@ -199,7 +202,7 @@ html:not(.try3d) .hero .fixed { grid-row: 7; margin: var(--s3) 0 0; }
   .hero .chips button { flex: 0 1 auto; }
 }
 @media (min-width: 44rem) {
-  main > section.hero { --strip: 5rem; --pl: 2.75rem; --win-h: clamp(22rem, 100vh - var(--hh) - var(--strip) - 19rem, 36rem); --horizon: .18; --poster-y: 62%; }
+  main > section.hero { --strip: 4.75rem; --pl: 2.75rem; --win-h: clamp(22rem, 100vh - var(--hh) - var(--strip) - 19rem, 36rem); --horizon: .18; --poster-y: 62%; }
   html:not(.try3d) .hero .cars { column-gap: var(--s6); }
   .hero .grid { gap: 4px; }
 }

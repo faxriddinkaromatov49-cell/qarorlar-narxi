@@ -91,6 +91,17 @@
   .studies{grid-template-columns:auto auto minmax(0,1fr)}
   .st-how{grid-column:1/-1;justify-self:start}
 }
+/* Planshet: belgilarsiz va 12 px izoh bilan ikkala havola matni bitta qatorga, "qanday ishlangan" qatori ham bitta qatorga sig'adi. */
+@media (min-width:640.02px) and (max-width:61.99rem){
+  .studies{column-gap:var(--s4);row-gap:2px}
+  .studies-h{width:min-content}
+  .studies>a{grid-template-columns:minmax(0,1fr)}
+  .studies>a .st-ic{display:none}
+  .st-p{grid-column:1;font-size:.75rem}
+  .st-how{font-size:.78125rem}
+  .st-how>span::after{word-spacing:.9em}
+  .st-how>*+*::before{left:calc(-.58em - 1.5px)}
+}
 /* Ikki kichik belgi: oylar (plitalar) va ikki yil orasi (yo'l). */
 .st-ic{grid-row:1/3;flex:none}
 .st-ic.car{display:flex;gap:3px}
