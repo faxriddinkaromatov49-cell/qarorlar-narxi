@@ -107,23 +107,24 @@ function countryside(scene, midZ) {
     const p1 = rnd() * 6, p2 = rnd() * 6, k = (a) => 1 + 0.07 * Math.sin(3 * a + p1) + 0.05 * Math.sin(5 * a + p2) + 0.03 * Math.sin(9 * a + p1);
     put(az, wobble(30, (a) => [t + Math.sin(a) * w * 0.5 * k(a), h * 0.6 - Math.cos(a) * h * 0.4 * k(a)]), css); put(az, [[t - 0.16, 0], [t + 0.16, 0], [t + 0.12, h * 0.4], [t - 0.12, h * 0.4]], css);
   };
-  const box = (az, x0, x1, h, css, y0 = 0) => put(az, [[x0, y0], [x1, y0], [x1, h], [x0, h]], css);
-  const FAR = "#2b3357", MID = "#1f2748", NEAR = "#171e39", LAMP = "#e9b87c", step = 180 / Math.PI / R;       // degrees per metre
-  for (const [css, base, amp, sd] of [[FAR, 3.0, 1.3, 1.3], [NEAR, 1.5, 0.7, 4.1]]) {        // two low hedges
+  const FAR = "#333b62", MID = "#232c50", NEAR = "#1b2342", LAMP = "#e9b87c", step = 180 / Math.PI / R;       // degrees per metre
+  for (let az = 5; az < 150; az += 2 + rnd() * 7) {                                          // pale trees far behind
+    const n = 1 + Math.floor(rnd() * 5), tall = 5.5 + rnd() * 3.5; let t = 0;
+    if (rnd() < 0.7) for (let i = 0; i < n; i++) { poplar(az, t, tall * (0.7 + rnd() * 0.4), "#454b78"); t += 1.6 + rnd() * 1.8; } else round(az, 0, 4 + rnd() * 1.5, 7 + rnd() * 4, "#454b78");
+  }
+  for (const [css, base, amp, sd] of [[FAR, 2.3, 1.0, 1.3], [NEAR, 1.15, 0.55, 4.1]]) {      // two low hedges
     const f = (j) => base + amp * (Math.sin(j * 0.11 + sd) * 0.5 + Math.sin(j * 0.29 + sd * 2) * 0.3 + Math.sin(j * 0.61 + sd) * 0.2);
     for (let i = 0; i < 330; i++) { const w = 0.45 / step; put(4 + i * 0.45, [[0, 0], [w, 0], [w, f(i + 1)], [0, f(i)]], css, 1, 0.8); }
   }
-  for (let az = 8; az < 150; az += 5 + rnd() * 9) {                                          // groups of trees with gaps between them
-    const kind = rnd(), n = 3 + Math.floor(rnd() * 5), low = az > 84 ? 0.72 : 1;              // on the left the heading stands above them
-    if (kind < 0.62) for (let i = 0; i < n; i++) poplar(az, (i - n / 2) * (2.6 + rnd()), (8.5 + rnd() * 5.5) * low, i % 2 ? NEAR : MID);
-    else for (let i = 0; i < n - 1; i++) round(az, (i - n / 2) * (5 + rnd() * 2), 4.2 + rnd() * 1.8, 4.6 + rnd() * 2, i % 2 ? NEAR : MID);
+  for (let az = 9; az < 150; az += 9 + rnd() * 10) {                                         // small groups of trees with wide gaps, as in the owner's picture
+    const n = 2 + Math.floor(rnd() * 2.4), tall = 5.2 + rnd() * 3.6;
+    if (rnd() < 0.72) { let t = 0; for (let i = 0; i < n; i++) { poplar(az, t, tall * (0.72 + rnd() * 0.34), i % 2 ? NEAR : MID); t += 1.5 + rnd() * 1.5; } }
+    else for (let i = 0; i < n; i++) round(az, i * (3.6 + rnd() * 1.6), 3.0 + rnd() * 1.3, 3.6 + rnd() * 1.6, i % 2 ? NEAR : MID);
   }
-  for (const az of [33, 61, 87, 107]) {                                                      // farm houses with lit windows
-    put(az, [[-5, 0], [5, 0], [5, 2.8], [3.6, 4.2], [-3.6, 4.2], [-5, 2.8]], NEAR);
-    for (const t of [1.2, 2.6]) put(az, [[t, 1.15], [t + 0.75, 1.15], [t + 0.75, 2.1], [t, 2.1]], LAMP, 0.9);
+  for (const [az, k] of [[46, 1], [92, 0.86]]) {                                             // two farm houses, somebody is at home
+    put(az, [[-4.4, 0], [4.4, 0], [4.4, 2.2], [3.3, 3.3], [-3.3, 3.3], [-4.4, 2.2]].map((p) => [p[0] * k, p[1] * k]), NEAR);
+    for (const t of [1.0, 2.2]) put(az, [[t, 0.95], [t + 0.6, 0.95], [t + 0.6, 1.65], [t, 1.65]].map((p) => [p[0] * k, p[1] * k]), LAMP, 0.9);
   }
-  box(54, -3, 0.2, 12.6, MID); box(54, -2.5, -0.5, 14.2, MID, 12.5);                          // the grain elevator of the owner's pictures
-  for (let i = 0; i < 4; i++) put(54, [[0.7 + i * 2.9, 0], [3.4 + i * 2.9, 0], [3.4 + i * 2.9, 7.6], [2.7 + i * 2.9, 8.3], [1.4 + i * 2.9, 8.3], [0.7 + i * 2.9, 7.6]], i % 2 ? NEAR : MID);
   const lg = new THREE.BufferGeometry(); lg.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); lg.setAttribute("color", new THREE.Float32BufferAttribute(C, 4));
   const line = new THREE.Mesh(lg, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, fog: false, toneMapped: false, side: THREE.DoubleSide }));
   line.frustumCulled = false; line.renderOrder = 0.2; scene.add(line);
@@ -158,7 +159,7 @@ export async function mount({ el, QN, mode, first = true }) {
   /* ── scene ── */
   let kind = "l";                             // which of the two cameras; set from the style sheet
   const UZ = token("--uz", "#4d97ee"), WHITE = token("--belgi", "#f4f5f3"), YELLOW = token("--chiziq", "#f4c20d"), INK = token("--asfalt", "#12151d");
-  const world = createDuskWorld(stage, { fogNear: 34, fogFar: 330, road: ROAD });
+  const world = createDuskWorld(stage, { fogNear: 34, fogFar: 330, road: ROAD, silhouettes: false });      // its far band would float above this field
   [world.dome, world.ground].forEach((m) => widenGlow(m.material));
 
   countryside(scene, midZ);
@@ -449,11 +450,11 @@ export async function mount({ el, QN, mode, first = true }) {
   }
 
   /* tool hook: the first live frame of a camera at poster size (tools/stage/road_posters.js) */
-  hook.poster = (k, type = "image/webp", quality = 0.8) => {
+  hook.poster = (k, type = "image/webp", quality = 0.8, scale = 1) => {
     const P = POSTER[k], rn = stage.renderer, keep = { sel, carYear };
     stage.finishTweens(); sel = longest().id; carYear = row().E; kind = k; aim(); el.style.setProperty("--poster", k); lastZ = null; sync();
     applyPose(camera, refPose(k));
-    rn.setPixelRatio(1); rn.setSize(P.w, P.h, false); rn.render(scene, camera);
+    rn.setPixelRatio(1); rn.setSize(Math.round(P.w * scale), Math.round(P.h * scale), false); rn.render(scene, camera);
     const url = stage.canvas.toDataURL(type, quality);
     el.style.removeProperty("--poster"); rn.setPixelRatio(stage.size.dpr); rn.setSize(stage.size.w, stage.size.h, false);
     ({ sel, carYear } = keep); kind = kindNow(); aim(); lastZ = null; stage.tick(0);
