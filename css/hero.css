@@ -236,7 +236,8 @@ html:not(.try3d) .hero .fixed { grid-row: 7; margin: var(--s3) 0 0; }
   .hero .calc input { font-size: 2.625rem; }
   html:not(.try3d) .hero > .hero-copy, html:not(.try3d) .hero > .lede, html:not(.try3d) .hero > .calc { grid-column: copy; padding-right: var(--s6); }
   html:not(.try3d) .hero > .cars { grid-column: road-start / content-end; grid-row: 2 / 6; margin-top: var(--s6); padding-left: var(--s5); }
-  html:not(.try3d) .hero > .calc { grid-row: 4; align-self: start; margin-top: var(--s4); }
+  html:not(.try3d) .hero > .calc { grid-row: 3; align-self: start; margin-top: var(--s2); }      /* 3D dagidek: avval hisoblagich, keyin kirish matni */
+  html:not(.try3d) .hero > .lede { grid-row: 4; margin-top: var(--s6); }
   html:not(.try3d) .hero > .calc-after { grid-column: content; grid-row: 6; margin-top: var(--s7); }
   html:not(.try3d) .hero > .hero-copy { padding-top: var(--s6); }
   html:not(.try3d) main > section.hero { overflow-x: clip; }   /* oqshom tasmasi o'ng chetdan chiqib ketadi */
