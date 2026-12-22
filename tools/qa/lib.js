@@ -1,7 +1,10 @@
 "use strict";
 /* Shared parts of the QA harness: arguments, static server, browser sessions, waiting for a stage, reading pixels. */
-const fs = require("fs"), http = require("http"), path = require("path"), zlib = require("zlib");
+const fs = require("fs"), http = require("http"), path = require("path"), zlib = require("zlib"), { spawnSync } = require("child_process");
 const probe = require("./probe.js");
+/* Playwright waits for document.fonts.ready before every screenshot. One font file that hangs on the network would then
+   stop the whole run, so the harness waits for the fonts itself, once per page and with a limit (Lab.open). */
+process.env.PW_TEST_SCREENSHOT_NO_FONTS_READY = "1";
 
 function playwright() {
   try { return require("playwright"); } catch (e) {
@@ -44,6 +47,11 @@ function serve(root) {
   });
   return new Promise((ok, no) => { srv.on("error", no); srv.listen(0, "127.0.0.1", () => ok({ base: `http://127.0.0.1:${srv.address().port}/`, close: () => { srv.closeAllConnections(); srv.close(); } })); });
 }
+/* Node ignores HTTPS_PROXY unless it is told at start-up. Only needed for a base like https://... on a machine behind a proxy. */
+function viaProxy(base) {
+  const env = process.env; if (!/^https:/.test(base || "") || !(env.HTTPS_PROXY || env.https_proxy) || env.NODE_USE_ENV_PROXY) return;
+  process.exit(spawnSync(process.execPath, process.argv.slice(1), { stdio: "inherit", env: { ...env, NODE_USE_ENV_PROXY: "1" } }).status ?? 2);
+}
 /* "http://host:1234", ".../folder" and ".../index.html" all mean the folder that holds index.html. */
 const normBase = (b) => { const u = new URL(b); u.search = u.hash = ""; u.pathname = u.pathname.replace(/[^/]*\.html$/, "").replace(/\/*$/, "/"); return u.href; };
 async function get(url) {
@@ -52,15 +60,18 @@ async function get(url) {
 }
 
 const FONTS = /^https:\/\/fonts\.(googleapis|gstatic)\.com\//;
+const ONLY_3D = /three[^/]*\.js|\/js\/stage\/|\/vendor\/|\.(glb|gltf|wasm)(\?|$)/i;   // files that only 3D needs
 /* Opens pages. Google Fonts files are downloaded once per run and replayed, so 20 pages do not mean 20 downloads. */
 class Lab {
-  constructor({ base, stage, log }) { this.base = base; this.stage = stage; this.log = log; this.fonts = new Map(); this.sessions = []; this.browsers = {}; }
+  constructor(base) { this.base = base; this.fonts = new Map(); this.sessions = []; this.browsers = {}; }
   async browser(gl) {
     const k = gl ? "gl" : "plain";
     if (!this.browsers[k]) this.browsers[k] = playwright().chromium.launch({ args: gl ? GL_ARGS : [] });
     return this.browsers[k];
   }
-  /* spec: { id, w, h, lang, three: "off"|"force", manual, still, motionOff, dsf, touch, keepOpenIntro } */
+  /* spec: { id, w, h, lang, three: "off"|"force", manual, still, motionOff, dsf, touch, hold }
+     hold = keep the 3D files back until the page has painted and its fonts are in (at most 8 s). So "the first paint does not
+     wait for 3D" is tested as cause and effect, and late fonts cannot be mistaken for a jump caused by 3D. */
   async open(spec) {
     const b = await this.browser(spec.three === "force");
     const ctx = await b.newContext({ viewport: { width: spec.w, height: spec.h }, deviceScaleFactor: spec.dsf || 1, reducedMotion: spec.still ? "reduce" : "no-preference", isMobile: !!spec.touch, hasTouch: !!spec.touch });
@@ -68,23 +79,32 @@ class Lab {
     await ctx.addInitScript(probe);
     await ctx.addInitScript((lang) => { try { localStorage.setItem("qn-lang", lang); } catch (e) {} }, spec.lang || "uz");
     await ctx.route(FONTS, (route) => { const hit = this.fonts.get(route.request().url()); return hit ? route.fulfill(hit) : route.continue(); });
-    const page = await ctx.newPage(), s = { spec, id: spec.id, ctx, page, closing: false, console: [], errors: [], failed: [], bad: [], cancelled: [], urls: [], ok: 0 };
+    const page = await ctx.newPage(), s = { spec, id: spec.id, ctx, page, closing: false, console: [], errors: [], failed: [], bad: [], cancelled: [], urls: [], waiting: new Set(), ok: 0 };
+    const painted = async () => {
+      const ready = () => page.evaluate(() => performance.getEntriesByName("first-contentful-paint").length > 0 && document.fonts.status === "loaded").catch(() => false);
+      for (const end = Date.now() + 8000; Date.now() < end && !(s.painted = await ready());) await sleep(50);
+      s.released = await page.evaluate(() => performance.now()).catch(() => 0);
+    };
+    let held; if (spec.hold) await ctx.route(ONLY_3D, async (route) => { await (held = held || painted()); await route.continue().catch(() => {}); });
     page.on("console", (m) => s.console.push({ type: m.type(), text: m.text(), url: m.location().url || "" }));
     page.on("pageerror", (e) => s.errors.push(String((e && e.message) || e)));
     page.on("crash", () => s.errors.push("the page crashed"));
-    page.on("request", (r) => s.urls.push(r.url()));
+    page.on("request", (r) => { s.urls.push(r.url()); s.waiting.add(r.url()); });
+    page.on("requestfinished", (r) => s.waiting.delete(r.url()));
     page.on("response", async (r) => {
       if (r.status() >= 400) s.bad.push({ url: r.url(), why: "HTTP " + r.status() }); else s.ok++;
       if (FONTS.test(r.url()) && r.status() === 200 && !this.fonts.has(r.url())) { try { const h = r.headers(); this.fonts.set(r.url(), { status: 200, body: await r.body(), headers: { "content-type": h["content-type"], "access-control-allow-origin": "*", "timing-allow-origin": "*" } }); } catch (e) {} }
     });
     page.on("requestfailed", (r) => {
-      if (s.closing) return; const why = (r.failure() || {}).errorText || "failed";
+      if (s.closing) return; s.waiting.delete(r.url()); const why = (r.failure() || {}).errorText || "failed";
       if (why === "net::ERR_ABORTED") s.cancelled.push(r.url()); else s.failed.push({ url: r.url(), why });
     });
     this.sessions.push(s);
     const q = ["3d=" + spec.three]; if (spec.manual) q.push("clock=manual"); if (spec.motionOff) q.push("motion=off");
-    await page.goto(this.base + "index.html?" + q.join("&"), { waitUntil: "load", timeout: 90000 });
-    await page.evaluate(() => Promise.race([document.fonts.ready.then(() => 1), new Promise((r) => setTimeout(r, 8000))]));
+    try {
+      await page.goto(this.base + "index.html?" + q.join("&"), { waitUntil: "load", timeout: 90000 });
+      await page.evaluate(() => Promise.race([document.fonts.ready.then(() => 1), new Promise((r) => setTimeout(r, 8000))]));
+    } catch (e) { await this.close(s); throw e; }
     return s;
   }
   async close(s) { s.closing = true; await s.ctx.close().catch(() => {}); }
@@ -125,8 +145,10 @@ async function settle(s, first = 4000) {
 /* Types into the income field like a person: select all, then key by key. */
 async function typeIncome(s, text) {
   await s.page.evaluate(() => { const i = document.querySelector("#pay"); i.focus({ preventScroll: true }); i.select(); }); await s.page.keyboard.type(text);
-  await sleep(320);   // the page recalculates 150 ms after the last key
+  await inPageMs(s, 220);   // the page recalculates 150 ms after the last key
 }
+/* Waits on the page's own clock: timers that the page started earlier with a shorter delay have run by then, however busy the machine is. */
+const inPageMs = (s, ms) => s.page.evaluate((ms) => new Promise((r) => setTimeout(r, ms)), ms);
 
 /* 8-bit PNG without interlacing, which is what Chromium writes. */
 function png(buf) {
@@ -179,4 +201,4 @@ function changed(a, b, tol = 24) {
 }
 const hex = (c) => "#" + c.map((v) => Math.round(v).toString(16).padStart(2, "0")).join("");
 
-module.exports = { parseArgs, serve, normBase, get, Lab, waitStage, settle, typeIncome, png, contrast, sample, around, changed, hex, sleep, playwright, GL_ARGS, FONTS };
+module.exports = { parseArgs, serve, normBase, viaProxy, get, Lab, inPageMs, ONLY_3D, waitStage, settle, typeIncome, png, contrast, sample, around, changed, hex, sleep, playwright, GL_ARGS, FONTS };

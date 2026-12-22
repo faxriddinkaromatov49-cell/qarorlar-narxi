@@ -3,19 +3,19 @@
    Every check writes what it found with run.put(gate, check, status, page, note). Status: PASS, FAIL, SKIP or WARN.
    WARN never changes the result of a gate: it is something a person should look at. */
 const fs = require("fs"), path = require("path"), { spawnSync } = require("child_process");
-const { get, waitStage, settle, typeIncome, png, sample, around, contrast, changed, hex, sleep } = require("./lib.js");
+const { get, waitStage, settle, typeIncome, inPageMs, png, sample, around, contrast, changed, hex, sleep, FONTS, ONLY_3D } = require("./lib.js");
 
 const INCOMES = ["4 021 309", "5 357 000", "10 000 000", "1 000 000", "abc"];   // named in gate G8
 const LIMIT = { calls: 60, triangles: 80000, dprDesk: 2, dprPhone: 1.5, text: 4.5, large: 3, mark: 3, jump: 0.002 };
 const FACTS_OK = "DATA va barcha eski matnlar o'zgarmagan (ikkala tilda)";
 const CODE_TABLE = "/mnt/project-files/holatlar/kod_jadvali.csv";
-const ONLY_3D = /three[^/]*\.js|\/js\/stage\/|\/vendor\/|\.(glb|gltf|wasm)(\?|$)/i;   // files that only 3D needs
 const TEXT_FILE = /\.(html?|m?js|cjs|css|md|txt|json|csv|svg|xml|py|rs|toml|sh|ya?ml|lock)$/i;
 
 const list = (a, n = 4) => a.slice(0, n).join("; ") + (a.length > n ? `; and ${a.length - n} more` : "");
 const uniq = (a) => [...new Set(a)];
 const inPage = (s, f, a) => s.page.evaluate(f, a);
-const goTo = (s, y) => inPage(s, (y) => scrollTo({ top: y, left: 0, behavior: "instant" }), y);
+/* Scrolls and gives the page two frames to react (on phones the header slides away). */
+const goTo = (s, y) => inPage(s, (y) => { scrollTo({ top: y, left: 0, behavior: "instant" }); return new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))); }, y);
 /* put(check, isBad, whatIsWrong, proofWhenGood) */
 const teller = (run, gate, page) => (check, bad, note, good) => run.put(gate, check, bad ? "FAIL" : "PASS", page, bad ? note : good);
 
@@ -103,7 +103,7 @@ async function words(s, run, state) {
 }
 async function walk(s, run) {
   const { spec } = s, on3d = spec.three === "force";
-  if (!on3d) await s.page.waitForFunction(() => __qa.plates().every((p) => p.shown), null, { timeout: 5000 }).catch(() => {});   // the plates drop in during the first seconds
+  if (!on3d) await s.page.waitForFunction(() => __qa.plates().every((p) => p.shown), null, { timeout: 12000 }).catch(() => {});   // the plates drop in during the first seconds
   await words(s, run, "as loaded");
   const height = await inPage(s, () => document.documentElement.scrollHeight);
   for (let y = 0; y < height; y += Math.round(spec.h * 0.8)) { await goTo(s, y); await sleep(45); }
@@ -169,7 +169,8 @@ function logs(run) {
     const all = uniq([...s.errors.map((e) => "uncaught: " + e.slice(0, 160)), ...said]);
     put("console", all.length, list(all)); run.count("requests", s.ok);
     put("requests", real.length, list(uniq(real.map((x) => `${short(x.url)}: ${x.why}`))));
-    if (lost.length) run.put("G3", "network", "WARN", s.id, `this machine could not reach ${uniq(lost.map((x) => new URL(x.url).host)).join(", ")}, so the page was measured with fallback fonts`);
+    const hosts = uniq([...lost.map((x) => x.url), ...[...s.waiting].filter((u) => FONTS.test(u))].map((u) => new URL(u).host));
+    if (hosts.length) run.put("G3", "network", "WARN", s.id, `no answer from ${hosts.join(", ")}, so this page was measured with fallback fonts`);
     if ([...s.bad, ...s.failed].some((x) => roadGap(x.url))) run.put("G3", "road", "SKIP", s.id, "js/stage/road.js does not exist yet (HTTP 404), so the time-road half of the 3D pages could not be checked");
     const warned = uniq(s.console.filter((m) => m.type === "warning" && !/GL Driver Message|GPU stall|\.WebGL-/.test(m.text) && !roadGap(m.text)).map((m) => m.text.slice(0, 160)));
     if (warned.length) run.put("G3", "warnings", "WARN", s.id, list(warned));
@@ -233,10 +234,14 @@ async function covered(s, put, crop, state, vh, topOnly) {
 /* ================= G6: contrast ================= */
 /* The colour of a text comes from its style; the ground comes from the rendered pixels with every letter hidden. So plain
    colours, gradients, photos, see-through panels and the 3D picture are all measured the same way. */
-async function withoutLetters(s) {
-  const gone = await inPage(s, () => { __qa.hideLetters(true); return __qa.rgba(getComputedStyle(document.querySelector("h1") || document.body).webkitTextFillColor)[3] === 0; });
+async function screenOf(s, within) {
+  const see = () => inPage(s, (within) => ({ lines: __qa.inView({ within }), marks: within ? [] : __qa.marks() }), within);
+  const before = await see(), gone = await inPage(s, () => { __qa.hideLetters(true); return __qa.rgba(getComputedStyle(document.querySelector("h1") || document.body).webkitTextFillColor)[3] === 0; });
   if (!gone) throw new Error("the letters could not be hidden, so contrast cannot be measured");
-  const img = png(await s.page.screenshot()); await inPage(s, () => __qa.hideLetters(false)); return img;
+  const img = png(await s.page.screenshot()); await inPage(s, () => __qa.hideLetters(false));
+  // Judge only what stood at the same place before and after the picture was taken.
+  const spot = (q) => [q.key || q.sel, q.x, q.y, q.w, q.h].map((v) => (typeof v === "number" ? Math.round(v) : v)).join(), after = await see(), stayed = (k) => { const at = new Set(after[k].map(spot)); return before[k].filter((q) => at.has(spot(q))); };
+  return { img, lines: stayed("lines"), marks: stayed("marks") };
 }
 const isLarge = (l) => l.size >= 24 || (l.size >= 18.66 && l.weight >= 700);
 function judge(run, id, img, lines, done) {
@@ -256,8 +261,8 @@ async function contrastPage(s, run, id) {   // the whole page, one screen at a t
       const near = [...document.images].filter((i) => { const r = i.getBoundingClientRect(); return r.width && r.bottom > 0 && r.top < innerHeight; });
       return Promise.race([Promise.all(near.map((i) => i.decode().catch(() => {}))), new Promise((r) => setTimeout(r, 4000))]).then(() => 1);
     });
-    const see = await inPage(s, () => ({ lines: __qa.inView(), marks: __qa.marks() })), img = await withoutLetters(s); judge(run, id, img, see.lines, done);
-    for (const m of see.marks) {
+    const { img, lines, marks } = await screenOf(s); judge(run, id, img, lines, done);
+    for (const m of marks) {
       const bg = around(img, m, m.gap); if (!bg) continue; const fg = m.rgb.map((c, k) => c * m.a + bg[k] * (1 - m.a)), c = contrast(fg, bg);
       run.pairs.push({ c, typical: c, need: LIMIT.mark, text: "(chart mark)", sel: m.sel, fg: hex(fg), bg: hex(bg), on: "mark", where: id });
     }
@@ -266,8 +271,8 @@ async function contrastPage(s, run, id) {   // the whole page, one screen at a t
 }
 async function contrastStage(s, run) {   // the first screen with 3D behind it, in several states of the scene
   const one = async (state) => {
-    await inPage(s, () => __qa.probeHits(true)); const lines = await inPage(s, () => __qa.inView({ within: ".hero, #stage-hero" })), img = await withoutLetters(s);
-    await inPage(s, () => __qa.probeHits(false)); judge(run, `${s.id}, ${state}`, img, lines, new Set()); run.count("over3d", lines.filter((l) => l.on === "image").length);
+    await inPage(s, () => __qa.probeHits(true)); const { img, lines } = await screenOf(s, ".hero, #stage-hero"); await inPage(s, () => __qa.probeHits(false));
+    judge(run, `${s.id}, ${state}`, img, lines, new Set()); run.count("over3d", lines.filter((l) => l.on === "image").length);
   };
   await goTo(s, 0); if ((await inPage(s, () => __qnStage.hero.state().view)) === "intro") await one("first 3D frame");
   await settle(s); await one("at rest"); await run.save(s, `${s.id} at rest`);
@@ -403,9 +408,16 @@ function drawn(a, b) {
   const frames = Math.max(b.hero.frames - a.hero.frames, (b.said || 0) - (a.said || 0)), draws = b.hero.draws - a.hero.draws;
   return [frames && `${frames} frames`, draws && `${draws} draw calls`].filter(Boolean);
 }
+/* What the page does while nobody touches it. A last frame that comes late on a busy machine is not a loop, so noise counts
+   only when it is still there in a second look. */
 async function quiet(s, ms) {
-  const a = await inPage(s, () => __qa.counts()); await sleep(ms); const b = await inPage(s, () => __qa.counts());
-  return [...drawn(a, b), b.rafRan > a.rafRan && `${b.rafRan - a.rafRan} animation callbacks`, b.rafWaiting && "an animation loop that keeps running"].filter(Boolean);
+  let noise = [];
+  for (let look = 0; look < 2; look++) {
+    const a = await inPage(s, () => __qa.counts()); await inPageMs(s, ms); const b = await inPage(s, () => __qa.counts());
+    noise = [...drawn(a, b), b.rafRan > a.rafRan && `${b.rafRan - a.rafRan} animation callbacks`, b.rafWaiting && "an animation loop that keeps running"].filter(Boolean);
+    if (!noise.length) break;
+  }
+  return noise;
 }
 async function speed(s, run) {
   const put = teller(run, "G9", s.id), rest = await settle(s); put("rest", rest.stuck, rest.stuck);
@@ -431,20 +443,23 @@ async function speed(s, run) {
   });
   const big = t.files.filter((f) => ONLY_3D.test(f[0])).sort((a, b) => a[1] - b[1]), early = big.filter((f) => f[1] < t.load), three = big.find((f) => /three[^/]*\.js/i.test(f[0])) || big[0], file = (f) => f[0].split("/").pop().split("?")[0], ms = Math.round;
   put("late", early.length || !big.length, big.length ? `asked for before the page had loaded: ${list(early.map((f) => `${file(f)} ${ms(t.load - f[1])} ms early`))}` : "no 3D file was requested at all", three && `${file(three)} asked for ${ms(three[1] - t.load)} ms after load`);
-  put("paint", !t.paint || !big.length || t.paint >= big[0][1], `first paint at ${t.paint && ms(t.paint)} ms, first 3D file at ${big[0] && ms(big[0][1])} ms`, `first paint at ${ms(t.paint)} ms, before any 3D file`);
+  if (big.length) put("paint", !s.painted, "with the 3D files held back for 8 s the page stayed blank, so the first paint waits for 3D", `painted at ${ms(t.paint)} ms while the 3D files were held back`);
   put("poster", t.at.poster !== "yes", `when the page has loaded there is no picture in the hero box yet (${t.at.poster})`, "poster in place at load");
   const dim = t.at.plates.filter((p) => !p.shown || !p.text);
   put("plates", dim.length || !t.at.plates.length, `when the page has loaded the number plates cannot be seen yet: ${dim.map((p) => `${p.id} opacity ${p.op}`).join(", ")}`, "plates visible at load");
   put("live", !t.live, "the stage never set the class is-live on #stage-hero");
   if (t.noShift) run.put("G9", "shift", "SKIP", s.id, "this browser does not report layout shifts");
   else if (t.live && big[0]) {
-    const own = t.shifts.filter((e) => !e.input), swap = own.filter((e) => e.t >= big[0][1] && e.t <= t.live + 2500), total = (l) => l.reduce((a, e) => a + e.v, 0), who = (l) => list(uniq(l.flatMap((e) => e.who)), 3);
+    const own = t.shifts.filter((e) => !e.input), swap = own.filter((e) => e.t >= s.released && e.t <= t.live + 2500), total = (l) => l.reduce((a, e) => a + e.v, 0), who = (l) => list(uniq(l.flatMap((e) => e.who)), 3);
     put("shift", total(swap) >= LIMIT.jump, `the page jumps by ${total(swap).toFixed(3)} when 3D replaces the poster (${who(swap)})`, `no jump at the swap (${total(own).toFixed(3)} in total)`);
     if (total(own) > 0.1) run.put("G9", "shift-total", "WARN", s.id, `total layout shift ${total(own).toFixed(3)}, 0.1 is the usual limit: ${who(own.sort((a, b) => b.v - a.v))}`);
   }
   // Out of sight: no frames, even when the income changes. Back in sight: up to date.
-  await goTo(s, 1e7); await sleep(700); const a = await inPage(s, () => { const c = __qa.counts(); QN.setPay(10000000); return c; }); await sleep(2400);
-  const off = drawn(a, await inPage(s, () => __qa.counts())); put("offscreen", off.length, `out of sight the stage still renders ${off.join(", ")} when the income changes`, "0 frames while out of sight");
+  await goTo(s, 1e7); await inPageMs(s, 700); let off = [];
+  for (const pay of [1500000, 10000000]) {   // twice, for the same reason as in quiet()
+    const a = await inPage(s, (pay) => { const c = __qa.counts(); QN.setPay(pay); return c; }, pay); await inPageMs(s, 2400); off = drawn(a, await inPage(s, () => __qa.counts())); if (!off.length) break;
+  }
+  put("offscreen", off.length, `out of sight the stage still renders ${off.join(", ")} when the income changes`, "0 frames while out of sight");
   await goTo(s, 0); await sleep(150); const back = await settle(s), want = await expected(s, null);
   put("catchup", back.stuck || !same(back.months, want.months), `back in sight the stage is at ${back.months} months, the page at ${want.months}${back.stuck ? "; " + back.stuck : ""}`);
   await inPage(s, () => QN.setPay(DATA.gdpPcMonthlyUZS)); await settle(s);
@@ -463,7 +478,7 @@ async function stillness(s, run, short) {
   put("still", st.stuck || noise.length || css.length, `with reduced motion the settled page still makes ${[...noise, ...css].join(", ") || st.stuck}`, "0 frames in 2.6 s after settling"); if (short) return;
 
   const z0 = st.carZ, a = await inPage(s, () => { const zs = (__qa.zs = []); __qa.zt = setInterval(() => { const z = __qnStage.hero.state().carZ; if (zs.at(-1) !== z) zs.push(z); }, 8); return __qa.counts(); });
-  await typeIncome(s, "10000000"); await settle(s); await sleep(1500);
+  await inPage(s, () => QN.setPay(10000000)); await settle(s); await inPageMs(s, 1500);   // setPay: exactly one change, typing on a slow machine would make several
   const zs = await inPage(s, () => { clearInterval(__qa.zt); return __qa.zs; }), b = await inPage(s, () => __qa.counts());
   const n = b.hero.frames - a.hero.frames, between = zs.filter((z) => Math.abs(z - z0) > 1e-3 && Math.abs(z - zs.at(-1)) > 1e-3).length;
   put("cut", n < 1 || n > 3 || between, n < 1 ? "the picture does not follow the income" : `a new income plays ${n} frames${between ? ` and moves the car through ${between} places on the way` : ""} instead of one cut`, `a new income is one cut (${n} frame${n > 1 ? "s" : ""})`);
