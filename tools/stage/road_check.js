@@ -3,8 +3,9 @@
  * Qarorlar narxi · tools/stage/road_check.js · does the time road show what the page says?
  *   python3 -m http.server 8304 &   then   node tools/stage/road_check.js [--port 8304] [--only 1,1b,2,3,4]
  * For every decision, in both languages: state() equals QN.delay(), the number of lit slabs equals the years the card counts,
- * the caption equals the card. At six sizes: the bumper stands at the line of the end year, no sign or post covers the car, no sign or word covers another,
- * the words of the yellow line and of the open decisions are there, every year is in the picture, scene, caption and buttons fit one screen. Then: keyboard, the link to the card, first drive, slabs behind the nose, wheels that roll,
+ * the caption equals the card. At ten sizes: the bumper stands at the line of the end year, no sign or post covers the car, no sign or word covers another,
+ * on phones no sign, post or word touches a slab, the yellow line or the car, both arms of every arrow are equally long and thick, the words of the yellow line and of the open
+ * decisions are there, every year is in the picture, scene, caption and buttons fit one screen, the stage reaches over the edges of the window. Then: keyboard, the link to the card, first drive, slabs behind the nose, wheels that roll,
  * reduced motion, 3D off, a stage that fails, mount → destroy → mount, graphics contexts, idle frames, budget.
  */
 const { chromium } = require("playwright");
@@ -69,17 +70,18 @@ const toRoad = async (page) => {
     await page.close();
   }
 
-  /* 1b. what the picture shows, measured in px: ten decisions, two languages, six sizes */
-  if (part("1b")) for (const [w, h] of [[1440, 820], [1280, 800], [1024, 768], [768, 1024], [390, 844], [844, 390]]) {
+  /* 1b. what the picture shows, measured in px: ten decisions, two languages, ten sizes (three of them low laptop windows) */
+  if (part("1b")) for (const [w, h] of [[1440, 820], [1280, 800], [1536, 730], [1366, 768], [1280, 720], [1024, 768], [768, 1024], [390, 844], [360, 640], [844, 390]]) {
     const page = await open(browser, "?3d=force&clock=manual", w, h, w < 700 || h < 500 ? { isMobile: true, hasTouch: true } : {}); await toRoad(page);
     for (const lang of ["uz", "en"]) {
       await page.click(`.lang button[data-lang="${lang}"]`); await page.waitForTimeout(150); await toRoad(page);
       const m = await page.evaluate(() => {
-        const S = window.__qnStage.road, out = [], k = QN.t("tl"), worst = { stop: 0, guide: 0, cover: 0 };
+        const S = window.__qnStage.road, out = [], k = QN.t("tl"), worst = { stop: 0, guide: 0, cover: 0, arms: 0 };
         const hit = (a, b) => Math.max(0, Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0)) * Math.max(0, Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0)), area = (a) => (a.x1 - a.x0) * (a.y1 - a.y0);
         const near = (p, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy))); return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy); };
         const inside = (poly, x, y) => poly.every((a, i) => { const b = poly[(i + 1) % poly.length]; return (b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0]) >= 0; });
         const share = (box, poly) => { let n = 0; for (let i = 0; i <= 20; i++) for (let j = 0; j <= 20; j++) if (inside(poly, box.x0 + (box.x1 - box.x0) * i / 20, box.y0 + (box.y1 - box.y0) * j / 20)) n++; return n / 441; };
+        const along = ([a, b]) => Array.from({ length: 301 }, (_, i) => [a[0] + (b[0] - a[0]) * i / 300, a[1] + (b[1] - a[1]) * i / 300]), within = (t, p) => p[0] > t.x0 && p[0] < t.x1 && p[1] > t.y0 && p[1] < t.y1;      // the points of a line; is one in a box?
         QN.delay().forEach((r) => {
           document.querySelector(`.tr-pick button[data-id="${r.id}"]`).click(); S.tick(3000); S.tick(4000);
           const L = S.look(), no = (t) => out.push(r.id + ": " + t), wide = L.kind === "l", signs = [L.signE, L.signR].filter(Boolean), words = Object.values(L.words);
@@ -95,20 +97,31 @@ const toRoad = async (page) => {
           /* words: visible, in the picture, on nothing */
           words.forEach((a, i) => { if (a.on < 0.99) no(`"${a.text}" is not visible`); if (a.x0 < 0 || a.x1 > L.w || a.y0 < 0 || a.y1 > L.h) no(`"${a.text}" leaves the picture`); if (share(a, L.car) > 0) no(`"${a.text}" lies on the car`);
             signs.forEach((s) => { if (hit(a, s.box) > 0) no(`"${a.text}" lies on a sign`); }); words.forEach((b, j) => { if (j > i && hit(a, b) > 0) no(`"${a.text}" lies on "${b.text}"`); }); L.stencils.forEach((s) => { if (s.shown && hit(a, s.box) > 0) no(`"${a.text}" lies on ${s.y}`); }); });
+          /* phones: the picture is small, so nothing may stand on the data */
+          if (!wide) {
+            [["the first sign", L.signE.box], ...(L.signR ? [["the last sign", L.signR.box]] : []), ...words.map((a) => [`"${a.text}"`, a])].forEach(([n, t]) => { if (share(t, L.strip) > 0) no(n + " lies on the slabs"); if (share(t, L.car) > 0) no(n + " lies on the car"); if (along(L.guide).some((p) => within(t, p))) no(n + " lies on the yellow line"); });
+            L.posts.forEach((q) => { if (along(q).some((p) => inside(L.strip, ...p) || inside(L.car, ...p))) no("a post stands on the slabs or the car"); });
+          }
+          /* both arms of an arrow: length along the outer edge, thickness square to it */
+          for (let i = 0; i < L.chevrons.length; i += 2) { const [m, n] = [0, 1].map((j) => { const [a, b, , d] = L.chevrons[i + j], l = Math.hypot(d[0] - b[0], d[1] - b[1]); return [l, Math.abs((d[0] - b[0]) * (a[1] - b[1]) - (d[1] - b[1]) * (a[0] - b[0])) / l]; });
+            const off = Math.max(...[0, 1].map((j) => Math.abs(m[j] / n[j] - 1))); worst.arms = Math.max(worst.arms, off); if (off > 0.15) no("the arms of an arrow differ by " + Math.round(off * 100) + " %"); }
+          if (r.open && L.chevrons.length !== 6) no("three arrows are missing");
           if (L.words.G.text !== k.guide || L.words.E.text !== k.keyE || L.words.R.text !== (r.open ? k.keyOpen : r.noAct ? k.keyNoAct : k.keyR)) no("a word is not the word of the page");
-          const g = L.words.G, d = Math.min(...L.guide.map((p) => Math.hypot(Math.max(g.x0 - p[0], 0, p[0] - g.x1), Math.max(g.y0 - p[1], 0, p[1] - g.y1)))); worst.guide = Math.max(worst.guide, d); if (d > 14) no(`the words of ${QN.tl.guide} hang ${d.toFixed(0)} px from the yellow line`);
+          const g = L.words.G, d = Math.min(...along(L.guide).map((p) => Math.hypot(Math.max(g.x0 - p[0], 0, p[0] - g.x1), Math.max(g.y0 - p[1], 0, p[1] - g.y1)))); worst.guide = Math.max(worst.guide, d); if (d > 14) no(`the words of ${QN.tl.guide} hang ${d.toFixed(0)} px from the yellow line`);
           if (r.open) { const o = L.words.R, e = Math.min(...L.arrows.map((p) => Math.hypot(Math.max(o.x0 - p[0], 0, p[0] - o.x1), Math.max(o.y0 - p[1], 0, p[1] - o.y1)))); worst.open = Math.max(worst.open || 0, e); if (e > 90) no(`"${o.text}" stands ${e.toFixed(0)} px from the arrows`);
             if (wide && L.car.reduce((a, b) => Math.max(a, b[0]), 0) < L.lineE[1][0]) no("the car stands before the first report"); }
           if (wide) { L.years.flat().concat(L.stencils.flatMap((s) => [[s.box.x0], [s.box.x1]])).forEach((p) => { if (p[0] < 0 || p[0] > L.w) no("a year lies outside the picture"); }); if (L.stencils.some((s) => !s.shown)) no("a painted year is hidden"); }
         });
         const sec = document.querySelector("#qarorlar").getBoundingClientRect().top, top = document.querySelector("header.top").offsetHeight, end = document.querySelector(".tr-pick").getBoundingClientRect().bottom - sec, cap = document.querySelector(".tr-cap").getBoundingClientRect().bottom - sec, st = document.querySelector("#stage-road").getBoundingClientRect().top - sec;
-        return { out: [...new Set(out)], worst, end: Math.round(end), cap: Math.round(cap - st), top, line: document.querySelector(".road-ui .road-2016").textContent === QN.t("tl_2016") && document.querySelector(".road-ui .road-key").textContent === QN.t("troad_key") };
+        const box = document.querySelector("#stage-road").getBoundingClientRect(), wider = box.left <= -1 && box.right >= document.documentElement.clientWidth + 1 && document.documentElement.scrollWidth <= document.documentElement.clientWidth;
+        return { out: [...new Set(out)], worst, wider, end: Math.round(end), cap: Math.round(cap - st), top, line: document.querySelector(".road-ui .road-2016").textContent === QN.t("tl_2016") && document.querySelector(".road-ui .road-key").textContent === QN.t("troad_key") };
       });
       const n = (v) => (v || 0).toFixed(1);
-      ok(`${w}x${h} ${lang}: stop, signs, words, years`, !m.out.length, m.out.length ? m.out.slice(0, 12).join("; ") : `bumper to line at most ${n(m.worst.stop)} px${m.worst.tip != null ? ", tip " + n(m.worst.tip) : ""}, words of the yellow line at most ${n(m.worst.guide)} px from it, "${lang === "uz" ? "hali bekor qilinmagan" : "not yet repealed"}" at most ${n(m.worst.open)} px from the arrows`);
+      ok(`${w}x${h} ${lang}: stop, signs, words, years`, !m.out.length, m.out.length ? m.out.slice(0, 12).join("; ") : `bumper to line at most ${n(m.worst.stop)} px${m.worst.tip != null ? ", tip " + n(m.worst.tip) : ""}, words of the yellow line at most ${n(m.worst.guide)} px from it, "${lang === "uz" ? "hali bekor qilinmagan" : "not yet repealed"}" at most ${n(m.worst.open)} px from the arrows, arms of the arrows differ by at most ${n(m.worst.arms * 100)} %`);
       const room = w < 700 ? h : h - m.top;      // on phones the page's header hides while one scrolls down
-      if (h > 500 && w >= 1000 || w < 700) ok(`${w}x${h} ${lang}: scene, caption and buttons on one screen`, m.end <= room, `${m.end} of ${room} px`);
-      if (h < 500) ok(`${w}x${h} ${lang}: scene and caption on one screen`, m.cap <= h, `${m.cap} of ${h} px`);
+      if (h > 500 && w >= 1000 || w < 700 && h > 700) ok(`${w}x${h} ${lang}: scene, caption and buttons on one screen`, m.end <= room, `${m.end} of ${room} px`);
+      if (h < 500 || w < 700) ok(`${w}x${h} ${lang}: scene and caption on one screen`, m.cap <= h, `${m.cap} of ${h} px`);
+      ok(`${w}x${h} ${lang}: the stage reaches over both edges of the window, the page does not move sideways`, m.wider);
       ok(`${w}x${h} ${lang}: the reading key and the sentence of the yellow line stand under the scene`, m.line);
     }
     ok(`${w}x${h}: no errors`, !page.logs.length, page.logs.join(" | "));
@@ -167,7 +180,7 @@ const toRoad = async (page) => {
     const res = await page.evaluate(async () => {
       const m = await import("./js/stage/road.js"), el = document.querySelector("#stage-road"), html = document.querySelector(".road").outerHTML.length;
       window.__qnStage.road.dev.stage.destroy; // the page's own stage stays; a second road element is used for the cycle
-      const box = document.createElement("div"); box.className = "road"; box.style.cssText = "position:relative;width:900px;height:500px"; box.innerHTML = '<div class="stage" style="height:500px"></div><div class="road-ui"></div>'; document.body.prepend(box);
+      const box = document.createElement("div"); box.className = "road"; box.style.cssText = "position:relative;width:900px;height:500px"; box.innerHTML = '<div class="stage" style="height: 500px;"></div><div class="road-ui"></div>'; document.body.prepend(box);
       const keep = window.__qnStage.road, clean = box.innerHTML, lost = []; let calls = 0;
       for (let i = 0; i < 20; i++) {
         const st = box.querySelector(".stage"), s = await m.mount({ el: st, QN, mode: "static", first: false });

@@ -20,7 +20,7 @@ html.try3d:not(.no3d-road) #qarorlar>.wrap{padding-top:var(--s8)}
 
 /* Belgilar yonidagi so'zlar (ustunlardagi yil bilan bir xil ma'noda) */
 .tr-words{position:absolute;inset:auto 0 auto;top:calc(var(--bosh) - 1.5rem);height:var(--sahna);overflow:hidden;pointer-events:none;font-family:var(--f-ui)}
-.tr-w{position:absolute;left:0;top:0;width:max-content;max-width:12rem;padding:.3em .6em .34em;border-radius:4px;background:rgb(12 19 38/.8);color:var(--ink);font-weight:600;font-size:clamp(.9375rem,1.05vw,1.25rem);line-height:1.2;text-wrap:balance}
+.tr-w{position:absolute;left:0;top:0;transition:none;width:max-content;max-width:12rem;padding:.3em .6em .34em;border-radius:4px;background:rgb(12 19 38/.8);color:var(--ink);font-weight:600;font-size:clamp(.9375rem,1.05vw,1.25rem);line-height:1.2;text-wrap:balance}
 .tr-g{padding:.2em .55em .26em;color:var(--chiziq);font-size:clamp(.875rem,.9vw,1.0625rem)}      /* sariq chiziqning o'z so'zi: kichik va sokin */
 
 /* Izoh: nom, raqam belgisi, kartaga havola */
@@ -76,9 +76,17 @@ html.try3d:not(.no3d-road) #qarorlar>.wrap{padding-top:var(--s8)}
   .road-ui .road-2016{grid-column:3}
   .tr-name{flex:1 0 100%}      /* nom o'z qatorida, belgi va havola doim yonma-yon */
 }
-@media (min-width:62rem) and (max-width:73.7rem){.road-ui{grid-template-columns:minmax(0,1fr) minmax(0,17rem) minmax(0,17rem);column-gap:var(--s5)}
-  .tr-pick{gap:6px}.tr-pick button{padding-inline:4px;font-family:var(--f-c);font-weight:800;letter-spacing:.005em}.tr-pick span{padding-inline:1px}}      /* o'nta tugma tor: ixcham shrift, so'z o'rtasidan bo'linmaydi */
+@media (min-width:62rem) and (max-width:73.7rem){.road-ui{grid-template-columns:minmax(0,1fr) minmax(0,17rem) minmax(0,17rem);column-gap:var(--s5)}.tr-pick{gap:6px}}
+@media (min-width:62rem) and (max-width:73.7rem),(min-width:62rem) and (max-height:48.74rem){.tr-pick button{padding-inline:4px;font-family:var(--f-c);font-weight:800;letter-spacing:.005em}.tr-pick span{padding-inline:1px}}      /* o'nta tugma tor yoki oyna past: ixcham shrift, so'z o'rtasidan bo'linmaydi */
 @media (min-width:75rem){.road{--joy:16.6rem}}
+/* Past noutbuk oynasi (780 px dan past): sarlavha bir qatorda, osmon tepadan qisqaradi, yo'l esa joyida va o'z kattaligida qoladi (kesim rasmning pastki chetidan o'lchanadi: --poster-y).
+   Shunda sarlavha, sahna, izoh va o'nta tugma sahifa boshidagi satr tagida bitta oynaga sig'adi. --tugma: o'sha satr va tugmalar balandligi. */
+@media (min-width:62rem) and (min-height:30.01rem) and (max-height:48.74rem){
+  .road{--tugma:11.6rem;--bor:calc(100vh - var(--tugma));--sahna:max(var(--asl) - 8rem,min(var(--asl),var(--bor)));--poster-y:calc(100% + 15.6vw - 110px);--son:5rem}
+  @supports (height:1svh){.road{--bor:calc(100svh - var(--tugma))}}
+  html.try3d:not(.no3d-road) #delay-h{top:var(--s4);max-width:none;font-size:min(2.75rem,3.3vw)}
+}
+@media (min-width:62rem) and (max-width:84rem) and (min-height:30.01rem) and (max-height:48.74rem){.road{--tugma:12.6rem}}      /* tugma tor: bitta nom uch qator */
 @media (min-width:44rem) and (max-height:30rem){.road{--bosh:5rem;--sahna:calc(9.25rem + 27vw);--izoh:4.25rem;--poster-y:69%;--son:4rem;--tag-1:4.5rem;--joy:21.6rem}}      /* yotqizilgan telefon: sarlavha qisman rasm tepasida, yo'l va izoh bitta ekranda */
 
 /* ---------- 3D bo'lmaganda: egasining rasmi ---------- */
