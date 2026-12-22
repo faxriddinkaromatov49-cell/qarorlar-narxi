@@ -39,7 +39,7 @@ export const POSTER = {
 };
 /* The Saga's own beauty shot (on a click), same frames. */
 const SAGA_SHOT = {
-  l: { fov: 30, eye: [-3.3, 1.0, 9.6], look: [-2.03, 0.70, 0.6] },
+  l: { fov: 30, eye: [-3.3, 1.0, 9.6], look: [-2.88, 0.70, 0.6] },      // the Cobalt stands between the headline and the Saga
   p: { fov: 44, eye: [-5.0, 1.25, 10.4], look: [0.35, 1.95, 0.0] }
 };
 /* The intro between the two ends. t: share of the move. eye and aim in metres: x on the road, z from the Saga's middle.
@@ -389,7 +389,9 @@ export async function mount({ el, QN, mode }) {
     const from = carM, to = targetM(S);
     if (from === to) { stage.invalidate(); return; }
     const span = Math.abs(Math.min(to, cap + 30) - Math.min(from, cap + 30)) * PITCH;
-    stage.tween({ key: "drive", dur: clamp(520 + span * 34, 700, 2300), ease: ease.inOut, update: (k) => { carM = lerp(from, to, k); } });
+    /* evenly on the screen, not along the road: far months look small, so the way is shared out in 1 / distance (the eye is about `e` months before the line) */
+    const e = 40, a = 1 / (from + e), b = 1 / (to + e);
+    stage.tween({ key: "drive", dur: clamp(520 + span * 34, 700, 2300), ease: ease.inOut, update: (k) => { carM = k > 0.99999 ? to : 1 / lerp(a, b, k) - e; } });
   }
   function toRest() {            // a cut: everything in its final place
     stage.finishTweens(); view = "rest"; film = 1; visit = null; visitK = 0; carM = targetM(S); stage.invalidate();
@@ -438,7 +440,7 @@ export async function mount({ el, QN, mode }) {
   let hover = null;
   function flash(name) {
     const c = name === "cobalt" ? cobalt : saga;
-    stage.tween({ key: "flash", dur: 520, ease: ease.linear, update: (k) => { c.setGlow(k >= 1 ? 1 : 1 + 1.1 * Math.pow(Math.sin(k * 2 * Math.PI), 2)); }, done: () => { cobalt.setGlow(1); saga.setGlow(1); } });
+    stage.tween({ key: "flash", dur: 520, ease: ease.linear, update: (k) => { c.setGlow(k >= 1 ? 1 : 1 + 1.7 * Math.pow(Math.sin(k * 2 * Math.PI), 2)); }, done: () => { cobalt.setGlow(1); saga.setGlow(1); } });
   }
   const onMove = (e) => {
     if (e.pointerType !== "mouse") return;
