@@ -65,7 +65,7 @@ export const MATERIALS = {
 /* shine: strength of the reflections on the body paint (a dark colour shows them far more than white does); flake: light that the paint gives back in its own colour, it keeps
    a dark red alive where the white car needs nothing */
 const CARS = {
-  cobalt: { file: "3d/cobalt.glb", paint: "#e6e8ea", shine: 1.6, flake: 0, wheelRadius: 0.317 },
+  cobalt: { file: "3d/cobalt.glb", paint: "#e3e5e7", shine: 1.6, flake: 0, wheelRadius: 0.317 },
   saga:   { file: "3d/saga.glb", paint: "#85061a", shine: 0.34, flake: 2.8, wheelRadius: 0.2915 }
 };
 
