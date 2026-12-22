@@ -110,9 +110,10 @@ ring = resample(L.TAIL_L, 36); nr = S.normal(ring); mid = ring.mean(0); out = np
 car.add("tail housing", "lamp-dark", *toward(grid([rf, r0, r1], True), {"to": mid + back_ * .01}), mirror=True, angle=50); car.add("tail housing", "lamp-dark", *toward(fan(r1, r1.mean(0)), -back_), mirror=True)
 tp = Polygon(TAIL.to2d(L.TAIL_L)).buffer(-.0035); ty0, ty1 = tp.bounds[1], tp.bounds[3]
 bands = [(ty0 - .01, .815, "tail-red", 0), (.815, .868, "tail-clear", .006), (.868, .925, "tail-red", 0), (.925, .978, "tail-clear", .006), (.978, ty1 + .01, "tail-red", 0)]
-for a, b, m, k in bands:
-    for p in polys(tp.intersection(box(-1, a, 3, b)).buffer(-.0008)): V, N, F = lift(p, TAIL, .014, sink=k); V, N, F = reduce(V, N, F, .0012, .07, .0010); lip, _ = rolled(V, N, F, lambda q: [np.full(len(q), .0016), np.full(len(q), .012), np.zeros(len(q))]); car.add("tail", m, V, F, N, mirror=True); car.add("tail", m, *[lip[0], lip[2], lip[1]], mirror=True)
-for yr, m0, m1 in ((1.010, .16, .10), (.8965, .10, .12), (.778, .16, .14)):                 # lit ribs that stand on the red lens
+tw = tp.bounds[2] - tp.bounds[0]; blink = tp.buffer(-.011).intersection(Polygon([(tp.bounds[0], .990), (tp.bounds[0] + .50 * tw, .990), (tp.bounds[0] + .62 * tw, 1.2), (tp.bounds[0], 1.2)])).buffer(-.003).buffer(.003)      # the amber field in the upper inner corner
+for a, b, m, k in bands + [(0, 3, "amber", .0045)]:
+    for p in polys(blink.buffer(-.0008) if m == "amber" else tp.intersection(box(-1, a, 3, b)).difference(blink).buffer(-.0008)): V, N, F = lift(p, TAIL, .014, sink=k); V, N, F = reduce(V, N, F, .0012, .07, .0010); lip, _ = rolled(V, N, F, lambda q: [np.full(len(q), .0016), np.full(len(q), .012), np.zeros(len(q))]); car.add("tail", m, V, F, N, mirror=True); car.add("tail", m, *[lip[0], lip[2], lip[1]], mirror=True)
+for yr, m0, m1 in ((1.010, .66, .10), (.8965, .10, .12), (.778, .16, .14)):                 # lit ribs that stand on the red lens
     cut_ = tp.intersection(LineString([(-1, yr), (3, yr)])).bounds; u_ = np.linspace(cut_[0] + (cut_[2] - cut_[0]) * m0, cut_[2] - (cut_[2] - cut_[0]) * m1, 6); q = np.stack([u_, np.full(6, yr)], 1); P = TAIL.to3d(q); n0 = S.normal(P); hh = .0030 * np.array([.55, 1, 1, 1, 1, .55])[:, None]
     A_, B_ = TAIL.to3d(q + [0, .001]), TAIL.to3d(q - [0, .001]); up = (A_ - B_) / np.linalg.norm(A_ - B_, axis=1, keepdims=True); car.add("tail led", "tail-led", *toward(grid([P + up * hh * 1.25 - n0 * .001, P + up * hh * .7 + n0 * .0024, P - up * hh * .7 + n0 * .0024, P - up * hh * 1.25 - n0 * .001]), n0.mean(0)), mirror=True, angle=35)
 tail_c = L.TAIL_L.mean(0); say("tail lamps", car.triangles())

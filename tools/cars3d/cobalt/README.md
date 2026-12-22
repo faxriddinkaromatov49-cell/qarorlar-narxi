@@ -4,7 +4,7 @@ One command, from any folder, about 10 seconds:
 
     python tools/cars3d/cobalt/build.py
 
-It writes `3d/cobalt.glb` (31 518 triangles with four wheels, 228 KB, meshopt). `build.py OUT.glb --quick` writes somewhere else and skips the baked shade.
+It writes `3d/cobalt.glb` (31 748 triangles with four wheels, 231 KB, meshopt). `build.py OUT.glb --quick` writes somewhere else and skips the baked shade.
 Needs Python 3 with numpy, scipy, shapely 2.1 or newer, numba, trimesh, embreex and Pillow, and a folder with `npm i gltfpack` in it, named by the variable `CARS3D_NPM` (default `/tmp/L/v`).
 The photos are not needed: what was read from them is stored in `cams.json` and `lines.py`.
 
