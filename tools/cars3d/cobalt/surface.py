@@ -19,8 +19,8 @@ BOOT = [(-1.20, 1.180), (-1.60, 1.156), (-1.80, 1.146), (-2.00, 1.138), (-2.12, 
 NOSE = [(.10, 2.135), (.17, 2.165), (.22, 2.196), (.30, 2.222), (.36, 2.2275), (.42, 2.2255), (.50, 2.2225), (.56, 2.2185), (.65, 2.2040), (.735, 2.182), (.80, 2.154), (.86, 2.112), (.95, 2.030), (1.10, 1.880)]
 TAIL = [(.10, -2.060), (.20, -2.120), (.30, -2.178), (.40, -2.214), (.50, -2.2330), (.60, -2.2330), (.655, -2.2200), (.695, -2.186), (.735, -2.162), (.84, -2.150), (.95, -2.147), (1.05, -2.150), (1.10, -2.157), (1.20, -2.160)]
 # ── half widths: z, belt height, [sill .17, lower door .32, widest .62, shoulder belt-.13, belt, y 1.45]
-SECTION = [(-2.24, 1.110, .640, .722, .742, .716, .662, .500), (-2.05, 1.110, .716, .788, .806, .784, .720, .515), (-1.80, 1.105, .766, .826, .841, .826, .757, .540),
-           (-1.50, 1.098, .788, .840, .852, .847, .784, .560), (-1.20, 1.087, .796, .844, .8565, .855, .796, .572), (-.80, 1.066, .796, .846, .8645, .858, .802, .582),
+SECTION = [(-2.24, 1.110, .550, .606, .632, .620, .560, .490), (-2.05, 1.110, .628, .682, .706, .697, .632, .505), (-1.80, 1.105, .714, .764, .789, .781, .716, .534), (-1.65, 1.102, .761, .811, .829, .822, .752, .550),
+           (-1.50, 1.098, .784, .836, .850, .845, .782, .560), (-1.20, 1.087, .796, .844, .8565, .855, .796, .572), (-.80, 1.066, .796, .846, .8645, .858, .802, .582),
            (-.40, 1.050, .796, .846, .8665, .859, .804, .588), (.00, 1.036, .796, .846, .8675, .859, .804, .588), (.40, 1.022, .796, .846, .8665, .858, .802, .584),
            (.80, 1.006, .796, .846, .8630, .855, .797, .576), (1.15, .990, .796, .843, .8560, .849, .788, .566), (1.50, .972, .792, .840, .8515, .842, .774, .556),
            (1.80, .950, .776, .830, .8430, .824, .752, .540), (2.05, .925, .735, .788, .8020, .782, .712, .520), (2.24, .905, .655, .722, .7400, .716, .655, .500)]
@@ -32,6 +32,7 @@ BLEND = [(-2.30, .13), (-1.90, .15), (-1.50, .16), (-1.05, .16), (-.60, .17), (0
 
 
 _ease = lambda v: (lambda u: u * u * (3 - 2 * u))(np.clip(v, 0, 1))
+_ease5 = lambda v: (lambda u: u * u * u * (u * (6 * u - 15) + 10))(np.clip(v, 0, 1))
 
 
 def sm(a, b, k):
@@ -98,6 +99,15 @@ lower = lambda u: np.interp(u, _uu, _lo)
 shield = lambda y: np.interp(y, _yy, _ed)
 
 
+TAIL_FOLD = [(0, .455), (.50, .452), (.643, .441), (.699, .431), (.782, .425), (.908, .427), (1.07, .426), (1.30, .424)]          # ledge of the rear bumper: (angle round the tail, y), photo W
+_uv = np.linspace(0, 1.3, 1301); _tf = _curve(TAIL_FOLD, _uv, .04); tail_fold = lambda u: np.interp(u, _uv, _tf)
+
+
+def relief_tail(x, y, z):
+    """Ledge of the rear bumper: from the wheel arch to the plate the lower part stands 8 mm out and its upper edge catches the sky; it fades beside the plate."""
+    u = np.arctan2(x, np.maximum(-1.25 - z, 1e-3)); t = y - tail_fold(u); return .0080 * _ease5((.0075 - t) / .0150) * np.exp(-(np.minimum(t, 0) / .095) ** 2) * _ease((u - .44) / .20) * _ease((-1.62 - z) / .10)
+
+
 def relief_nose(x, y, z):
     """Folds of the front bumper: the shoulder that runs under the lamps and the grille, the raised shield round the grille, the lower lip."""
     u = np.arctan2(x, np.maximum(z - 1.25, 1e-3)); m = _ease((z - 1.55) / .20)
@@ -133,8 +143,9 @@ def F(P):
     top = np.where(front, -sm(-top, -cap, k), -sm(-top, -boot, .05))   # screen over bonnet: a crease; rear glass into boot: soft
     k = np.interp(z, zs, _blend); f = sm(side, top, k)
     v, n = Ng(x, y); f = sm(f, (z - v) * n, .20)
-    v, n = Rg(x, y); f = sm(f, (v - z) * n, np.where(y > .9, .07, .07 + .11 * np.clip((.9 - y) / .3, 0, 1)))
+    v, n = Rg(x, y); f = sm(f, (v - z) * n, .07 + .11 * _ease5((.84 - y) / .29))      # the rounding of the rear corner grows downward; without a kink, or the reflections step beside the lamp
     if np.any(z > 1.5): f = f - np.where(z > 1.5, relief_nose(x, y, z), 0)
+    if np.any(z < -1.6): f = f - np.where(z < -1.6, relief_tail(x, y, z), 0)
     return sm(f, (np.interp(z, zs, _under) - y) * .98, .045)
 
 

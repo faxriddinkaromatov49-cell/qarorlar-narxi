@@ -17,7 +17,7 @@ HEAD_GLASS = seen("T", LAMP_CROP([(103, 128, "c"), (300, 190), (500, 250), (640,
 i_front = int(np.argmin(np.linalg.norm(HEAD - photo.on_body("T", [(754.5, 546)])[0], axis=1))); i_wing = int(np.argmin(np.linalg.norm(HEAD - photo.on_body("T", [(648, 611)])[0], axis=1)))   # where bonnet line and wing line start
 HEAD_TOP, HEAD_IN, HEAD_OUT = HEAD[:i_front + 1], HEAD[i_front:i_wing + 1], np.vstack([HEAD[i_wing:], HEAD[:1]])
 # ── tail lamp, from the upper inner corner outward and down (photo W)
-TAIL_L = seen("W", [(853, 611, "c"), (828, 616), (810, 623), (800, 637, "c"), (815, 658), (832, 678), (848, 686), (866, 680), (885, 669, "c"), (878, 645), (867, 625)], True)
+TAIL_L = seen("W", [(853, 611, "c"), (828, 616), (809, 624.5), (802.5, 634), (803.5, 643), (815, 659), (832, 678), (848, 686), (866, 680), (885, 669, "c"), (878, 645), (867, 625)], True)
 j_low = int(np.argmin(np.linalg.norm(TAIL_L - photo.on_body("W", [(838, 682)])[0], axis=1))); j_in = int(np.argmin(np.linalg.norm(TAIL_L - photo.on_body("W", [(885, 669)])[0], axis=1)))
 TAIL_OUT, TAIL_LOW, TAIL_IN = TAIL_L[:j_low + 1], TAIL_L[j_low:j_in + 1], np.vstack([TAIL_L[j_in:], TAIL_L[:1]])
 # ── seen from above (z, x)
@@ -42,6 +42,10 @@ B_LINE = smooth([(-.165, 1.45), (-.140, 1.045), (-.110, .950), (-.085, .80), (-.
 PILLAR_LINE = np.array([(.915, .968), (1.00, 1.005), (1.06, 1.030), (1.150, 1.070), (1.18, 1.085)])          # wing against windscreen pillar
 WINDOWS = smooth([(.868, .982, "c"), (.850, 1.030), (.745, 1.112), (.58, 1.212), (.418, 1.291), (.255, 1.342), (.09, 1.367), (-.10, 1.379), (-.30, 1.387), (-.45, 1.387), (-.60, 1.375), (-.78, 1.342), (-.95, 1.270), (-1.10, 1.176), (-1.192, 1.110, "c"), (-1.0, 1.089), (-.488, 1.066), (-.05, 1.044), (.30, 1.029), (.68, 1.006)], .008, True)
 FUEL_FLAP = smooth([(-1.545, .945), (-1.655, .945), (-1.684, .916), (-1.684, .824), (-1.655, .795), (-1.545, .795), (-1.516, .824), (-1.516, .916)], .008, True)      # right side only: photo W shows none on the left
+# ── door handle unit seen from the side (along the car, up), around its middle: painted paddle above, scooped hollow below, one seam round both. Read from both photos.
+GRIP = smooth([(-.084, -.030), (-.0945, .009), (-.091, .036), (-.078, .046), (-.043, .049), (.024, .043), (.072, .032), (.091, .014), (.095, -.008), (.091, -.031), (.072, -.042), (.004, -.047), (-.054, -.047)], .006, True)
+HANDLES = [(.085, .878, 1.0), (-.955, .912, 2.5)]          # middle (z, y) and tilt in degrees; photos T and W differ by 10 to 17 cm along the car, this is between them
+def grip(h, q=GRIP): t = np.radians(h[2]); q = np.asarray(q, float); return np.stack([h[0] + q[:, 0] * np.cos(t) + q[:, 1] * np.sin(t), h[1] - q[:, 0] * np.sin(t) + q[:, 1] * np.cos(t)], 1)
 def arch(c, k=0.0):
     """Outline of a wheel-arch opening in the side view, k metres larger."""
     t = np.radians(np.arange(0, 181, 4)); R = S.ARCH_R + k; top = np.stack([c + R * np.cos(t), S.ARCH_Y + R * np.sin(t)], 1); lo = 0.05; dx = lambda y: np.sqrt(np.maximum(R * R - ((y - S.ARCH_Y) * .25) ** 2, 0)); return np.vstack([[c + dx(lo), lo], top, [c - dx(lo), lo]])
