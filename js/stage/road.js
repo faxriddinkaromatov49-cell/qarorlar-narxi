@@ -12,7 +12,7 @@
  * always the reference frame of that camera, cropped like CSS `background: cover`, so the first live frame equals the poster.
  */
 import {
-  THREE, createStage, createDuskWorld, createSlabLane, createGroundLabels, fontsReady,
+  THREE, createStage, createDuskWorld, createSlabLane, createGroundLabels, createGroundDecal, glowTexture, fontsReady,
   lookPose, applyPose, ease, clamp, lerp, smooth, token
 } from "./core.js";
 import { loadCar } from "./cars.js";
@@ -23,7 +23,7 @@ const SLAB = { x: 1.32, w: 2.8 };                  // the lane of the years
 const CAR_X = -2.35;                               // the lane of the car, behind the years
 const SIGN = { x: 3.05, far: -6.35, y: 2.75, r: 0.66, post: 0.045 };     // x: on the near edge of the years; far: beyond the road
 const LABEL_X = 4.12;                              // the stencils, on the near edge of the asphalt
-const ROAD = { half: 5.75, edgeX: 5.35, edgeW: 0.16, shoulder: 6.7, dash: { len: 3, gap: 4.5, w: 0.13, x: -0.28 } };
+const ROAD = { half: 5.75, edgeX: 5.35, edgeW: 0.16, shoulder: 6.7, dash: { len: 3, gap: 4.5, w: 0.13, x: -0.62 } };
 
 /* The two cameras: from the roadside for wide pictures (years run left to right under the evening sky), from the air for
    phones (the same road as a diagonal, so that a narrow picture still has room for slabs that can be counted).
@@ -31,7 +31,7 @@ const ROAD = { half: 5.75, edgeX: 5.35, edgeW: 0.16, shoulder: 6.7, dash: { len:
    text = [width, height] as they appear, in metres at their distance; level: the letters stand level in the picture. */
 export const POSTER = {
   l: { w: 1920, h: 1180, fov: 38, eye: [28.6, 5.5, 5.9], look: [0, 4.1, -0.4], fog: [34, 330], sign: 1.05, at: 27, text: [1.62, 0.40], level: false },
-  p: { w: 900, h: 1443, fov: 37, rise: 0.30, eye: [22.76, 14.88, 29.99], look: [1.2, 1.2, -0.8], fog: [42, 340], sign: 1.7, at: 40, text: [2.7, 0.98], level: true }
+  p: { w: 900, h: 1443, fov: 37, rise: 0.30, eye: [22.76, 14.88, 29.99], look: [1.2, 1.2, -0.8], fog: [42, 340], sign: 1.6, at: 40, text: [2.7, 0.98], level: true }
 };
 
 /* Seen from the side the glow at the far end of the road lies outside the frame. Here the same glow is wider, so that its
@@ -42,33 +42,91 @@ function widenGlow(material) {
   material.needsUpdate = true;
 }
 
-/* The land beside the road, as in the owner's road illustration: a cotton field, an irrigation canal that holds the last light,
-   poplars, white guide posts. Three draw calls, always the same places (the poster must equal the live frame). */
+/* The land beside the road, as in the owner's road illustration: a field of cotton in rows up to a line of poplars and
+   mulberry trees. Two draw calls. Everything is placed by one seeded random row, so the poster equals the live frame. */
+function plantAtlas() {                       // four little pictures side by side: two clumps of leaves, two open bolls
+  const S = 128, c = document.createElement("canvas"); c.width = S * 4; c.height = S;
+  const g = c.getContext("2d"), leaf = (x, y, r, a, col) => { g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = col; g.beginPath(); g.moveTo(0, -r); g.quadraticCurveTo(r * 0.75, -r * 0.2, 0, r); g.quadraticCurveTo(-r * 0.75, -r * 0.2, 0, -r); g.fill(); g.restore(); };
+  const tones = ["#0f1c24", "#14262d", "#1a3036", "#21393f", "#2a454b"];
+  let q = 5; const rnd = () => (q = (q * 48271) % 2147483647) / 2147483647;
+  for (const k of [0, 1]) for (let i = 0; i < 46; i++) {
+    const t = i / 45, w = 0.42 * (1 - 0.35 * t), x = S * (k + 0.5 + (rnd() * 2 - 1) * w * 0.8), y = S * (0.86 - 0.62 * t + (rnd() - 0.5) * 0.12);
+    leaf(x, y, S * (0.10 + 0.07 * rnd()), (rnd() - 0.5) * 2.4, tones[Math.min(4, Math.floor(t * 3.4 + rnd() * 1.6))]);
+  }
+  for (const k of [2, 3]) {
+    const cx = S * (k + 0.5), cy = S * 0.5, n = k === 2 ? 4 : 3;
+    g.fillStyle = "#33303f"; for (let i = 0; i < 4; i++) leaf(cx + (i - 1.5) * S * 0.11, cy + S * 0.24, S * 0.19, (i - 1.5) * 0.55, "#2d2c3a");
+    for (let i = 0; i < n; i++) {
+      const a = -Math.PI / 2 + (i - (n - 1) / 2) * (k === 2 ? 1.15 : 1.35), x = cx + Math.cos(a) * S * 0.17, y = cy + Math.sin(a) * S * 0.11, r = S * 0.215;
+      const gr = g.createRadialGradient(x - r * 0.1, y - r * 0.45, r * 0.1, x, y, r); gr.addColorStop(0, "#f0eef4"); gr.addColorStop(0.55, "#d3d3e2"); gr.addColorStop(1, "#9a9dbb");
+      g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+    }
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = true; return t;
+}
 function countryside(scene, midZ) {
   let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
 
-  /* cotton: soft white dots in rows, denser and larger near the road */
-  const pos = [], size = [];
-  for (let row = 0; row < 64; row++) {
-    const x = -(7.9 + row * 0.96), step = 0.40 + row * 0.012;
-    for (let z = midZ + 40; z > midZ - 62; z -= step) {
-      const full = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(z * 0.21 + row * 0.9) * Math.sin(z * 0.047 + row * 0.23));      // some plants are open, some not yet
-      if (rnd() > full) continue;
-      pos.push(x + (rnd() - 0.5) * 0.44, 0.34 + rnd() * 0.46, z + (rnd() - 0.5) * step); size.push(0.045 + Math.pow(rnd(), 2) * 0.085);
+  const pos = [], look = [];                  // look: size in metres, which picture, brightness
+  for (let x = 118; x > 7.6; x -= 0.96 * (1 + (x - 8) * 0.012)) {
+    const d = x - 8, step = 0.46 + d * 0.011, open = [];
+    for (let z = midZ - 118; z < midZ + 24 + d * 0.6; z += step) {
+      const zz = z + (rnd() - 0.5) * step * 0.7, tall = 0.62 + rnd() * 0.34;
+      if (Math.hypot(x, zz - midZ) > 121) continue;                                 // the trees stand here
+      pos.push(-x + (rnd() - 0.5) * 0.3, tall * 0.42, zz); look.push(tall * 1.15, rnd() < 0.5 ? 0 : 1, 0.8 + rnd() * 0.35);
+      const ripe = 0.30 + 0.62 * (0.5 + 0.5 * Math.sin(z * 0.19 + x * 0.7) * Math.sin(z * 0.043 + x * 0.21));      // some plants are open, some not yet
+      for (let i = 0; i < 2; i++) if (rnd() < ripe) open.push([-x + 0.12 + (rnd() - 0.5) * 0.3, tall * (0.45 + rnd() * 0.5), zz + (rnd() - 0.5) * step, 0.15 + rnd() * rnd() * 0.15]);
     }
+    open.forEach((o) => { pos.push(o[0], o[1], o[2]); look.push(o[3], rnd() < 0.5 ? 2 : 3, 0.82 + rnd() * 0.24); });
   }
   const g = new THREE.BufferGeometry();
-  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("aSize", new THREE.Float32BufferAttribute(size, 1));
-  const bolls = new THREE.Points(g, new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, fog: false, uniforms: { uPx: { value: 1000 } },
-    vertexShader: `attribute float aSize; uniform float uPx; varying float vA; void main() { vec4 p = modelViewMatrix * vec4( position, 1.0 ); gl_Position = projectionMatrix * p;
-      float s = aSize * 2.0 * uPx / - p.z; gl_PointSize = max( s, 1.5 ); vA = min( s / 1.5, 1.0 ) * ( 1.0 - smoothstep( 40.0, 92.0, - p.z ) ); }`,
-    fragmentShader: `varying float vA; void main() { vec2 q = gl_PointCoord - 0.5; float d = length( q ) * 2.0; float a = ( 1.0 - smoothstep( 0.45, 1.0, d ) ) * vA;
-      gl_FragColor = vec4( mix( vec3( 0.62, 0.66, 0.78 ), vec3( 0.86, 0.84, 0.88 ), smoothstep( 0.35, - 0.35, q.y ) ), a * 0.78 ); }`
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("aLook", new THREE.Float32BufferAttribute(look, 3));
+  const field = new THREE.Points(g, new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, fog: false, uniforms: { uPx: { value: 1000 }, map: { value: plantAtlas() } },
+    vertexShader: `attribute vec3 aLook; uniform float uPx; varying vec3 vL; varying float vD; void main() { vec4 p = modelViewMatrix * vec4( position, 1.0 ); gl_Position = projectionMatrix * p;
+      float s = aLook.x * uPx / - p.z; gl_PointSize = max( s, 2.0 ); vL = vec3( aLook.yz, min( s / 2.0, 1.0 ) ); vD = - p.z; }`,
+    fragmentShader: `uniform sampler2D map; varying vec3 vL; varying float vD;
+      void main() { vec4 c = texture2D( map, vec2( ( vL.x + 0.02 + gl_PointCoord.x * 0.96 ) * 0.25, 1.0 - gl_PointCoord.y ) );
+        float far = smoothstep( 34.0, 150.0, vD ); vec3 col = mix( c.rgb * vL.y * ( vL.x > 1.5 ? 0.94 : 0.84 ), vec3( 0.255, 0.262, 0.390 ), far * 0.55 );
+        gl_FragColor = vec4( col, c.a * vL.z * ( vL.x > 1.5 ? 0.92 - 0.55 * far : 1.0 - 0.35 * far ) ); }`
   }));
-  bolls.frustumCulled = false; bolls.renderOrder = 0.4; scene.add(bolls);
-  bolls.onBeforeRender = (r, sc, cam) => { bolls.material.uniforms.uPx.value = r.domElement.height / 2 * cam.projectionMatrix.elements[5]; };
-  return { bolls };
+  field.frustumCulled = false; field.renderOrder = 0.4; scene.add(field);
+  field.onBeforeRender = (r, sc, cam) => { field.material.uniforms.uPx.value = r.domElement.height / 2 * cam.projectionMatrix.elements[5]; };
+
+  /* the far edge of the field, on an arc around the years. az: degrees from the end of the road; t, y: metres along and up */
+  const P = [], C = [], col = new THREE.Color(), R = 124;
+  const at = (az, t, y) => { const a = az * Math.PI / 180, r = R; return [-r * Math.sin(a) + t * Math.cos(a), y, midZ - r * Math.cos(a) - t * Math.sin(a)]; };
+  const put = (az, pts, css, alpha = 1, foot = 0) => {
+    col.set(css); const cx = pts.reduce((q, p) => q + p[0], 0) / pts.length, cy = pts.reduce((q, p) => q + p[1], 0) / pts.length;
+    const v = (p) => { P.push(...at(az, p[0], p[1])); C.push(col.r, col.g, col.b, alpha * (foot ? smooth(-0.1, foot, p[1]) : 1)); };
+    pts.forEach((p, i) => { v([cx, cy]); v(p); v(pts[(i + 1) % pts.length]); });
+  };
+  const wobble = (n, f) => Array.from({ length: n }, (_, i) => f(i / n * 2 * Math.PI, 0.9 + 0.2 * rnd()));
+  const poplar = (az, t, h, css) => { const w = h * (0.085 + rnd() * 0.03); put(az, wobble(16, (a, k) => { const y = 0.54 - 0.46 * Math.cos(a), s = Math.sin(a); return [t + s * w * k * Math.pow(Math.sin(Math.PI * Math.pow(y, 0.72)), 0.6), y * h]; }), css); put(az, [[t - 0.12, 0], [t + 0.12, 0], [t + 0.1, h * 0.2], [t - 0.1, h * 0.2]], css); };
+  const round = (az, t, h, w, css) => {      // a mulberry tree: a lumpy crown on a short trunk
+    const p1 = rnd() * 6, p2 = rnd() * 6, k = (a) => 1 + 0.07 * Math.sin(3 * a + p1) + 0.05 * Math.sin(5 * a + p2) + 0.03 * Math.sin(9 * a + p1);
+    put(az, wobble(30, (a) => [t + Math.sin(a) * w * 0.5 * k(a), h * 0.6 - Math.cos(a) * h * 0.4 * k(a)]), css); put(az, [[t - 0.16, 0], [t + 0.16, 0], [t + 0.12, h * 0.4], [t - 0.12, h * 0.4]], css);
+  };
+  const box = (az, x0, x1, h, css, y0 = 0) => put(az, [[x0, y0], [x1, y0], [x1, h], [x0, h]], css);
+  const FAR = "#2b3357", MID = "#1f2748", NEAR = "#171e39", LAMP = "#e9b87c", step = 180 / Math.PI / R;       // degrees per metre
+  for (const [css, base, amp, sd] of [[FAR, 3.0, 1.3, 1.3], [NEAR, 1.5, 0.7, 4.1]]) {        // two low hedges
+    const f = (j) => base + amp * (Math.sin(j * 0.11 + sd) * 0.5 + Math.sin(j * 0.29 + sd * 2) * 0.3 + Math.sin(j * 0.61 + sd) * 0.2);
+    for (let i = 0; i < 330; i++) { const w = 0.45 / step; put(4 + i * 0.45, [[0, 0], [w, 0], [w, f(i + 1)], [0, f(i)]], css, 1, 0.8); }
+  }
+  for (let az = 8; az < 150; az += 5 + rnd() * 9) {                                          // groups of trees with gaps between them
+    const kind = rnd(), n = 3 + Math.floor(rnd() * 5), low = az > 84 ? 0.72 : 1;              // on the left the heading stands above them
+    if (kind < 0.62) for (let i = 0; i < n; i++) poplar(az, (i - n / 2) * (2.6 + rnd()), (8.5 + rnd() * 5.5) * low, i % 2 ? NEAR : MID);
+    else for (let i = 0; i < n - 1; i++) round(az, (i - n / 2) * (5 + rnd() * 2), 4.2 + rnd() * 1.8, 4.6 + rnd() * 2, i % 2 ? NEAR : MID);
+  }
+  for (const az of [33, 61, 87, 107]) {                                                      // farm houses with lit windows
+    put(az, [[-5, 0], [5, 0], [5, 2.8], [3.6, 4.2], [-3.6, 4.2], [-5, 2.8]], NEAR);
+    for (const t of [1.2, 2.6]) put(az, [[t, 1.15], [t + 0.75, 1.15], [t + 0.75, 2.1], [t, 2.1]], LAMP, 0.9);
+  }
+  box(54, -3, 0.2, 12.6, MID); box(54, -2.5, -0.5, 14.2, MID, 12.5);                          // the grain elevator of the owner's pictures
+  for (let i = 0; i < 4; i++) put(54, [[0.7 + i * 2.9, 0], [3.4 + i * 2.9, 0], [3.4 + i * 2.9, 7.6], [2.7 + i * 2.9, 8.3], [1.4 + i * 2.9, 8.3], [0.7 + i * 2.9, 7.6]], i % 2 ? NEAR : MID);
+  const lg = new THREE.BufferGeometry(); lg.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); lg.setAttribute("color", new THREE.Float32BufferAttribute(C, 4));
+  const line = new THREE.Mesh(lg, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, fog: false, toneMapped: false, side: THREE.DoubleSide }));
+  line.frustumCulled = false; line.renderOrder = 0.2; scene.add(line);
 }
 
 export async function mount({ el, QN, mode, first = true }) {
@@ -106,12 +164,14 @@ export async function mount({ el, QN, mode, first = true }) {
   countryside(scene, midZ);
   const car = make(); car.group.rotation.y = Math.PI; scene.add(car.group);
   const half = car.size.length / 2;
+  car.group.children.forEach((m) => { if (m.renderOrder === 4) m.material.color.set("#ffd9a0"); });      // on dark asphalt the shared light pool looks grey: warmer here
 
   const lane = (o) => { const s = createSlabLane(Object.assign({ x: SLAB.x, z0: 0, pitch: PITCH, gap: GAP, width: SLAB.w, max: total, color: UZ }, o)); widenGlow(s.mesh.material); scene.add(s.mesh); return s; };
   const years = lane({ offColor: "#46527f", off: 0.62 });                           // every year of the timeline; lit ones glow
   const ahead = lane({ offColor: UZ, off: 0.30, y: 0.009 });                        // the years the car has yet to pass
   const holes = lane({ offColor: "#10141f", off: 0.94, y: 0.010, width: SLAB.w - 0.34, gap: GAP + 0.30 });   // no formal act: outlines only
-  ahead.mesh.renderOrder = 1.1; holes.mesh.renderOrder = 1.2;
+  const past = lane({ offColor: UZ, off: 1, y: 0.0095 });                           // the light of the choice before, going out
+  ahead.mesh.renderOrder = 1.1; past.mesh.renderOrder = 1.15; holes.mesh.renderOrder = 1.2; past.mesh.visible = false;
 
   /* flat road paint: one mesh. quads: [x0, x1, z0, z1, colour, strength, strength at z1] or [[x, z] × 4, colour, strength, strength of the last two corners] */
   function paintMesh(order, y) {
@@ -169,6 +229,7 @@ export async function mount({ el, QN, mode, first = true }) {
 
   /* ── signs ── */
   const SIGN_FONT = "800 100px 'Sofia Sans Extra Condensed', 'Arial Narrow', sans-serif";
+  const shade = glowTexture([[0, "rgba(0,0,0,0.9)"], [0.35, "rgba(0,0,0,0.45)"], [1, "rgba(0,0,0,0)"]], 64);
   function makeSign(round) {
     const c = document.createElement("canvas"); c.width = c.height = 256;
     const g = c.getContext("2d"), tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
@@ -179,7 +240,8 @@ export async function mount({ el, QN, mode, first = true }) {
     const plate = new THREE.Group(); plate.position.y = SIGN.y;
     const m = new THREE.Mesh(face, new THREE.MeshBasicMaterial({ map: tex, toneMapped: false })); m.position.z = 0.03; plate.add(m, new THREE.Mesh(back, dark));
     const post = new THREE.Mesh(new THREE.CylinderGeometry(SIGN.post, SIGN.post, SIGN.y, 12).translate(0, SIGN.y / 2, -0.06), dark);
-    group.add(plate, post); group.position.x = SIGN.x; scene.add(group);
+    const foot = createGroundDecal(shade, 1.1, 0.8, { opacity: 0.8, order: 2 }); foot.position.y = 0.014;
+    group.add(plate, post, foot); group.position.x = SIGN.x; scene.add(group);
     let shown = null;
     function paint(text, hollow) {
       const ink = hollow ? WHITE : INK, bg = hollow ? INK : WHITE;
@@ -191,7 +253,7 @@ export async function mount({ el, QN, mode, first = true }) {
       const t = g.measureText(text), fit = 186 / t.width; g.save(); g.translate(128, 128); g.scale(fit, fit); g.fillText(text, 0, 37); g.restore();
       tex.needsUpdate = true;
     }
-    return { group, plate, set(year, x, hollow = false, y = SIGN.y) {
+    return { group, plate, turn(k) { plate.rotation.y = (1 - k) * 1.45; }, light(k) { m.material.color.setScalar(k); }, set(year, x, hollow = false, y = SIGN.y) {
       plate.position.y = y; post.scale.y = y / SIGN.y;
       const z = zOf(year), P = POSTER[kind], pose = refPose(kind), depth = new THREE.Vector3(x, y, z).sub(pose.p).dot(new THREE.Vector3(0, 0, -1).applyQuaternion(pose.q));
       const k = P.sign * depth / P.at;                                   // the same size in the picture wherever the sign stands
@@ -251,6 +313,9 @@ export async function mount({ el, QN, mode, first = true }) {
     car.group.position.set(CAR_X, 0, z);
     years.set({ count: total, from: n(r.E), to: n(clamp(carYear, r.E, r.end)), tail: 0 });
     arrows.mesh.material.opacity = smooth(r.end - 1.5, r.end, carYear);
+    /* road signs are reflective: they shine when the headlights come near */
+    const lampZ = z - half, near = (sign) => { const d = lampZ - sign.group.position.z; return smooth(15, 2.5, d) * smooth(-1.5, 0.2, d); };
+    signE.light(0.86 + 0.14 * near(signE)); signR.light(0.86 + 0.14 * near(signR));
     applyPose(camera, restPose());
     if (built && (!settled || drawn !== stage.size.w + "x" + stage.size.h)) { drawn = stage.size.w + "x" + stage.size.h; arrange(); }
   }
@@ -260,6 +325,8 @@ export async function mount({ el, QN, mode, first = true }) {
   function drive() {
     const r = row(), from = r.E, to = r.end;
     carYear = from; lastZ = null;
+    const face = (k) => { signE.turn(k); signR.turn(k); words.style.opacity = String(clamp(k * 2 - 1)); };
+    stage.tween({ key: "face", dur: 420, ease: ease.out, update: face });       // the two signs turn their new faces to the reader
     stage.tween({ key: "drive", dur: clamp(900 + (to - from) * 62, 1200, 2400), ease: ease.inOutSine, update: (k) => { carYear = lerp(from, to, k); } });
   }
 
@@ -302,6 +369,8 @@ export async function mount({ el, QN, mode, first = true }) {
     const lit = []; for (let y = r.E; y < r.end; y++) for (const x of [-1, 0, 1]) lit.push(px(SLAB.x + x * SLAB.w / 2.1, 0, zOf(y + 0.5)));
     const end = px(SIGN.x, SIGN.y, zOf(tl.to)), taken = [];
     const place = (node, q, order) => {
+      node.style.width = ""; const text = document.createRange(); text.selectNodeContents(node); const pad = parseFloat(getComputedStyle(node).paddingLeft);
+      node.style.width = Math.ceil(text.getBoundingClientRect().width + 2 * pad + 0.5) + "px";       // two lines: the box is as wide as the longer one
       const bw = node.offsetWidth, bh = node.offsetHeight, m = 9, cx = (q.x0 + q.x1) / 2, cy = (q.y0 + q.y1) / 2;
       const spots = { right: [q.x1 + m, cy - bh / 2], left: [q.x0 - m - bw, cy - bh / 2], above: [cx - bw / 2, q.y0 - m - bh], below: [cx - bw / 2, q.y1 + m], higher: [cx - bw / 2, q.y0 - m * 4 - bh * 2] };
       let best = null;
@@ -319,10 +388,10 @@ export async function mount({ el, QN, mode, first = true }) {
   }
 
   /* ── the choice: caption and ten buttons ── */
-  const cap = make$("div", "tr-cap", ui), live = make$("div", "tr-live", cap);
+  const cap = make$("div", "tr-cap"), live = make$("div", "tr-live", cap);
   live.setAttribute("aria-live", "polite"); live.setAttribute("aria-atomic", "true");
-  const nameEl = make$("p", "tr-name", live), plateEl = make$("p", "tr-n", live), more = make$("a", "tr-more", cap), pick = make$("div", "tr-pick", ui);
-  pick.setAttribute("role", "group");
+  const nameEl = make$("p", "tr-name", live), plateEl = make$("p", "tr-n", live), more = make$("a", "tr-more", cap), pick = make$("div", "tr-pick");
+  ui.prepend(cap, pick); pick.setAttribute("role", "group");
   const cardOf = (id) => document.querySelector(`#dc-list .dc[data-id="${id}"]`);
   more.addEventListener("click", (e) => {
     const card = cardOf(sel); if (!card) return;
@@ -353,6 +422,11 @@ export async function mount({ el, QN, mode, first = true }) {
   }
   function choose(id) {
     if (!rows.some((r) => r.id === id)) return;
+    const old = row(), lit = clamp(carYear, old.E, old.end) - old.E;
+    if (lit > 0 && !stage.still) {
+      past.mesh.position.z = zOf(old.E); past.set({ count: lit, from: 0, to: 0, tail: 0 }); past.mesh.visible = !old.noAct;
+      stage.tween({ key: "past", dur: 420, ease: ease.out, update: (k) => { past.mesh.material.uniforms.uOff.value.w = 1 - k; }, done: () => { past.mesh.visible = false; } });
+    }
     sel = id; waiting = false; caption(); dress(); drive();
     reveal(stage.still ? "auto" : "smooth");
   }
@@ -385,7 +459,7 @@ export async function mount({ el, QN, mode, first = true }) {
     ({ sel, carYear } = keep); kind = kindNow(); aim(); lastZ = null; stage.tick(0);
     return url;
   };
-  hook.dev = { stage, world, car, years, ahead, holes, POSTER, THREE, select(id) { sel = id; waiting = false; dress(); if (built) caption(); carYear = row().end; lastZ = null; stage.invalidate(); }, drive };
+  hook.dev = { stage, world, car, years, ahead, holes, POSTER, THREE, select(id) { stage.finishTweens(); sel = id; waiting = false; dress(); if (built) caption(); carYear = row().end; lastZ = null; stage.invalidate(); }, drive };
 
   function destroy() {
     if (dead) return; dead = true;
