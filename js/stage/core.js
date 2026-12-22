@@ -8,7 +8,7 @@
  * ── API ──────────────────────────────────────────────────────────────────────────────────────────────
  * createStage(el, { mode, manualClock, name, near, far })
  *     One canvas inside `el`, sized to it. Renders ON DEMAND: a frame is drawn only after invalidate()
- *     or while a tween runs. Pauses off-screen and in hidden tabs, caps DPR (2, or 1.5 under 700 px),
+ *     or while a tween runs. Pauses off-screen and in hidden tabs, draws at DPR 1.5 to 2,
  *     steps DPR down when frames are slow, survives context loss (poster back, then restore).
  *     → { el, canvas, renderer, scene, camera, mode, still,
  *         size: { w, h, dpr },                 current CSS size and pixel ratio
@@ -42,10 +42,8 @@
  * createGroundDecal(texture, w, l, { additive, opacity, color }) → Mesh     flat quad on the ground
  * glowTexture(stops), shadowTexture(draw), fontsReady(list)
  * fitPose({ points, yaw, pitch, fov, aspect, safe }) → pose      camera that frames `points` in a safe rect
- * lookPose(position, target, fov, aspect), mixPose(out, a, b, k), applyPose(camera, pose)
+ * lookPose(position, target, fov, aspect), applyPose(camera, pose)
  *     pose = { p: Vector3, q: Quaternion, f: [left, right, top, bottom] } (frustum at unit distance)
- * aimPose(out, a, b, k, da, db, lift)    a travel from pose a to pose b that keeps aiming at the subject
- *     (da, db: how far along each view axis the subject is), so it stays in the frame on the way
  * ease.{ linear, in, out, inOut, inOutSine, outBack }, clamp, lerp, smooth, token(name, fallback), THREE
  *
  * A second scene (for example a road of year slabs seen from the side, a car driving between two markers)
@@ -67,7 +65,6 @@ export const ease = {
   inOutSine: (t) => -(Math.cos(Math.PI * t) - 1) / 2,
   outBack: (t) => 1 + 2.2 * Math.pow(t - 1, 3) + 1.2 * Math.pow(t - 1, 2)
 };
-const asset = (path) => new URL("../../" + path, import.meta.url).href;
 
 /* Design tokens come from css/base.css (the authoritative copy); the fallbacks only cover a missing sheet. */
 let _probe;
@@ -196,7 +193,7 @@ float qnPulse( float x, float P, float L ) { float c = floor( x / P ); return c 
 /* ───────────────────────── stage: renderer, clock, on-demand loop ───────────────────────── */
 export function createStage(el, opts = {}) {
   const o = Object.assign({ mode: "live", manualClock: false, name: "stage", near: 0.3, far: 1800, dprMax: 2, dprMin: 1.5 }, opts);
-  const still = o.mode === "static";
+  const still = o.mode === "static", calm = window.matchMedia ? matchMedia("(prefers-reduced-motion: reduce)") : { matches: false };      // calm: the wish can also be switched on while the page is open
   const canvas = document.createElement("canvas");
   canvas.setAttribute("aria-hidden", "true");
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, stencil: false, powerPreference: "default" });
@@ -265,7 +262,7 @@ export function createStage(el, opts = {}) {
   function finishTweens() { for (const t of Array.from(tweens)) { tweens.delete(t); if (t.update) t.update(1, 1); if (t.done) t.done(); } }
   function tween({ dur = 600, delay = 0, ease: ez = ease.inOut, key, update, done }) {
     if (key) for (const t of Array.from(tweens)) if (t.key === key) tweens.delete(t);
-    if (still || dur <= 0 || (!manual && !awake())) { if (update) update(1, 1); if (done) done(); invalidate(); return { cancel() {}, finish() {} }; }
+    if (still || calm.matches || dur <= 0 || (!manual && !awake())) { if (update) update(1, 1); if (done) done(); invalidate(); return { cancel() {}, finish() {} }; }
     const t = { t: -delay, dur, ez, key, update, done };
     tweens.add(t); invalidate();
     return { cancel: () => { tweens.delete(t); }, finish: () => { if (tweens.delete(t)) { if (update) update(1, 1); if (done) done(); invalidate(); } } };
@@ -285,11 +282,15 @@ export function createStage(el, opts = {}) {
   const onDpr = () => { if (measure()) { resizers.forEach((f) => f(size)); invalidate(); } };
   window.addEventListener("resize", onDpr);
   let lostTimer = 0;
+  function giveUp() {            // eight seconds without a context while the page is seen; in the background the browser may well give it back on return
+    if (!lost || dead || !o.onGiveUp) return;
+    if (document.hidden) lostTimer = setTimeout(giveUp, 8000); else o.onGiveUp(new Error("WebGL context lost"));
+  }
   const onLost = (e) => {
     e.preventDefault(); lost = true; live = false; cancelAnimationFrame(raf); raf = 0; lastTs = 0;
     el.classList.remove("is-live"); finishTweens();
     if (o.onLost) o.onLost();
-    lostTimer = setTimeout(() => { if (lost && !dead && o.onGiveUp) o.onGiveUp(new Error("WebGL context lost")); }, 8000);
+    lostTimer = setTimeout(giveUp, 8000);
   };
   const onRestored = () => { clearTimeout(lostTimer); lost = false; restorers.forEach((f) => f()); dirty = true; if (manual) draw(); else schedule(); };
   canvas.addEventListener("webglcontextlost", onLost);
@@ -665,28 +666,11 @@ export function createGroundLabels(stage, opts = {}) {
 
 /* ───────────────────────── camera poses ─────────────────────────
    pose = { p, q, f: [l, r, t, b] }: position, orientation and the frustum at unit distance, so a pose can
-   also hold an off-centre crop (the poster crop) and two poses can be mixed. */
+   also hold an off-centre crop (the poster crop). */
 export function lookPose(position, target, fov, aspect) {
   const m = new THREE.Matrix4().lookAt(position, target, new THREE.Vector3(0, 1, 0));
   const t = Math.tan(fov * Math.PI / 360);
   return { p: position.clone(), q: new THREE.Quaternion().setFromRotationMatrix(m), f: [-t * aspect, t * aspect, t, -t] };
-}
-export function mixPose(out, a, b, k) {
-  out.p.lerpVectors(a.p, b.p, k); out.q.slerpQuaternions(a.q, b.q, k);
-  for (let i = 0; i < 4; i++) out.f[i] = lerp(a.f[i], b.f[i], k);
-  return out;
-}
-/* Like mixPose, but the camera keeps aiming at a point that travels from a's aim to b's aim (da and db
-   metres along each view axis), so a subject near those two points stays in the frame all the way.
-   lift raises the path in the middle. Both poses must be free of roll (lookPose and fitPose are). */
-const _aimA = new THREE.Vector3(), _aimB = new THREE.Vector3(), _aimM = new THREE.Matrix4(), _aimUp = new THREE.Vector3(0, 1, 0);
-export function aimPose(out, a, b, k, da, db, lift = 0) {
-  _aimA.set(0, 0, -1).applyQuaternion(a.q).multiplyScalar(da).add(a.p);
-  _aimB.set(0, 0, -1).applyQuaternion(b.q).multiplyScalar(db).add(b.p);
-  out.p.lerpVectors(a.p, b.p, k); out.p.y += lift;
-  out.q.setFromRotationMatrix(_aimM.lookAt(out.p, _aimA.lerp(_aimB, k), _aimUp));
-  for (let i = 0; i < 4; i++) out.f[i] = lerp(a.f[i], b.f[i], k);
-  return out;
 }
 export function applyPose(camera, pose) {
   const n = camera.near, f = camera.far;

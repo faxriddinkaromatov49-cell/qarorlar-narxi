@@ -37,7 +37,7 @@ main > section.hero:lang(en) { --past: 21.9rem; }      /* inglizcha "qaysi darom
   -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 7.5rem), transparent 100%);
   mask-image: linear-gradient(180deg, #000 calc(100% - 7.5rem), transparent 100%);
 }
-.hero > .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; opacity: 0; transition: opacity .28s linear; touch-action: pan-y; }
+.hero > .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; opacity: 0; transition: opacity .28s linear; touch-action: pan-y pinch-zoom; }
 .hero > .stage.is-live canvas { opacity: 1; }
 .hero > .stage::after { content: ""; position: absolute; inset: 0; pointer-events: none;      /* tun tepaga qarab quyuqlashadi: sarlavha, tasma va h1 shu yerda o'qiladi */
   background:
@@ -281,7 +281,7 @@ html:not(.try3d) .hero .fixed { grid-row: 7; margin: var(--s3) 0 0; }
   html:not(.try3d) .hero > .lede { grid-row: 4; margin-top: var(--s6); }
   html:not(.try3d) .hero > .calc-after { grid-column: content; grid-row: 6; margin-top: var(--s7); }
   html:not(.try3d) .hero > .hero-copy { padding-top: var(--s6); }
-  html:not(.try3d) main > section.hero { overflow-x: clip; }   /* oqshom tasmasi o'ng chetdan chiqib ketadi */
+  html:not(.try3d) main > section.hero { overflow-x: hidden; overflow-x: clip; }   /* oqshom tasmasi o'ng chetdan chiqib ketadi */
   html:not(.try3d) .hero .cars::before { margin: 0 calc(-1 * var(--bleed) - 50vw) 0 -7rem; -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 14rem); mask-image: linear-gradient(90deg, transparent 0, #000 14rem); }
   html:not(.try3d) .hero .car-photo { padding: 13% 2% 9%; }
 }

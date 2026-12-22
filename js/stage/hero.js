@@ -233,7 +233,7 @@ export async function mount({ el, QN, mode }) {
   const cfg = window.QN3D || {};
   const hooks = (window.__qnStage = window.__qnStage || {});
   let dead = false, built = false;
-  const stage = createStage(el, { mode, manualClock: !!cfg.manualClock, name: "hero", onGiveUp: (e) => { destroy(); QN.fail("hero", e); } });
+  const stage = createStage(el, { mode, manualClock: !!cfg.manualClock, name: "hero", onGiveUp: (e) => { QN.fail("hero", e); try { destroy(); } catch (x) { stage.destroy(); } } });      // (the context can go while the cars are still loading: then there is less to clear away)
   const { scene, camera } = stage;
 
   /* state: S is what the page says, the rest is what is on screen right now */
@@ -583,7 +583,7 @@ export async function mount({ el, QN, mode }) {
     camera.position.copy(keep.p); camera.quaternion.copy(keep.q); camera.projectionMatrix.copy(keep.m); camera.projectionMatrixInverse.copy(keep.i); camera.updateMatrixWorld(true);
     if (!box) return;
     const car = el.getBoundingClientRect().top + y0 + box.t, field = pay.getBoundingClientRect().bottom + y0 + 14;
-    const want = Math.max(field - seen, car - room - 10);      // the field comes first; then the car, under the header
+    const low = field - seen, want = Math.max(low, Math.min(y0, car - room - 10));      // the page moves only as far as it must: the field comes first; then the car, under the header
     if (Math.abs(want - y0) > 6 && want >= 0) window.scrollTo({ top: want, behavior: stage.still ? "auto" : "smooth" });
   }
   const onVv = () => { window.clearTimeout(vvTimer); vvTimer = window.setTimeout(keepInView, 120); };      // the keyboard is sliding in

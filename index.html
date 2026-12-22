@@ -15,9 +15,8 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Sun'iy intellekt chizgan illyustratsiya: oq sedan, paxta dalasi va Toshkent">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Sofia+Sans:wght@400;600;800&family=Sofia+Sans+Condensed:wght@800&family=Sofia+Sans+Extra+Condensed:wght@800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="preload" as="font" type="font/woff2" href="fonts/sofia-sans-extra-condensed-latin.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="fonts/sofia-sans-latin.woff2" crossorigin>
 <!-- HERO-HEAD:start (egasi: A. Bosh rasm uchun preload shu yerda) -->
 <script>
 /* Birinchi rasm: 3D sinab ko'rilsa sahna afishasi, aks holda Cobalt rasmi. Qaror pastdagi skriptda chiqadi,
@@ -57,7 +56,7 @@
   try {
     var still = q.get("motion") === "off" || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
     if (q.get("motion") === "off") d.classList.add("motion-off");
-    if (f !== "off") {
+    if (f !== "off" && window.CSS && CSS.supports("width", "1cqi")) {      // sahna yozuvlari rasm eniga qarab o'lchanadi (cqi): uni bilmaydigan eski brauzer darrov rasmli sahifani oladi
       var gl = document.createElement("canvas").getContext("webgl2");
       if (gl) {
         var ok = true, c = navigator.connection || {};
@@ -84,6 +83,8 @@
 </head>
 <body>
 <p class="demo-top" id="demo-top" role="note" hidden></p>
+<p class="demo-top" id="yuklanmadi" role="alert" hidden>Sahifa to'liq yuklanmadi. Uni qayta yuklang. <span lang="en">The page did not load fully. Please reload it.</span></p>
+<noscript><p class="demo-top">Bu sahifa JavaScript bilan ishlaydi. Brauzeringizda uni yoqing. <span lang="en">This page needs JavaScript. Please turn it on in your browser.</span></p></noscript>
 <a class="skip" href="#main" data-i18n="skip"></a>
 <header class="top">
   <div class="top-in">
@@ -123,7 +124,7 @@
   <form class="calc" id="calc" novalidate>
     <label for="pay" data-i18n="calc_label"></label>
     <div class="payrow">
-      <input id="pay" name="pay" type="text" inputmode="numeric" autocomplete="off" aria-describedby="pay-msg privacy">
+      <input id="pay" type="text" inputmode="numeric" autocomplete="off" aria-describedby="pay-msg privacy">
       <span class="unit" data-i18n="calc_unit"></span>
     </div>
     <p class="pay-msg" id="pay-msg" hidden></p>
@@ -399,6 +400,6 @@
     <p class="ill-foot"><span data-i18n="model_credit"></span> · <span data-i18n="model_note"></span> <span data-i18n="model_note2"></span></p>
   </div>
 </footer>
-<script src="app.js"></script>
+<script src="app.js" onerror="document.getElementById('yuklanmadi').hidden = false"></script>
 </body>
 </html>

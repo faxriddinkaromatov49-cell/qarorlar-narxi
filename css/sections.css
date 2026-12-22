@@ -627,6 +627,7 @@ html.try3d:not(.no3d-road) .tl-2016{display:none}
   .panel{--line:#c9cfde;--paint:#fff}
   .top{position:static}
   .street picture::after,.foot::before{display:none}
+  html .hero>:is(.stage,.safe),.hero .road-tools,html .hero .hero-again,html.try3d .hero>.hero-copy::before,.hero .chips{display:none}      /* sahna va tugmalar qog'ozga chiqmaydi, o'rnida bo'sh joy ham qolmasin */
   .bar-track,.tl-rows,.tl-rows::after,.tl-track,.tl-axis,.kbar,.bar,.kf-n,.dc-n,.mk{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .bar-track,.tl-track{--ink-2:#b8c0d6;color:#f2f3f7}
   .panel,.caveat,.tl-row{break-inside:avoid}

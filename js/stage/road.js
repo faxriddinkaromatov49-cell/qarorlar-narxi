@@ -237,7 +237,7 @@ export async function mount({ el, QN, mode, first = true }) {
       const ink = hollow ? WHITE : INK, bg = hollow ? INK : WHITE;
       g.fillStyle = bg; g.fillRect(0, 0, 256, 256);
       g.strokeStyle = ink; g.lineWidth = hollow ? 12 : 6; g.beginPath();
-      if (round) g.arc(128, 128, 112, 0, 7); else g.roundRect(14, 14, 228, 228, 10);
+      if (round) g.arc(128, 128, 112, 0, 7); else if (g.roundRect) g.roundRect(14, 14, 228, 228, 10); else g.rect(14, 14, 228, 228);
       g.stroke();
       g.fillStyle = ink; g.font = SIGN_FONT; g.textAlign = "center"; g.textBaseline = "alphabetic";
       const t = g.measureText(text), fit = 186 / t.width; g.save(); g.translate(128, 128); g.scale(fit, fit); g.fillText(text, 0, 37); g.restore();
@@ -434,7 +434,7 @@ export async function mount({ el, QN, mode, first = true }) {
 
   /* ── the choice: caption and ten buttons ── */
   const cap = make$("div", "tr-cap"), live = make$("div", "tr-live", cap);
-  live.setAttribute("aria-live", "polite"); live.setAttribute("aria-atomic", "true");
+  live.setAttribute("aria-live", "off"); live.setAttribute("aria-atomic", "true");      // read out only after a choice, not when the page changes its language
   const nameEl = make$("p", "tr-name", live), plateEl = make$("p", "tr-n", live), more = make$("a", "tr-more", cap), pick = make$("div", "tr-pick");
   ui.prepend(cap, pick); pick.setAttribute("role", "group");
   const cardOf = (id) => document.querySelector(`#dc-list .dc[data-id="${id}"]`);
@@ -476,6 +476,7 @@ export async function mount({ el, QN, mode, first = true }) {
   }
   function choose(id) {
     if (!rows.some((r) => r.id === id)) return;
+    live.setAttribute("aria-live", "polite");
     const old = row(), lit = back == null ? clamp(carYear, old.E, old.end) - old.E : 0, nose = back == null ? carYear : back;
     if (lit > 0 && !stage.still) {
       seat(past, old.E); past.set({ count: lit, from: 0, to: 0, tail: 0 }); past.mesh.visible = !old.noAct;
@@ -488,7 +489,7 @@ export async function mount({ el, QN, mode, first = true }) {
     const box = pick.getBoundingClientRect(), a = buttons.get(sel).getBoundingClientRect();
     if (a.left < box.left + 16 || a.right > box.right - 16) pick.scrollBy({ left: a.left - box.left - (box.width - a.width) / 2, behavior });
   }
-  const onLang = () => { rows = QN.delay(); tl = QN.tl; texts(); settled = false; stage.invalidate(); };
+  const onLang = () => { live.setAttribute("aria-live", "off"); rows = QN.delay(); tl = QN.tl; texts(); settled = false; stage.invalidate(); };
   document.addEventListener("qn:lang", onLang);
 
   function aim() { const P = POSTER[kind]; spread(); world.setFog(...P.fog); glowAz.value = P.az; buildLabels(); buildLight(); buildArrows(); dress(); }     // everything that depends on the camera
@@ -499,7 +500,7 @@ export async function mount({ el, QN, mode, first = true }) {
   /* the first time the picture is on the screen, the car drives the first stretch once */
   let io = null;
   if (waiting) {
-    io = new IntersectionObserver((es) => { if (!es.some((e) => e.isIntersecting)) return; io.disconnect(); io = null; if (waiting) { waiting = false; drive(false); } }, { threshold: 0.55 });
+    io = new IntersectionObserver((es) => { if (!es.some((e) => e.isIntersecting)) return; io.disconnect(); io = null; if (waiting) { waiting = false; drive(false); } }, { threshold: Math.min(0.55, 0.8 * window.innerHeight / Math.max(1, el.clientHeight)) });      // (a low window never holds half of the picture)
     io.observe(el);
   }
 

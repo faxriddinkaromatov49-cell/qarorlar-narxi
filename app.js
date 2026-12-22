@@ -581,7 +581,7 @@ function grid(el, months, empty) {
     if (c.dataset.f !== v) { c.dataset.f = v; c.firstChild.style.transform = `scaleX(${v})`; c.classList.toggle("on", f > 0); }
   });
   el.classList.toggle("over", !empty && months > 120);
-  if (!empty) el.setAttribute("aria-label", t().aria_grid(Math.round(Math.min(months, 120))));
+  if (!empty) el.setAttribute("aria-label", t().aria_grid(Math.max(1, Math.round(Math.min(months, 120)))));
 }
 function payValue() { return parseInt($("#pay").value.replace(/\D/g, ""), 10); }
 let liveTimer;
@@ -609,7 +609,7 @@ function calc(quiet) {
   }
   let r;
   if (months > 120) r = splitRes(t().res_over);
-  else { const whole = Math.max(1, Math.round(months)); r = splitRes(t().res_uz(Math.floor(whole / 12), whole % 12)); }
+  else { const whole = Math.max(1, Math.round(months)); r = splitRes(t().res_uz(Math.floor(whole / 12), whole % 12)); if (months < 1) r.value = "< " + r.value; }
   setPlate(out, "UZ", r.value); grid(g, months); fitPlates();
   if (!quiet) announce(`${r.label}: ${r.value}`);
   emitCalc();
@@ -631,8 +631,13 @@ function fitPlates() {
   fit($("#res-uz"), fit($("#res-my")));
 }
 function fmtInput() {
-  const el = $("#pay"), d = el.value.replace(/\D/g, "").slice(0, 12);
-  el.value = d.replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+  const el = $("#pay"), v = el.value.replace(/\D/g, "").slice(0, 12).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+  if (v === el.value) return;
+  let right = el.value.slice(el.selectionEnd).replace(/\D/g, "").length, i = v.length;      // kursor joyida qoladi: undan o'ngda avvalgidek shuncha raqam turadi
+  el.value = v;
+  while (right > 0 && i > 0) if (v[--i] !== " ") right--;
+  if (v[i - 1] === " ") i--;
+  if (document.activeElement === el) el.setSelectionRange(i, i);
 }
 function setPay(v) { $("#pay").value = String(v); fmtInput(); calc(); }
 
@@ -661,8 +666,10 @@ window.QN = {
   fail(name, err) {
     console.warn("3D off:", name, err && err.message);
     const d = document.documentElement;
-    if (name === "hero") { d.classList.remove("try3d"); d.classList.add("no3d"); requestAnimationFrame(fitPlates); }
-    else d.classList.add("no3d-" + name);
+    holdPlace(() => {
+      if (name === "hero") { d.classList.remove("try3d"); d.classList.add("no3d"); requestAnimationFrame(fitPlates); }
+      else d.classList.add("no3d-" + name);
+    }, "main [id]:not(.stage)");      // sahna qutisi yo'qoladi, unga suyanib bo'lmaydi
   }
 };
 
@@ -965,9 +972,16 @@ window.QN.openRow = (id) => {
   li.querySelector(".tl-btn").focus({ preventScroll: true });
   return true;
 };
+/* Sahifa o'zgarganda (til, 3D dan rasmga qaytish) o'quvchi turgan joy ekranda siljimaydi: ko'rinib turgan oxirgi belgili bo'lak ushlab turiladi. */
+function holdPlace(change, marks = "main [id]") {
+  const mark = scrollY < 1 ? null : Array.from(document.querySelectorAll(marks)).filter((e) => e.getClientRects().length && e.getBoundingClientRect().top <= innerHeight / 3).pop();
+  const id = mark && mark.id, was = mark && mark.getBoundingClientRect().top;
+  change();
+  const now = id && document.getElementById(id);
+  if (now && now.getClientRects().length) window.scrollBy({ top: now.getBoundingClientRect().top - was, behavior: "instant" });
+}
 function render() {
-  const y = window.scrollY;
-  $("#res-live").textContent = "";
+  clearTimeout(liveTimer); $("#res-live").textContent = "";
   document.documentElement.lang = lang; document.title = t().title;
   document.querySelector('meta[name="description"]').setAttribute("content", t().meta_desc);
   $("#nav").setAttribute("aria-label", t().nav_label);
@@ -982,7 +996,7 @@ function render() {
   document.querySelectorAll("#chips button").forEach((b) => b.addEventListener("click", () => { noIntro(); setPay(b.dataset.v); }));
   calcMy();
   $("#news").innerHTML = t().news.map((n, i) => `<li><time>${n[0]}</time><div><p>${n[1]}</p>${n[2] ? `<p class="news-note">${n[2]}</p>` : ""}<p class="news-src">${t().src_word}: <a href="${DATA.news[i].url}" rel="noopener">${DATA.news[i].src}</a></p></div></li>`).join("");
-  timeline(); reveal(); limits(); studies(); nextStudy(); gallery();
+  timeline(); limits(); studies(); nextStudy(); gallery();
   { const tb = document.querySelector(".t1-more table"); if (tb) tb.insertAdjacentHTML("afterend", `<p class="tab-read">${t().t1_read}</p>`); }
   alts();
   $("#sources").innerHTML = Object.keys(DATA.sources).map((g) => `<h4>${t().src_groups[g]}</h4><ul>${DATA.sources[g].map((s) => `<li${lang === "uz" ? ' lang="en"' : ""}><a href="${s[1]}" rel="noopener">${s[0]}</a> <span>${new URL(s[1]).hostname.replace("www.", "")}</span></li>`).join("")}</ul>`).join("") +
@@ -990,7 +1004,6 @@ function render() {
   $("#path").innerHTML = t().path.map((p) => `<li><time>${p[0]}</time><span>${p[1]}</span></li>`).join("");
   findings(); howStrip(); evidence();
   calc(true); bars(); line(); glossary();
-  window.scrollTo(0, y);
   document.dispatchEvent(new CustomEvent("qn:lang", { detail: { lang } }));
 }
 /* Bosh sahifa ketma-ketligi: kataklar to'ladi, so'ng raqam belgisi "o'rnatiladi". Bir marta, reduced-motion da yo'q. */
@@ -998,7 +1011,6 @@ let introTimers = [];
 function noIntro() {
   introTimers.forEach(clearTimeout); introTimers = [];
   document.querySelectorAll(".grid").forEach((g) => g.classList.remove("intro"));
-  document.querySelectorAll(".plate.wait").forEach((p) => p.classList.remove("wait"));
 }
 function intro() {
   // 3D sahna bor joyda kirish harakati sahnaning o'zida (js/stage/hero.js). Raqam belgilari har doim birinchi chizishdan ko'rinadi.
@@ -1011,20 +1023,6 @@ function intro() {
   });
   introTimers.push(setTimeout(() => document.querySelectorAll(".grid").forEach((g) => g.classList.remove("intro")), 2400));
 }
-/* Vaqt chizig'i: qator ko'ringanda chiziq bir marta o'sadi. */
-const revealed = new Set();
-let revealObs = null;
-function reveal() {
-  const rows = document.querySelectorAll("#tl-rows .tl-row");
-  if (RM.matches || !window.IntersectionObserver) { rows.forEach((r) => r.classList.add("in")); return; }
-  document.documentElement.classList.add("js-reveal");
-  if (!revealObs) revealObs = new IntersectionObserver((es) => es.forEach((e) => {
-    if (!e.isIntersecting) return;
-    const li = e.target, i = Array.from(li.parentNode.children).indexOf(li);
-    li.style.setProperty("--d", (i % 10) * 60 + "ms"); li.classList.add("in"); revealed.add(li.dataset.id); revealObs.unobserve(li);
-  }), { threshold: 0.4 });
-  rows.forEach((r) => { if (revealed.has(r.dataset.id)) r.classList.add("in"); else revealObs.observe(r); });
-}
 /* Sarlavha: o'qish chizig'i va faol bo'lim. */
 function headerInit() {
   const bar = $("#progress"), links = Array.from(document.querySelectorAll("#nav a")), nav = $("#nav");
@@ -1033,12 +1031,12 @@ function headerInit() {
   addEventListener("scroll", () => { if (!ticking) { ticking = true; requestAnimationFrame(upd); } }, { passive: true });
   upd();
   /* Telefonda: pastga o'qiganda sarlavha yashirinadi, tepaga surilganda qaytadi. */
-  const top = $(".top"), narrow = matchMedia("(max-width:980px)"); let lastY = scrollY;
+  const top = $(".top"), pay = $("#pay"), narrow = matchMedia("(max-width:980px)"); let lastY = scrollY;
   /* Sahifa tepasida sarlavha shaffof (ortida sahnaning osmoni), surilishi bilan yer oladi. */
   const ground = () => top.classList.toggle("solid", scrollY > 4);
   addEventListener("scroll", ground, { passive: true }); ground();
   addEventListener("scroll", () => { const y = scrollY, d = y - lastY; if (Math.abs(d) < 6) return;
-    top.classList.toggle("hid", narrow.matches && d > 0 && y > 200 && !top.querySelector(":focus-visible")); lastY = y; }, { passive: true });
+    top.classList.toggle("hid", narrow.matches && (d > 0 || document.activeElement === pay) && y > 200 && !top.querySelector(":focus-visible")); lastY = y; }, { passive: true });      // raqam yozilayotganda sahna sahifani biroz suradi: sarlavha o'sha paytda qaytib chiqmaydi
   top.addEventListener("focusin", () => top.classList.remove("hid"));
   const ids = links.map((a) => a.getAttribute("href").slice(1));
   let last = null;
@@ -1058,31 +1056,34 @@ function headerInit() {
   const fade = () => nav.classList.toggle("more", nav.scrollLeft + nav.clientWidth < nav.scrollWidth - 4);
   nav.addEventListener("scroll", fade, { passive: true }); addEventListener("resize", fade); fade();
 }
+/* Kataklar qatori ko'payib yoki kamayganda ham yozilayotgan maydon ekranda joyida turadi. */
+function typed() {
+  const el = $("#pay"), y = el.getBoundingClientRect().top; calc();
+  const d = el.getBoundingClientRect().top - y; if (d) window.scrollBy({ top: d, behavior: "instant" });
+}
 let timer;
 $("#pay").value = String(DATA.gdpPcMonthlyUZS); fmtInput();
-$("#pay").addEventListener("input", () => { noIntro(); fmtInput(); clearTimeout(timer); timer = setTimeout(calc, 150); });
+$("#pay").addEventListener("input", () => { noIntro(); fmtInput(); clearTimeout(timer); timer = setTimeout(typed, 150); });
 $("#calc").addEventListener("submit", (e) => e.preventDefault());
 document.addEventListener("pointerdown", () => { $("#tip").hidden = true; });
 document.querySelectorAll(".lang button").forEach((b) => b.addEventListener("click", () => {
-  lang = b.dataset.lang; try { localStorage.setItem("qn-lang", lang); } catch (e) {} noIntro(); render();
+  lang = b.dataset.lang; try { localStorage.setItem("qn-lang", lang); } catch (e) {} noIntro(); holdPlace(render);
 }));
 if (window.ResizeObserver) { let w = 0; new ResizeObserver(() => { const n = $("#chart-share").parentNode.clientWidth; if (Math.abs(n - w) > 8) { w = n; line(); } }).observe($("#chart-share").parentNode); }
 render(); intro(); headerInit();
 addEventListener("resize", () => requestAnimationFrame(fitPlates));
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitPlates);
-/* Bo'lim sarlavhalari ekranga kirganda bir marta, qisqa paydo bo'ladi (harakat kamaytirilmagan bo'lsa). */
-if (!RM.matches && window.IntersectionObserver) {
-  const rvObs = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); rvObs.unobserve(e.target); } }), { threshold: 0.2 });
-  document.querySelectorAll("main > section:not(.hero) h2:not(.sr), main > section:not(.hero) > picture, #mashina figure").forEach((el) => {
-    if (el.getBoundingClientRect().top > innerHeight) { el.classList.add("rv"); rvObs.observe(el); }
-  });
-}
 /* 3D sahnalar: sahifa to'liq yuklangach va faqat QN3D.mode "off" bo'lmasa (qaror index.html boshida qilinadi).
    Sahna yuklanmasa yoki ishlamasa, QN.fail sahifani oddiy ko'rinishga (rasmlar va kataklar) qaytaradi. */
 (function stages() {
   const M = window.QN3D || { mode: "off" };
   if (M.mode === "off") return;
-  const load = (name, el) => import(`./js/stage/${name}.js`).then((m) => m.mount({ el, QN: window.QN, mode: M.mode })).catch((e) => window.QN.fail(name, e));
+  /* pastdagi sahnaning fayli 20 soniyada ham kelmasa, jadval va rasm ochiladi: bo'lim bo'sh qolmaydi */
+  const load = (name, el) => {
+    let gone = false; const late = name === "hero" ? 0 : setTimeout(() => { gone = true; window.QN.fail(name, new Error("too slow")); }, 20000);
+    import(`./js/stage/${name}.js`).then((m) => (gone ? null : m.mount({ el, QN: window.QN, mode: M.mode }))).then((s) => { clearTimeout(late); if (gone && s) s.destroy(); })
+      .catch((e) => { clearTimeout(late); if (!gone) window.QN.fail(name, e); });
+  };
   const idle = (fn) => (window.requestIdleCallback ? requestIdleCallback(fn, { timeout: 1500 }) : setTimeout(fn, 200));
   const start = () => {
     idle(() => load("hero", $("#stage-hero")));

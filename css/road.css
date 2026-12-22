@@ -11,7 +11,7 @@ html.try3d:not(.no3d-road) .road{padding-top:calc(var(--bosh) - 1.5rem)}   /* te
 .road>.stage canvas{position:absolute;inset:0;width:100%;height:100%;max-width:none;opacity:0;transition:opacity .4s linear}
 .road>.stage.is-live canvas{opacity:1}
 html.try3d:not(.no3d-road) :is(.road>picture,.road-credit){display:none}
-:is(html.no3d,html.no3d-road,html:not(.try3d)) :is(.road>.stage,.road-ui){display:none}
+:is(html.no3d,html.no3d-road,html:not(.try3d)) :is(.road>.stage,.road-ui,.tr-words){display:none}
 
 /* Sarlavha osmon ustida. Oqimdan chiqadi, shuning uchun sahna balandligi unga bog'liq emas. */
 html.try3d:not(.no3d-road) #qarorlar{position:relative}

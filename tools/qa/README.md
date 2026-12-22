@@ -45,7 +45,7 @@ Exit code: 0 = no FAIL, 1 = at least one FAIL, 2 = the harness itself could not 
 |---|---|
 | G1 | `tools/check_facts.js` finds no changed number or old text, and the server really sends that `app.js` |
 | G2 | no forbidden pattern in any published file, file name, picture file, served file or in the finished page |
-| G3 | no console error, uncaught error, failed request or broken picture on any page that was opened; both 3D stages start |
+| G3 | no console error, uncaught error, failed request, request to another site or broken picture on any page that was opened; both 3D stages start |
 | G4 | no "undefined", "NaN", "null", no empty or invisible number plate: as loaded, with everything opened, after a language switch, for good and bad incomes, and in the words painted into the 3D scene |
 | G5 | at 320, 390, 768, 1280 and 1920 px: no sideways scroll, no text off the screen, cut off, on top of other text or hidden under something |
 | G6 | contrast of every visible line of text (4.5, large type 3) and of the chart marks (3), measured on the rendered pixels, also over photos, the poster and the 3D picture. The report lists the 10 weakest |

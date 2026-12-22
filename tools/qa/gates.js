@@ -18,7 +18,6 @@ const {
   changed,
   hex,
   sleep,
-  FONTS,
   ONLY_3D
 } = require("./lib.js");
 
@@ -341,25 +340,19 @@ function logs(run) {
   const origin = new URL(run.base).origin,
     outside = (u) => /^https?:/.test(u) && !u.startsWith(origin),
     short = (u) => u.replace(run.base, "").slice(0, 110);
-  const online = run.lab.fonts.size > 0;
-  run.fontsOk = online;
   for (const s of run.lab.sessions) {
     const put = teller(run, "G3", s.id),
       roadGap = (t) => !run.stage.road && /\/js\/stage\/road\.js|3D off: road/.test(t);
-    const noNet = (x) => !online && outside(x.url) && !/^HTTP/.test(x.why); // no way out of this machine at all: not the site's fault
     const failed = [...s.failed, ...s.bad].filter((x) => !roadGap(x.url)),
-      lost = failed.filter(noNet),
-      real = failed.filter((x) => !noNet(x));
+      hosts = uniq(s.urls.filter(outside).map((u) => new URL(u).host));
     const said = s.console
-      .filter((m) => m.type === "error" && !roadGap(m.url) && !(lost.length && outside(m.url)))
+      .filter((m) => m.type === "error" && !roadGap(m.url))
       .map((m) => m.text.slice(0, 160) + (m.url ? ` (${short(m.url)})` : ""));
     const all = uniq([...s.errors.map((e) => "uncaught: " + e.slice(0, 160)), ...said]);
     put("console", all.length, list(all));
     run.count("requests", s.ok);
-    put("requests", real.length, list(uniq(real.map((x) => `${short(x.url)}: ${x.why}`))));
-    const hosts = uniq([...lost.map((x) => x.url), ...[...s.waiting].filter((u) => FONTS.test(u))].map((u) => new URL(u).host));
-    if (hosts.length)
-      run.put("G3", "network", "WARN", s.id, `no answer from ${hosts.join(", ")}, so this page was measured with fallback fonts`);
+    put("requests", failed.length, list(uniq(failed.map((x) => `${short(x.url)}: ${x.why}`))));
+    put("own-site", hosts.length, `the page asks another site: ${hosts.join(", ")}`, "nothing is asked from another site");
     if ([...s.bad, ...s.failed].some((x) => roadGap(x.url)))
       run.put(
         "G3",

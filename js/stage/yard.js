@@ -115,7 +115,7 @@ export async function mount({ el, QN, mode, first = true }) {
   const cfg = window.QN3D || {};
   const hooks = (window.__qnStage = window.__qnStage || {});
   let dead = false, built = null, view = first && mode !== "static" ? "home" : "rest";
-  const stage = createStage(el, { mode, manualClock: !!cfg.manualClock, name: "yard", near: 5, far: 900, onGiveUp: (e) => { destroy(); QN.fail("yard", e); } });
+  const stage = createStage(el, { mode, manualClock: !!cfg.manualClock, name: "yard", near: 5, far: 900, onGiveUp: (e) => { QN.fail("yard", e); try { destroy(); } catch (x) { stage.destroy(); } } });      // (the context can go while the cars are still loading: then there is less to clear away)
   const { scene, camera } = stage;
   const kindNow = () => (getComputedStyle(el).getPropertyValue("--yard").trim() === "p" ? "p" : "l");
 

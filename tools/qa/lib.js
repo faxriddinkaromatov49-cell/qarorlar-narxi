@@ -132,13 +132,11 @@ async function get(url) {
   return { status: r.status, buf: Buffer.from(await r.arrayBuffer()) };
 }
 
-const FONTS = /^https:\/\/fonts\.(googleapis|gstatic)\.com\//;
 const ONLY_3D = /three[^/]*\.js|\/js\/stage\/|\/vendor\/|\.(glb|gltf|wasm)(\?|$)/i; // files that only 3D needs
-/* Opens pages. Google Fonts files are downloaded once per run and replayed, so 20 pages do not mean 20 downloads. */
+/* Opens pages. */
 class Lab {
   constructor(base) {
     this.base = base;
-    this.fonts = new Map();
     this.sessions = [];
     this.browsers = {};
   }
@@ -168,10 +166,6 @@ class Lab {
         localStorage.setItem("qn-lang", lang);
       } catch (e) {}
     }, spec.lang || "uz");
-    await ctx.route(FONTS, (route) => {
-      const hit = this.fonts.get(route.request().url());
-      return hit ? route.fulfill(hit) : route.continue();
-    });
     const page = await ctx.newPage(),
       s = {
         spec,
@@ -185,7 +179,6 @@ class Lab {
         bad: [],
         cancelled: [],
         urls: [],
-        waiting: new Set(),
         ok: 0
       };
     const release = async () => {
@@ -208,28 +201,13 @@ class Lab {
     page.on("console", (m) => s.console.push({ type: m.type(), text: m.text(), url: m.location().url || "" }));
     page.on("pageerror", (e) => s.errors.push(String((e && e.message) || e)));
     page.on("crash", () => s.errors.push("the page crashed"));
-    page.on("request", (r) => {
-      s.urls.push(r.url());
-      s.waiting.add(r.url());
-    });
-    page.on("requestfinished", (r) => s.waiting.delete(r.url()));
-    page.on("response", async (r) => {
+    page.on("request", (r) => s.urls.push(r.url()));
+    page.on("response", (r) => {
       if (r.status() >= 400) s.bad.push({ url: r.url(), why: "HTTP " + r.status() });
       else s.ok++;
-      if (FONTS.test(r.url()) && r.status() === 200 && !this.fonts.has(r.url())) {
-        try {
-          const h = r.headers();
-          this.fonts.set(r.url(), {
-            status: 200,
-            body: await r.body(),
-            headers: { "content-type": h["content-type"], "access-control-allow-origin": "*", "timing-allow-origin": "*" }
-          });
-        } catch (e) {}
-      }
     });
     page.on("requestfailed", (r) => {
       if (s.closing) return;
-      s.waiting.delete(r.url());
       const why = (r.failure() || {}).errorText || "failed";
       if (why === "net::ERR_ABORTED") s.cancelled.push(r.url());
       else s.failed.push({ url: r.url(), why });
@@ -493,6 +471,5 @@ module.exports = {
   hex,
   sleep,
   playwright,
-  GL_ARGS,
-  FONTS
+  GL_ARGS
 };

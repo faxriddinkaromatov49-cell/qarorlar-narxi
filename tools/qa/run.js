@@ -300,7 +300,6 @@ async function main() {
     worst: run.worst,
     plates: run.plates,
     counts: run.counts,
-    fontsOk: run.fontsOk,
     only,
     opt,
     out,

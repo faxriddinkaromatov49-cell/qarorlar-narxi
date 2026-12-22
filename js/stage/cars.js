@@ -57,12 +57,7 @@ export const MATERIALS = {
   "tail-clear":   { color: "#b9bec6", rough: 0.18, metal: 0.10, coat: 1.0, env: 1.10 },
   plate:          { color: "#f4f5f3", rough: 0.50, metal: 0.00, coat: 0.0, env: 0.90 },
   glass:          { color: "#05080e", rough: 0.05, metal: 0.00, coat: 1.0, env: 0.90, alpha: 0.86 },
-  "lamp-cover":   { color: "#0b0e13", rough: 0.04, metal: 0.00, coat: 1.0, env: 2.00, alpha: 0.12 },   // dark on purpose: a pale cover turns milky in the low sun
-  /* names used by the first Cobalt file */
-  headlight:      { color: "#9aa7ba", rough: 0.14, metal: 0.65, coat: 1.0, env: 1.10, glow: 0.55, glowColor: "#ffe2b8" },
-  lens:           { color: "#fff4dc", rough: 0.40, metal: 0.00, coat: 0.0, env: 0.00, glow: 3.2 },
-  "lens-rear":    { color: "#c4c9d0", rough: 0.22, metal: 0.00, coat: 0.0, env: 1.00 },
-  taillight:      { color: "#4a0406", rough: 0.35, metal: 0.00, coat: 0.6, env: 1.10, glow: 1.50, glowColor: "#ff1c1c" }
+  "lamp-cover":   { color: "#0b0e13", rough: 0.04, metal: 0.00, coat: 1.0, env: 2.00, alpha: 0.12 }    // dark on purpose: a pale cover turns milky in the low sun
 };
 
 /* shine: strength of the reflections on the body paint (a dark colour shows them far more than white does) */
@@ -182,7 +177,6 @@ export async function loadCar(name) {
     if (/^wheel-/.test(n.name)) { places.push(new THREE.Vector3().setFromMatrixPosition(n.matrixWorld)); }
     if (!n.isMesh) return;
     let key = n.material.name;
-    if (key === "lens" && up(n, (p) => p.name === "taillights")) key = "lens-rear";
     if (!MATERIALS[key]) { console.warn("[cars] " + name + ": unknown material " + key); key = "trim"; }
     const w = wheelRoot(n);
     if (w) {                                           // one wheel is kept; the other three are instances of it
@@ -191,8 +185,8 @@ export async function loadCar(name) {
       return;
     }
     (MATERIALS[key].alpha != null ? clear : solid).push({ geometry: n.geometry, matrix: n.matrixWorld.clone(), key });
-    if (!extras.lampHead && /^(lens|lamp-led|taillight|tail-led)$/.test(key)) {       // no extras: lamp centres are averaged
-      const p = n.geometry.attributes.position, front = key === "lens" || key === "lamp-led";
+    if (!extras.lampHead && /^(lamp|tail)-led$/.test(key)) {       // no extras: lamp centres are averaged
+      const p = n.geometry.attributes.position, front = key === "lamp-led";
       for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(n.matrixWorld); if (v.x > 0) { if (front) { lamp.head.add(v); lamp.headN++; } else { lamp.tail.add(v); lamp.tailN++; } } }
     }
   });
