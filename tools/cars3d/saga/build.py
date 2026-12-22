@@ -66,7 +66,9 @@ bp = Polygon(np.concatenate([fl(SIDE, C["bpR"])[0] + [[0, .05], [0, -.05]], rev(
 qd = fl(SIDE, C["qdiv"])[0]; qd = LineString([qd[0] + (qd[0] - qd[1]) * .3, qd[1] + (qd[1] - qd[0]) * .3]).buffer(.0055)
 sail = Polygon(SIDE.flat(np.array([[.68, 1.07, .60], [.70, .85, .62], [.74, .80, .95], [.68, 1.2, .95]])))
 panes = unary_union([rounded(g, .006) for g in polys(dlo.buffer(-.013).difference(unary_union([bp, qd, sail])))])
-skin(SIDE, dlo.buffer(-.001).difference(panes.buffer(.0005)), "rubber", "frame", lipped=dict(r=.0012, depth=.0240, one=True, tol=.0014), off=-.0025, err=.0010, nw=.004)
+pillar = rounded(bp.buffer(-.0040).intersection(dlo.buffer(-.0130)), .004)      # black glass like the panes beside it: a matte black turns brown here, because the low sun is mirrored exactly toward a viewer in front
+skin(SIDE, pillar, "glass", "pillar", lipped=None, off=-.0050, err=.0008, nw=.02, f=shape.side_glass); skin(SIDE, pillar.buffer(.004), "gap", "pillarback", lipped=None, off=-.0100, err=.0012, nw=.004, f=shape.side_glass)
+skin(SIDE, dlo.buffer(-.001).difference(unary_union([panes, pillar]).buffer(.0005)), "rubber", "frame", lipped=dict(r=.0012, depth=.0240, one=True, tol=.0014), off=-.0025, err=.0010, nw=.004)
 skin(SIDE, panes.buffer(.001), "glass", "sideglass", lipped=None, off=-.0060, err=.0008, nw=.02, f=shape.side_glass)
 
 inz = np.linspace(-1.62, 1.12, 40); inner = Polygon(np.concatenate([SIDE.flat(np.stack([0 * inz + .78, 0 * inz + .70, inz], 1)), [[1.2, 1.3], [-1.7, 1.3]]]))
@@ -162,7 +164,7 @@ def spot(*pts, base=.1):                                       # light that fall
     c = [(REAR.flat(np.array(P))[0], k, r) for P, k, r in pts]; return lambda V: base + sum(k * np.exp(-(np.linalg.norm(REAR.flat(np.abs(V) * [1, 1, -1]) - q, axis=1) / r) ** 2) for q, k, r in c)
 def tskin(poly, mat, name, off, deep=None, light=None, **k):
     if light is not None: LIT[name] = light
-    skin(REAR, poly, mat, name, off=off, lipped=dict(r=.0024, depth=deep, tol=.0010, one=True) if deep else None, **{**dict(err=.0008, nw=.004), **k})
+    skin(REAR, poly, mat, name, off=off, lipped=dict(r=.0024, depth=deep, tol=.0012, one=True) if deep else None, **{**dict(err=.0008, nw=.004), **k})
 revw, indw = rounded(Polygon(tl("tlRev")), .003), rounded(Polygon(tl("tlInd")), .003); A_, Al_, B_, S_, F_, P_ = [tl(n) for n in ("tlGuideA", "tlGuideAl", "tlGuideB", "tlSide", "tlFold", "tlPanel")]; far = 2.
 for i, (g, w) in enumerate(zip(halves, wells)):
     tskin(g.difference(w), "tail-dark", f"tlframe{i}", .0008, .034, .45); tskin(w.buffer(.003), "tail-dark", f"tlfloor{i}", -.031, None, .35, err=.0015)
@@ -176,7 +178,7 @@ cellA = Polygon(np.concatenate([A_, rev(Al_)])).buffer(-.0010); cellB = Polygon(
 bowl_ = lambda q, d: -.0290 + .0130 * np.exp(-(d / .010) ** 1.5)
 tskin(cellA, "tail-red", "tlcellA", bowl_, None, spot(([.556, .846, -2.05], .80, .024), base=.09), keep=True, grid=(.0125, .0105), edge=.014); tskin(cellB, "tail-red", "tlcellB", bowl_, None, spot(([.642, .846, -1.99], .55, .024), base=.07), keep=True, grid=(.0135, .0125), edge=.015)
 dish_ = lambda q, d: -.0100 - .0160 * (1 - np.exp(-(d / .009) ** 1.4))
-tskin(revw.buffer(.0015), "lamp-bowl", "tlrev", dish_, err=.0009); tskin(indw.buffer(.0015), "lamp-dark", "tlind", -.0230)
+tskin(revw.buffer(.0015), "lamp-bowl", "tlrev", dish_, err=.0009); tskin(indw.buffer(.0015), "lamp-bowl", "tlind", dish_, err=.0009)
 skin(REAR, unary_union([tail.buffer(.012).difference(tail.buffer(-.005)), split.buffer(.0075).intersection(tail)]), "gap", "tailback", lipped=None, off=-.009, err=.002)
 skin(REAR, unary_union([LineString(boot_side).buffer(.009), LineString(boot_low).buffer(.009), LineString(REAR.flat(BQ)).buffer(.009)]).intersection(fhalf), "gap", "gaprear", lipped=None, off=-.0088, err=.002)
 
@@ -230,17 +232,17 @@ def rbar(name, mat, q, off, w, h, light=None, prof=[(1, -1), (.6, 1), (-.6, 1), 
     if light is not None: LIT[name] = light
     bar(name, mat, REAR, q, off, w, h, 0, prof=prof, **k)
 def loop(name, mat, poly, off, w, h, prof=[(1, -1), (.7, 1), (-.7, 1), (-1, -1)]):      # a frame round a window
-    q = np.array(poly.simplify(.0006).segmentize(.03).exterior.coords)[:-1]; P, N = on(REAR, q, off); V, F = sweep(P, N, np.array(prof) * [w, h], closed=True, open_=True); m = V[F]; n = np.cross(m[:, 1] - m[:, 0], m[:, 2] - m[:, 0]); c = P.mean(0); car.add(name, mat, V, F, mirror=True, angle=40)
+    q = np.array(poly.simplify(.0012).exterior.coords)[:-1]; P, N = on(REAR, q, off); V, F = sweep(P, N, np.array(prof) * [w, h], closed=True, open_=True); m = V[F]; n = np.cross(m[:, 1] - m[:, 0], m[:, 2] - m[:, 0]); c = P.mean(0); car.add(name, mat, V, F, mirror=True, angle=40)
 ga = smooth(np.concatenate([A_[:2], [A_[2] + (A_[1] - A_[2]) * .22], [A_[2] + (A_[3] - A_[2]) * .35], A_[3:]]), .0006, .012); gb = smooth(B_[:6], .0008, .016)
-rbar("tlguideA", "tail-led", ga, -.0080, .0024, .0055, .75); rbar("tlguideAl", "tail-led", Al_, -.0100, .0011, .0035, .28); rbar("tlguideB", "tail-led", gb, -.0085, .0022, .0050, .55)
+rbar("tlguideA", "tail-led", ga, -.0080, .0024, .0055, .46); rbar("tlguideAl", "tail-led", Al_, -.0100, .0011, .0035, .20); rbar("tlguideB", "tail-led", gb, -.0085, .0022, .0050, .38)
 rbar("tlline", "tail-red", smooth(tl("tlLine"), .0008, .03), -.0085, .0013, .0030, .40, prof=[(1, -1), (0, 1), (-1, -1)])
 def across(zone, k, n=3):                                      # a level line through a zone at the share k of its height
     u0, v0, u1, v1 = zone.bounds; v = v0 + (v1 - v0) * k; g = LineString([(u0 - .01, v), (u1 + .01, v)]).intersection(zone); g = max(g.geoms, key=lambda a: a.length) if hasattr(g, "geoms") else g; return np.array([g.interpolate(x, True).coords[0] for x in np.linspace(0, 1, n)])
 for k in (.30, .52, .74): rbar("tlribA", "tail-red", across(cellA.buffer(-.002), k, 4), -.0140, .0012, .0045, .34, prof=[(1, -1), (0, 1), (-1, -1)], caps=False)
 for k in (.14, .27, .40, .53): rbar("tlribB", "tail-red", across(cellB.buffer(-.002), k, 4), -.0140, .0012, .0045, .22, prof=[(1, -1), (0, 1), (-1, -1)], caps=False)
-for k in (.18, .36, .54, .72, .88): rbar("tlslat", "chrome", across(indw, k), -.0120, .0010, .0035, prof=[(1, -1), (0, 1), (-1, -1)], caps=False)
+for k in (.18, .36, .54, .72, .88): rbar("tlslat", "trim", across(indw, k), -.0090, .0014, .0040, prof=[(1, -1), (0, 1), (-1, -1)], caps=False)
 loop("tlrevrim", "chrome", revw, -.0040, .0021, .0045); loop("tlindrim", "chrome", indw, -.0045, .0017, .0045)
-q = on(REAR, np.array([[revw.centroid.x, revw.centroid.y]]), -.0190)[0][0]; ball("tlbulb", "tail-clear", q, .0085); q = on(REAR, np.array([[indw.centroid.x + .006, indw.centroid.y]]), -.0190)[0][0]; ball("tlbulb", "amber", q, .0070)
+q = on(REAR, np.array([[revw.centroid.x, revw.centroid.y]]), -.0190)[0][0]; ball("tlbulb", "tail-clear", q, .0055)
 tri = np.array(rounded(Polygon(tl("tlTri")).buffer(-.0010), .0020).segmentize(.014).simplify(.0004).exterior.coords)[:-1]; c = np.array(Polygon(tri).centroid.coords[0]); R3 = [on(REAR, c + (tri - c) * k, o)[0] for k, o in ((1, -.0290), (1, -.0060), (.86, -.0060), (.45, -.0130))] + [np.repeat(on(REAR, c[None], -.0175)[0], len(tri), 0)]      # wall, edge, three slopes toward the middle
 V, _, F = strip([(r, r) for r in R3]); m = V[F]; n = np.cross(m[:, 1] - m[:, 0], m[:, 2] - m[:, 0]); F = F[np.linalg.norm(n, axis=1) > 1e-9]; top_ = F.min(1) >= len(tri); m = V[F]; n = np.cross(m[:, 1] - m[:, 0], m[:, 2] - m[:, 0]); flip = (n[top_] * shape.normal(m[top_].mean(1))).sum() < 0
 car.add("tltri", "tail-red", V, F[:, ::-1] if flip else F, mirror=True, angle=24); LIT["tltri"] = spot(([.472, .866, -2.075], .62, .028), base=.24)
@@ -252,7 +254,7 @@ plate("platef", [0, .4555, 2.1590], .0); plate("plater", [0, .814, -2.1190], -.0
 
 # ───────── wheel ─────────
 SEG = 32; W = .0875; prof = [(-W, .215), (-W + .020, .2790), (-.050, .2905)]
-for g in (-.026, .026): prof += [(g - .005, .2915), (g, .2840), (g + .005, .2915)]
+for g in (.022,): prof += [(g - .005, .2915), (g, .2840), (g + .005, .2915)]
 prof += [(.050, .2905), (W - .018, .2790), (W - .003, .2500), (W - .0045, .2465), (W, .230), (W - .001, .203), (W - .010, .1865)]
 V, F = lathe(prof, SEG); car.add("tyre", "rubber", V, F, wheel=True, angle=32)
 V, F = lathe([(W - .020, .1862), (W - .007, .1885), (W - .006, .1845), (W - .017, .1785), (-.005, .168)], SEG); car.add("rimring", "rim", V, F, wheel=True, angle=40)
