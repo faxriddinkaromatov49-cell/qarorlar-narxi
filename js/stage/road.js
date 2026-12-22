@@ -330,10 +330,12 @@ export async function mount({ el, QN, mode, first = true }) {
   function drive(turn = true) {
     const r = row(), from = r.E, to = r.end;
     carYear = from; lastZ = null;
-    const face = (k) => { signE.turn(k); signR.turn(k); words.style.opacity = String(clamp(k * 2 - 1)); };
+    const face = (k) => { signE.turn(k); signR.turn(k); };
     if (turn) stage.tween({ key: "face", dur: 420, ease: ease.out, update: face });       // the two signs turn their new faces to the reader
-    stage.tween({ key: "drive", dur: clamp(900 + (to - from) * 62, 1200, 2400), ease: ease.inOutSine, update: (k) => { carYear = lerp(from, to, k); } });
+    stage.tween({ key: "drive", dur: clamp(900 + (to - from) * 62, 1200, 2400), ease: ease.inOutSine, update: (e, k) => { carYear = lerp(from, to, e); say(k); } });
   }
+  /* first the drive, then the words: on phones the car passes behind the place where they stand */
+  function say(k) { wordE.style.opacity = String(kind === "p" ? smooth(0.6, 0.85, k) : smooth(0.05, 0.3, k)); wordR.style.opacity = String(smooth(0.7, 0.95, k)); }
 
   /* ── words beside the signs: they say in letters what the round and the square mark mean ── */
   const road = el.closest(".road") || el.parentElement, ui = road.querySelector(".road-ui");
@@ -451,7 +453,7 @@ export async function mount({ el, QN, mode, first = true }) {
   document.addEventListener("qn:lang", onLang);
 
   function aim() { world.setFog(...POSTER[kind].fog); buildLabels(); buildArrows(); dress(); }     // everything that depends on the camera
-  aim(); texts(); built = true;
+  aim(); texts(); say(waiting ? 0 : 1); built = true;
   stage.drawNow(); reveal("auto");
   document.fonts.ready.then(() => { if (!dead) { steady(); settled = false; stage.invalidate(); } });
 
@@ -473,7 +475,7 @@ export async function mount({ el, QN, mode, first = true }) {
     ({ sel, carYear } = keep); kind = kindNow(); aim(); lastZ = null; stage.tick(0);
     return url;
   };
-  hook.dev = { stage, world, car, years, ahead, holes, decades: decades.mesh, POSTER, THREE, select(id) { stage.finishTweens(); sel = id; waiting = false; dress(); if (built) caption(); carYear = row().end; lastZ = null; stage.invalidate(); }, drive };
+  hook.dev = { stage, world, car, years, ahead, holes, decades: decades.mesh, POSTER, THREE, select(id) { stage.finishTweens(); sel = id; waiting = false; dress(); if (built) caption(); carYear = row().end; lastZ = null; say(1); stage.invalidate(); }, drive };
 
   function destroy() {
     if (dead) return; dead = true;
