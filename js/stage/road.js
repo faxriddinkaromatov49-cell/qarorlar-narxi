@@ -37,7 +37,7 @@ export const POSTER = {
 /* Seen from the side the glow at the far end of the road lies outside the frame. Here the same glow is wider, so that its
    shoulder reaches the right edge of the picture. Only this stage's own materials are changed. */
 function widenGlow(material) {
-  material.fragmentShader = material.fragmentShader.replace("az * az / 760.0", "az * az / 2600.0").replace("az * az / 3200.0", "az * az / 5600.0")
+  material.fragmentShader = material.fragmentShader.replace("az * az / 760.0", "az * az / 3900.0").replace("az * az / 3200.0", "az * az / 7600.0")
     .replace("boll * 0.55", "0.0");              // from the side the cotton bolls of the shared field turn into grey blocks
   material.needsUpdate = true;
 }
