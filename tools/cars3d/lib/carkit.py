@@ -84,10 +84,14 @@ class Car:
             s = np.array([-1, 1, 1]); self.parts.append(dict(name=name + "-r", material=material, V=V * s, N=N * s, F=F[:, ::-1], wheel=wheel, ao=ao))
         return self
 
-    def line(self, P, N, rim=False, mirror=True, tol=.0004, far=.08):
+    def line(self, P, N, rim=False, mirror=True, tol=.0011, far=.10):
         """A dark line along the points P of the body, N = the normals there: a shut line, or the rim of an opening. The file holds it as a strip LINE to both sides with the
         two sides told apart by COLOR_0; js/stage/cars.js draws it with an even width in pixels, so it never breaks into dots. Points that a straight step passes within tol are left out."""
-        P, N = np.asarray(P, float), np.asarray(N, float); keep = [0]; n = len(P)
+        P, N = np.asarray(P, float), np.asarray(N, float); d = np.diff(P, axis=0); d /= np.linalg.norm(d, axis=1, keepdims=True) + 1e-12; turn = np.nonzero((d[:-1] * d[1:]).sum(1) < .85)[0]
+        if len(turn):                                    # a corner: two lines that meet there
+            for a, b in zip([0, *(turn + 1)], [*(turn + 1), len(P) - 1]): self.line(P[a:b + 1], N[a:b + 1], rim, mirror, tol, far)
+            return self
+        P = P.copy(); P[0] -= d[0] * .002 * (abs(P[0, 0]) > .001); P[-1] += d[-1] * .002 * (abs(P[-1, 0]) > .001); keep = [0]; n = len(P)      # a little past its ends, so that lines that meet touch; not over the middle of the car, where its mirror image goes on
         while keep[-1] < n - 1:
             a = b = keep[-1]
             while b + 1 < n:
@@ -95,7 +99,7 @@ class Car:
                 if b > a and (l > far or np.linalg.norm(q - np.outer(q @ c / max(l, 1e-9) ** 2, c), axis=1).max() > tol): break
                 b += 1
             keep.append(b)
-        P, N = P[keep], N[keep]; t = np.gradient(P, axis=0) if np.linalg.norm(P[0] - P[-1]) > 1e-6 else np.gradient(np.vstack([P[-2:-1], P, P[1:2]]), axis=0)[1:-1]
+        P, N = P[keep], N[keep]; t = np.gradient(P, axis=0)
         s = np.cross(N, t); s /= np.linalg.norm(s, axis=1, keepdims=True) + 1e-12; P = P + N * .0003; m = len(P); i = np.arange(m - 1); k = (.75, .25) if rim else (1., 0.)
         return self.add("line", "line", np.vstack([P + s * LINE, P - s * LINE]), np.concatenate([np.stack([i, m + i, i + 1], 1), np.stack([i + 1, m + i, m + i + 1], 1)]), np.vstack([N, N]), mirror=mirror, ao=np.repeat(k, m))
 

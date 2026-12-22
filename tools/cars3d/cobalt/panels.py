@@ -135,12 +135,12 @@ def rolled(V, N, F, kind):
         p, n = V[loop], N[loop]; mid = np.abs(p[:, 0]) < 1e-6; e = np.roll(p, -1, 0) - p; L = np.linalg.norm(e, axis=1, keepdims=True); e = e / (L + 1e-12); skip = mid & np.roll(mid, -1)
         o1 = np.cross(e, n); o1 /= np.linalg.norm(o1, axis=1, keepdims=True) + 1e-12; o0 = np.roll(o1, 1, 0); s0 = np.roll(skip, 1); a, b = np.where(s0[:, None], o1, o0), np.where(skip[:, None], o0, o1); o = a + b; ln = np.linalg.norm(o, axis=1, keepdims=True) + 1e-9; o = o / ln
         o[mid, 0] = 0; o /= np.linalg.norm(o, axis=1, keepdims=True) + 1e-12; k = 1 / np.clip((o * b).sum(1, keepdims=True), .55, 1); kk = kind(p); r, d, w = [np.asarray(v, float).reshape(-1, 1) for v in kk[:3]]; plain = np.asarray(kk[3], bool) if len(kk) > 3 else np.zeros(len(p), bool)
-        rows = [(p, n), (p + o * k * r * .80 - n * r * .32, n * .55 + o * .83), (p + o * k * r - n * d, o)]; m = len(loop); i = np.arange(m)[~skip]; f = w[:, 0] > 0; shut = f & np.roll(f, -1); ii = i[shut[i]]; i = i[~shut[i]]
+        rows = [(p, n), (p + o * k * r * .80 - n * r * .32, n * .97 + o * .25), (p + o * k * r - n * d, n * .97 + o * .25)]; m = len(loop); i = np.arange(m)[~skip]; f = w[:, 0] > 0; shut = f & np.roll(f, -1); ii = i[shut[i]]; i = i[~shut[i]]
         for q, u in rows: Lv.append(q); Ln.append(u)
         one = plain & np.roll(plain, -1)                                            # quiet edges (windows, lamps): one strip instead of two
         for c0, c1, e in ((0, 1, ~one), (1, 2, ~one), (0, 2, one)): u = i[e[i]]; w1 = (u + 1) % m; A, B = lo + c0 * m, lo + c1 * m; Lf += [np.stack([A + u, B + w1, A + w1], 1), np.stack([A + u, B + u, B + w1], 1)]
-        lo += 3 * m; ii, jj = thinned(p, ii, .0012) if len(ii) else (ii, ii)
-        if len(ii): Gv += [p - o * k * .0025 - n * SINK, p + o * k * (r + w) - n * SINK]; Gn += [n, n]; Gf += [np.stack([go + ii, go + m + jj, go + jj], 1), np.stack([go + ii, go + m + ii, go + m + jj], 1)]; go += 2 * m
+        lo += 3 * m; ii, jj = thinned(p, ii, .0007) if len(ii) else (ii, ii)
+        if len(ii): Gv += [p - o * k * .0025 - n * SINK, p + o * k * (r + w) - n * 3 * SINK]; Gn += [n, n]; Gf += [np.stack([go + ii, go + m + jj, go + jj], 1), np.stack([go + ii, go + m + ii, go + m + jj], 1)]; go += 2 * m
     def pack(v, n, f):
         if not f: return None
         v, n, f = np.concatenate(v), np.concatenate(n), np.concatenate(f); fn = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]]); flip = (fn * (n[f[:, 0]] + n[f[:, 1]] + n[f[:, 2]])).sum(1) < 0; f = np.where(flip[:, None], f[:, ::-1], f); use = np.unique(f); m = np.zeros(len(v), int); m[use] = np.arange(len(use)); return v[use], n[use], m[f]

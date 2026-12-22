@@ -63,8 +63,8 @@ export const MATERIALS = {
 
 /* shine: strength of the reflections on the body paint (a dark colour shows them far more than white does) */
 const CARS = {
-  cobalt: { file: "3d/cobalt.glb", paint: "#e6e8ea", shine: 1.6, wheelRadius: 0.317 },
-  saga:   { file: "3d/saga.glb", paint: "#85061a", shine: 0.34, wheelRadius: 0.2915 }
+  cobalt: { file: "3d/cobalt.glb", paint: "#e6e8ea", shine: 1.6, flake: 0, wheelRadius: 0.317 },
+  saga:   { file: "3d/saga.glb", paint: "#85061a", shine: 0.34, flake: 2.8, wheelRadius: 0.2915 }
 };
 
 const lin = (css) => { const c = new THREE.Color(css); return [c.r, c.g, c.b]; };      // working (linear) values
@@ -85,13 +85,13 @@ const LINE = {
     .replace("#include <project_vertex>", `#include <project_vertex>
       vLine = vec3( 0.0 );
       if ( aLine.w != 0.0 ) {
-        vec3 qnAcross = normalMatrix * aLine.xyz;
-        vec4 qnT = projectionMatrix * vec4( normalMatrix * cross( normal, aLine.xyz ), 0.0 ), qnA = projectionMatrix * vec4( qnAcross, 0.0 );
+        vec4 qnT = projectionMatrix * vec4( normalMatrix * cross( normal, aLine.xyz ), 0.0 ), qnA = projectionMatrix * vec4( normalMatrix * aLine.xyz, 0.0 );
         vec2 qnS = ( qnT.xy * gl_Position.w - gl_Position.xy * qnT.w ) / uPx.xy, qnD = ( qnA.xy * gl_Position.w - gl_Position.xy * qnA.w ) / uPx.xy / ( gl_Position.w * gl_Position.w );
-        float qnM = max( abs( dot( qnD, normalize( vec2( - qnS.y, qnS.x ) ) ) ), 1e-3 ), qnR = qnM * abs( aLine.w ), qnH = max( qnR, uPx.z ), qnO = min( ( qnH + 1.0 ) / qnM, 0.1 );      // pixels per metre across the line, true and drawn half width, way to go in metres
-        vLine = vec3( sign( aLine.w ) * qnO * qnM, qnH, 0.9 * sqrt( qnR / qnH ) * smoothstep( 0.02, 0.14, dot( normalMatrix * normal, - normalize( mvPosition.xyz ) ) ) );
-        mvPosition.xyz += qnAcross * qnO; mvPosition.xyz *= 1.0 - ( 0.006 + 0.12 * qnO ) / length( mvPosition.xyz );      // a little nearer than the paint it lies on
-        gl_Position = projectionMatrix * mvPosition;
+        qnS = normalize( vec2( - qnS.y, qnS.x ) );                                                  // on the screen, square to the line
+        float qnM = dot( qnD, qnS ), qnR = abs( qnM * aLine.w ), qnH = max( qnR, uPx.z );             // pixels per metre across the line; its true and its drawn half width
+        vLine = vec3( sign( aLine.w ) * ( qnH + 1.0 ), qnH, 0.9 * sqrt( qnR / qnH ) * smoothstep( 0.02, 0.14, dot( normalMatrix * normal, - normalize( mvPosition.xyz ) ) ) );
+        mvPosition.xyz *= 1.0 - ( 0.004 + min( ( qnH + 1.0 ) / max( abs( qnM ), 1.0 ), 0.05 ) ) / length( mvPosition.xyz );      // nearer than the slope of the paint beside it
+        gl_Position = projectionMatrix * mvPosition; gl_Position.xy += sign( qnM ) * ( qnH + 1.0 ) * qnS * uPx.xy * gl_Position.w;
       }`),
   fragment: "if ( vLine.y > 0.0 ) { outgoingLight = uPaint * 0.02; diffuseColor.a = vLine.z * clamp( vLine.y + 0.5 - abs( vLine.x ), 0.0, 1.0 ); }",
   /* The file holds a strip with two rows of points, told apart by COLOR_0. Both rows go to the middle; the shader spreads them again when it knows the size of a pixel. */
@@ -108,7 +108,7 @@ const LINE = {
    aBase.r < 0 marks body paint, whose colour is the uniform uPaint. */
 function surfaceMaterial(transparent) {
   const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 1, metalness: 1, clearcoat: 1, clearcoatRoughness: 0.04, transparent, depthWrite: !transparent });
-  const uniforms = m.userData.uniforms = { uPaint: { value: new THREE.Color(MATERIALS.paint.color) }, uShine: { value: 1 }, uGlow: { value: 1 }, uPx: { value: new THREE.Vector3(0.002, 0.002, 1) } };
+  const uniforms = m.userData.uniforms = { uPaint: { value: new THREE.Color(MATERIALS.paint.color) }, uShine: { value: 1 }, uFlake: { value: 0 }, uGlow: { value: 1 }, uPx: { value: new THREE.Vector3(0.002, 0.002, 1) } };
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, uniforms);
     s.vertexShader = s.vertexShader
@@ -116,7 +116,7 @@ function surfaceMaterial(transparent) {
       .replace("#include <begin_vertex>", "#include <begin_vertex>\nvBase = aBase; vSurf = aSurf; vGlow = aGlow;");
     if (transparent) s.vertexShader = LINE.vertex(s.vertexShader);
     s.fragmentShader = s.fragmentShader
-      .replace("#include <common>", "#include <common>\nuniform vec3 uPaint; uniform float uShine; uniform float uGlow; varying vec4 vBase; varying vec4 vSurf; varying vec4 vGlow;")
+      .replace("#include <common>", "#include <common>\nuniform vec3 uPaint; uniform float uShine; uniform float uFlake; uniform float uGlow; varying vec4 vBase; varying vec4 vSurf; varying vec4 vGlow;")
       /* A seam is narrower than a pixel when the car is small: the picture then hits it here and misses it there, and the line breaks into
          black dots. So the seam, and the shade baked into the rolled edges beside it, take on the paint's colour as a pixel grows wider than the seam. */
       .replace("#include <color_fragment>", `
@@ -133,16 +133,30 @@ function surfaceMaterial(transparent) {
         reflectedLight.indirectDiffuse *= qnAO;
         reflectedLight.indirectSpecular *= qnSpec;
         reflectedLight.directSpecular *= mix( 1.0, 0.3 * qnAO, smoothstep( 0.5, 0.9, vSurf.x ) );      // rubber and rough plastic: no brown veil from the low sun
-        if ( vBase.r < - 0.5 ) { reflectedLight.indirectSpecular *= 0.3; reflectedLight.directSpecular *= 0.3; }      // paint: the clear coat carries the reflections, the coat of colour below keeps its colour
+        float qnCoat = 1.0; vec3 qnR = vec3( 0.0 );
+        if ( vBase.r < - 0.5 ) {
+          /* paint keeps its own colour. Seen at a low angle the whole side of the car mirrors the low sunset band, and red turns to copper. So the band stays only where the metal
+             turns from the side to the top (shoulder, crease, sill): a soft streak; the flat of the doors mirrors the dim fields. */
+          vec3 qnW = inverseTransformDirection( normal, viewMatrix ); qnR = inverseTransformDirection( reflect( - geometryViewDir, normal ), viewMatrix );
+          float qnBand = smoothstep( 0.0, 0.7, - qnR.z ) * ( 1.0 - smoothstep( 0.16, 0.42, qnR.y ) ), qnTurn = smoothstep( 0.10, 0.30, qnW.y ) * ( 1.0 - smoothstep( 0.42, 0.70, qnW.y ) );
+          qnCoat = mix( 1.0, mix( 0.06, 0.6, qnTurn ), qnBand );
+          reflectedLight.indirectSpecular *= 0.3 * qnCoat + uFlake * uPaint / max( max( uPaint.r, uPaint.g ), uPaint.b ); reflectedLight.directSpecular *= 0.08 * uShine;
+          float qnForm = mix( 0.82, 1.12, smoothstep( - 0.16, 0.34, qnW.y ) );
+          reflectedLight.directDiffuse *= qnForm * vec3( 0.82, 1.08, 1.42 ); reflectedLight.indirectDiffuse *= qnForm * vec3( 1.20, 1.12, 1.02 );
+        }
         #ifdef USE_CLEARCOAT
-          clearcoatSpecularIndirect *= qnSpec;
+          clearcoatSpecularIndirect *= qnSpec * qnCoat;
+          if ( vBase.r < - 0.5 ) clearcoatSpecularDirect *= min( uShine * uShine, 1.0 ) * smoothstep( 0.0, 0.4, - qnR.z );      // the low sun only: no pinpoint of the fill light on the nose
+          if ( vBase.r < - 0.5 ) clearcoatSpecularIndirect = mix( clearcoatSpecularIndirect, dot( clearcoatSpecularIndirect, vec3( 0.3, 0.5, 0.2 ) ) * vec3( 1.04, 0.98, 1.0 ), 0.6 );
         #endif`)
       /* see-through parts keep their reflections at full strength: only the body of the glass is thin */
       .replace("#include <opaque_fragment>", transparent ? `
         float qnShine = max( max( outgoingLight.r, outgoingLight.g ), outgoingLight.b );
         diffuseColor.a = clamp( max( diffuseColor.a, qnShine * 0.9 ), 0.0, 1.0 );
         ${LINE.fragment}
-        #include <opaque_fragment>` : "#include <opaque_fragment>");
+        #include <opaque_fragment>` : `
+        if ( vBase.r < - 0.5 ) { float qnTop = max( max( outgoingLight.r, outgoingLight.g ), outgoingLight.b ), qnOver = max( qnTop - 0.40, 0.0 ), qnCap = qnTop - qnOver + qnOver / ( 1.0 + qnOver / 0.16 ); outgoingLight = mix( outgoingLight * qnCap / max( qnTop, 1e-4 ), vec3( qnCap ) * vec3( 0.98, 0.97, 1.0 ), clamp( qnOver * 1.2, 0.0, 0.7 ) ); }
+        #include <opaque_fragment>`);
     if (transparent) s.fragmentShader = "varying vec3 vLine;\n" + s.fragmentShader;
   };
   m.customProgramCacheKey = () => "qn-car-" + (transparent ? "glass" : "solid");
@@ -292,7 +306,7 @@ export async function loadCar(name) {
       name, group, wheels, size: { length: dim.z, width: dim.x, height: dim.y }, lamps: { head: head.clone(), tail: tail.clone() },
       roll(dz) { angle += dz / radius; turn(); },
       setGlow(k) { glow = k; mats.forEach((m) => { m.userData.uniforms.uGlow.value = k; }); if (beam) beam.material.opacity = BEAM.k * k; },
-      setPaint(css, shine = spec.shine) { mats.forEach((m) => { const u = m.userData.uniforms; u.uPaint.value.set(css); u.uShine.value = shine; }); }
+      setPaint(css, shine = spec.shine, flake = spec.flake) { mats.forEach((m) => { const u = m.userData.uniforms; u.uPaint.value.set(css); u.uShine.value = shine; u.uFlake.value = flake; }); }
     };
     car.setPaint(paint); car.setGlow(glow0);
     return car;

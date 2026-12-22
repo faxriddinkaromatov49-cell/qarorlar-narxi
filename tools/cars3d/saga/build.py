@@ -59,13 +59,14 @@ def rows(u, base=False):                                       # rows of vertice
 for p in panel:                                                
     skin(SIDE, p, "paint", "side", grid=(.014, .006), err=.0009, ang=.030, rows=rows, edge=.005, lipped=dict(one=True, tol=.0014, depth=lambda P: np.where(P[:, 1] > 1.0, .0248, np.where((P[:, 1] < .66) & (np.minimum(np.hypot(P[:, 1] - YW, P[:, 2] - ZF), np.hypot(P[:, 1] - YW, P[:, 2] - ZR)) < .36), .014, .010))))
 # shut lines: the painted skin runs on SINK under the panels, and the gap itself is a line (carkit.Car.line). Cut into the metal it is thinner than a pixel and breaks into dots
-SINK = .0004; shut = dict(lipped=None, off=-SINK, err=.00025, nw=.010, grid=(.012, .004), edge=.006)
-def line(chart, q, cut=None, **k):
+SINK = .0010; shut = dict(lipped=None, off=-SINK, err=.0010, nw=.004, grid=(.016, .005), edge=.008)
+SHUT = []
+def line(chart, q, cut=None, rim=False, **k):
     """Draws a curve (points in the chart, or a shapely line), without the part inside `cut`."""
     g = (q if hasattr(q, "geom_type") else LineString(q)).segmentize(.01); g = g if cut is None else g.difference(cut)
     for part in shapely.get_parts(shapely.line_merge(g) if g.geom_type.startswith("Multi") else g):
-        if part.length > .012: P = chart.lift(np.array(part.coords)); car.line(P, shape.normal(P), **k)
-glassy = dlo.buffer(.002); skin(SIDE, unary_union([l.buffer(.006) for l in lines] + [LineString(q).buffer(.006) for q in (SIDE.flat(FB), T2S(hood_side), S3(gutter), SIDE.flat(BS[BS[:, 1] > .9645]), SIDE.flat(BQ))]).difference(glassy).difference(hole).intersection(region.buffer(.0045)), "paint", "gapside", **shut)
+        if part.length > .012: P = chart.lift(np.array(part.coords)); car.line(P, shape.normal(P), rim=rim, tol=.0015, **k); rim or SHUT.append(P)
+glassy = dlo.buffer(.002); skin(SIDE, unary_union([l.buffer(.006) for l in lines] + [LineString(q).buffer(.006) for q in (SIDE.flat(FB), T2S(hood_side), S3(gutter), SIDE.flat(BS[BS[:, 1] > .9645]), SIDE.flat(BQ))]).difference(glassy).difference(hole.buffer(GAP)).intersection(region.buffer(.0045)).simplify(.0015), "paint", "gapside", **{**shut, "off": lambda q, d: -np.where(q[:, 1] < low_door[:, 1].max() + .01, .0003, SINK)})      # the sill turns under: seen from above one looks along it, a deeper strip would leave a slit there
 for l in (*lines[:4], SIDE.flat(FB), S3(gutter), SIDE.flat(BS[BS[:, 1] > .9645]), SIDE.flat(BQ)): line(SIDE, l, glassy.union(hole))
 line(SIDE, flap.exterior, mirror=False); car.parts[-1]["V"][:, 0] *= -1; car.parts[-1]["N"][:, 0] *= -1; car.parts[-1]["F"] = car.parts[-1]["F"][:, ::-1]      # the fuel flap is on the right side only
 
@@ -93,7 +94,7 @@ back = Polygon(np.concatenate([topline(curve_top(rw_low, .572)), smooth(topline(
 for p, n, w in ((screen, "screen", (.030, .022)), (back, "rear", (.034, .030))):
     pane = inset(p, w[0]); pane = inset(rounded(unary_union([pane, shapely.affinity.scale(pane, -1, 1, origin=(0, 0))]).buffer(.0005), .035).intersection(half), 0)
     skin(TOP, inset(p, .003).difference(pane.buffer(.0004)), "gloss-black", n + "edge", lipped=dict(r=.0008, depth=.0095, one=True, tol=.0012), off=-.0028, err=.0008, nw=.01, f=shape.screen_glass); skin(TOP, pane, "glass", n, lipped=None, off=-.0030, err=.0008, nw=.02, f=shape.screen_glass)
-roof = Polygon(np.concatenate([topline(curve_top(ws_top, .523)), topline(gutter), rev(topline(curve_top(rw_top, .520)))])).buffer(0); skin(TOP, inset(roof), "paint", "roof", err=.0009, ang=.034, lipped=dict(one=True, depth=.027, tol=.001))
+roof = Polygon(np.concatenate([topline(curve_top(ws_top, .523)), topline(gutter), rev(topline(curve_top(rw_top, .520)))])).buffer(0); skin(TOP, inset(roof), "paint", "roof", err=.0012, ang=.040, lipped=dict(one=True, depth=.027, tol=.001))
 skin(TOP, roof.buffer(.001).intersection(half), "interior", "headliner", lipped=None, off=-.026, err=.004, nw=.001, flip=True, grid=(.03, .03), edge=.02)
 skin(TOP, unary_union([LineString(topline(P)).buffer(.009) for P in (C["lampTop"], C["grilleTop"], smooth(ws_side), smooth(rw_side), curve_top(ws_top, .523), curve_top(rw_top, .52), curve_top(rw_low, .572))]).difference(LineString(topline(hood_side)).buffer(.004)).difference(LineString(topline(gutter)).buffer(.004)).intersection(half), "seam", "gaptop", lipped=None, off=-.0088, err=.002)
 skin(TOP, LineString(topline(hood_side)).buffer(.0045).union(LineString(topline(gutter)).buffer(.0045)).difference(unary_union([screen, back])).intersection(half), "paint", "gaproof", **shut)
@@ -120,7 +121,7 @@ black = outline(*fl(FRONT, lipU, lipL), s=.0008)
 pocket = outline(*fl(FRONT, [[.487, .440, 2.095], [.53, .452, 2.075], [.60, .463, 2.03], [.67, .467, 1.967], [.742, .457, 1.865]], [[.742, .457, 1.865], [.738, .437, 1.868]], [[.738, .437, 1.868], [.690, .412, 1.93], [.640, .392, 1.98], [.600, .378, 2.01]], [[.600, .378, 2.01], [.578, .405, 2.03], [.560, .428, 2.05]], [[.560, .428, 2.05], [.53, .436, 2.07], [.487, .440, 2.095]]), r=.003, s=.0008)
 slot = outline(*fl(FRONT, [[.592, .327, 2.01], [.630, .334, 1.98], [.672, .358, 1.94], [.712, .392, 1.90], [.735, .418, 1.87]], [[.735, .418, 1.87], [.722, .380, 1.885], [.700, .345, 1.90], [.672, .314, 1.925], [.645, .300, 1.95]], [[.645, .300, 1.95], [.618, .310, 1.98], [.592, .327, 2.01]]), r=.004, s=.0008)
 grille_open = Polygon(np.concatenate([smooth(np.concatenate([FRONT.flat(C["grilleTop"])[::-1]])), [FRONT.flat(C["lampIn"])[3]], rev(chrome_top[chrome_top[:, 0] < .40]), [[0, chrome_top[0, 1]]]])).buffer(0).difference(lamp.buffer(.0016)); grille_open = max(polys(grille_open), key=lambda g: g.area)
-skin(FRONT, finset(bump.difference(unary_union([intake, black, pocket, slot]).buffer(.0005))), "paint", "bumper", err=.0008, ang=.028, lipped=dict(r=.003, depth=.014, tol=.0013, one=True))
+skin(FRONT, finset(bump.difference(unary_union([intake, black, pocket, slot]).buffer(.0005))), "paint", "bumper", err=.0008, ang=.028, lipped=dict(r=.003, depth=.014, tol=.0017, one=True))
 black = black.difference(intake.buffer(.0005))
 skin(FRONT, finset(black, .001), "trim", "blacklip", off=.0015, err=.0008, nw=.006, lipped=dict(r=.003, depth=.02, one=True, tol=.0016))
 
@@ -148,7 +149,8 @@ skin(FRONT, Polygon(np.concatenate([under, rev(chrome_top[chrome_top[:, 0] < und
 skin(FRONT, intake.buffer(.02).intersection(fhalf), "gap", "intakeback", lipped=None, off=-.055, err=.004)
 skin(FRONT, pocket.buffer(.012), "gap", "pocketback", lipped=None, off=-.030, err=.003)
 skin(FRONT, unary_union([lamp.buffer(.012).difference(lamp.buffer(-.001)), LineString(chrome_low).buffer(.01)]).intersection(fhalf), "seam", "gapfront", lipped=None, off=-.0088, err=.002)
-for q in (intake.intersection(fhalf).exterior, black.exterior, pocket.exterior, slot.exterior): line(FRONT, q, LineString([(0, -2), (0, 2)]).buffer(1e-4), rim=True)
+plate = Polygon(FRONT.flat(np.array([[-.30, .565, 2.16], [.275, .565, 2.16], [.275, .415, 2.16], [-.30, .415, 2.16]])))      # the number plate hangs in front of the intake
+for q in (intake.intersection(fhalf).exterior, black.exterior, pocket.exterior, slot.exterior): line(FRONT, q, LineString([(0, -2), (0, 2)]).buffer(1e-4).union(plate), rim=True)
 
 # ───────── rear (rear chart) ─────────
 Rf = lambda *n: fl(REAR, *n)
@@ -167,7 +169,7 @@ skin(REAR, finset(boot.difference(tail.buffer(.0005)).difference(recess)), "pain
 skin(REAR, recess.buffer(.003).intersection(fhalf), "paint", "recess", lipped=None, off=-.0095, err=.0008, nw=.01)
 slit = outline(*Rf([[.713, .592, -1.985], [.732, .555, -1.960], [.746, .510, -1.935], [.752, .455, -1.905], [.750, .408, -1.890]], [[.750, .408, -1.890], [.740, .405, -1.905]], [[.740, .405, -1.905], [.739, .455, -1.922], [.732, .510, -1.950], [.713, .592, -1.985]]), s=.0008)
 skin(REAR, slit.buffer(.012), "gap", "slitback", lipped=None, off=-.013, err=.002)
-skin(REAR, finset(rbump.difference(blackr).difference(slit)), "paint", "rearbumper", err=.0008, ang=lambda P: np.where(P[:, 1] > .575, .012, .028), grid=(.018, .006), rows=bumper_rows, lipped=dict(one=True, tol=.0008)); vents = outline(*Rf([[.405, .455, -2.145], [.480, .457, -2.128], [.560, .448, -2.095], [.600, .425, -2.066], [.628, .392, -2.030]], [[.628, .392, -2.030], [.520, .392, -2.09], [.420, .392, -2.13], [.385, .398, -2.14]], [[.385, .398, -2.14], [.390, .440, -2.145], [.405, .455, -2.145]]), r=.006, s=.001)
+skin(REAR, finset(rbump.difference(blackr).difference(slit)), "paint", "rearbumper", err=.0008, ang=lambda P: np.where(P[:, 1] > .575, .012, .028), grid=(.018, .006), rows=bumper_rows, lipped=dict(one=True, tol=.0012)); vents = outline(*Rf([[.405, .455, -2.145], [.480, .457, -2.128], [.560, .448, -2.095], [.600, .425, -2.066], [.628, .392, -2.030]], [[.628, .392, -2.030], [.520, .392, -2.09], [.420, .392, -2.13], [.385, .398, -2.14]], [[.385, .398, -2.14], [.390, .440, -2.145], [.405, .455, -2.145]]), r=.006, s=.001)
 skin(REAR, vents.buffer(.004), "gap", "ventback", lipped=None, off=-.018, err=.003)
 skin(REAR, finset(blackr.difference(vents), .0005), "trim", "rearblack", off=.001, err=.0010, nw=.004, lipped=dict(r=.004, depth=.02, one=True, tol=.0015))
 # tail lamp, traced in the photo (curves.py, tl...): a dark frame flush with the body, 30 mm behind it a floor, on it a smooth red panel round the indicator window,
@@ -203,8 +205,8 @@ for s, l in skins:
     car.add(s.name, s.material, s.V, s.F, N=s.N, mirror=True, ao=np.full(len(s.V), .36 if s.material == "lamp-cover" else 1.) if s.material in carkit.SEE_THROUGH else None)      # the clear lamp cover is baked darker, else its sky reflection hides the reflectors
     if s.name in ("screenedge", "rearedge"): car.add(s.name + "in", "interior", s.V - s.N * .0006, s.F[:, ::-1], N=-s.N, mirror=True)      # the black band seen from inside
     if l is not None:
-        l = dict(l); m = l.pop("mat", s.material)
-        for V, N, F in lip(s, **l): car.add(s.name + "-lip", m, V, F, N=N, mirror=True)
+        l = dict(l); m = l.pop("mat", s.material); paint = s.material == "paint"
+        for V, N, F in lip(s, **l, flat=paint or s.name == "blacklip", shut=cKDTree(np.concatenate(SHUT)) if paint else None): car.add(s.name + "-lip", m, V, F, N=N, mirror=True)
 # the fuel flap is on the car's right side (three photos show it): on the left its shut line is closed flush
 near = cKDTree(SIDE.lift(np.array(flap.exterior.segmentize(.004).coords))); a, b = [(s.V[L], s.N[L]) for s, _ in skins if s.name.startswith("side") and s.material == "paint" for L in s.loops() if near.query(s.V[L])[0].max() < .007]
 V, N, F = zipper(a, b); car.add("flapline", "paint", V, F, N=N)
@@ -266,7 +268,7 @@ car.add("tltri", "tail-red", V, F[:, ::-1] if flip else F, mirror=True, angle=24
 # plates
 def plate(name, c, tilt, w=.26, h=.056):
     ct, st = np.cos(tilt), np.sin(tilt); R = np.array([[1, 0, 0], [0, ct, -st], [0, st, ct]])
-    for n, mat, dx, dy, d, z in (("frame", "trim", w + .009, h + .009, .006, 0), ("face", "plate", w, h, .004, .0045)): V, F = rbox([0, 0, 0], [dx, dy, d], .003, 1); V = V + [0, 0, z]; V = V if c[2] > 0 else V * [-1, 1, -1]; car.add(name + n, mat, V @ R.T + c, F)
+    for n, mat, dx, dy, d, z in (("frame", "trim", w + .009, h + .009, .006, 0), ("face", "plate", w, h, .004, .0045)): V, F = rbox([0, 0, 0], [dx, dy, d], .003, 1); V = V + [0, 0, z]; V = V if c[2] > 0 else V * [-1, 1, -1]; car.add(name + n, mat, V @ R.T + c, F, N=np.tile(R[:, 2] * np.sign(c[2]), (len(V), 1)) if n == "frame" else None)      # the thin frame is shaded like the plate, its top edge would else glint in the low sun
 plate("platef", [0, .4555, 2.1590], .0); plate("plater", [0, .814, -2.1190], -.075, .25, .055)
 
 # ───────── wheel ─────────
