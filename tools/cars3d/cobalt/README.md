@@ -1,0 +1,31 @@
+# Chevrolet Cobalt (second generation): generator
+
+One command, from any folder, about 10 seconds:
+
+    python tools/cars3d/cobalt/build.py
+
+It writes `3d/cobalt.glb` (31 518 triangles with four wheels, 228 KB, meshopt). `build.py OUT.glb --quick` writes somewhere else and skips the baked shade.
+Needs Python 3 with numpy, scipy, shapely 2.1 or newer, numba, trimesh, embreex and Pillow, and `gltfpack` where `tools/cars3d/lib/carkit.py` looks for it.
+The photos are not needed: what was read from them is stored in `cams.json` and `lines.py`.
+
+Check and look:
+
+    python tools/cars3d/lib/check.py 3d/cobalt.glb
+    python3 -m http.server 8302 &
+    node tools/cars3d/look.cjs http://127.0.0.1:8302 cobalt OUTDIR/pic front34,rear34,side,lamp 1200x760
+    python tools/cars3d/cobalt/photo.py 3d/cobalt.glb OUTDIR      (needs the two reference photos: outline over photo, distance in % of the length)
+
+Where to change what:
+
+| File | Holds |
+|---|---|
+| `surface.py` | the body as one smooth function F(x, y, z) and **all numbers of its shape**: curves on the centre line, widths, folds, arch lips |
+| `lines.py` | shut lines, windows, lamps, grille, arches, fuel flap: points in metres or photo pixels laid on the body |
+| `parts.py` | glass, wheels, grille, lamps, mirrors, handles, plates, wipers, cabin |
+| `panels.py` | a region of the body becomes a trimmed panel with a rolled edge and a dark groove floor |
+| `reduce.py` | reduction with a hard limit on distance and on the direction of the metal, tighter where the metal is flat |
+| `measure.py` | solves the two photo cameras from paired points (left and right side of the car), writes `cams.json` |
+| `photo.py` | pixel to point on the body and back, outline overlay |
+
+Rules of thumb: metres, nose towards +Z, left side of the car +X, only the left half is described; the fuel flap is the one part that sits on the right side only.
+Grooves are 4 to 5 mm wide and 13 mm deep (`GAP`, `LIP`, `Edges.KIND` in `build.py`). Triangles: `TOL, ANG, EDG, FLAT, FOLD` in `build.py`.
