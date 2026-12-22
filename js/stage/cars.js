@@ -10,7 +10,7 @@
  *            lamps     { head: Vector3, tail: Vector3 }  the lamp centres on the +X side
  *            roll(dz)  turn the wheels for a move of dz metres along the car's own forward axis
  *            setGlow(k)       0..1 strength of head and tail lamps, their glare and the light pool
- *            setPaint(css) }  repaint this one car
+ *            setPaint(css, shine) }  repaint this one car; shine = strength of the reflections on the paint
  * loadLite() → Promise<{ geometry, size }>   one low-detail sedan for crowds (InstancedMesh), see "crowds" below
  * MATERIALS                              the look of every named material, shared by both cars
  *
@@ -60,18 +60,17 @@ export const MATERIALS = {
   taillight:      { color: "#4a0406", rough: 0.35, metal: 0.00, coat: 0.6, env: 1.10, glow: 1.50, glowColor: "#ff1c1c" }
 };
 
-/* The Saga has its own file once it is made; until then the stand-in is the Cobalt body in the Saga's colour (never shipped). */
+/* shine: strength of the reflections on the body paint (a dark colour shows them far more than white does) */
 const CARS = {
-  cobalt: { file: "3d/cobalt.glb", paint: MATERIALS.paint.color, wheelRadius: 0.316 },
-  saga:   { file: "3d/saga.glb", standIn: "3d/cobalt.glb", paint: "#8d1420", wheelRadius: 0.300 }
+  cobalt: { file: "3d/cobalt.glb", paint: MATERIALS.paint.color, shine: 1, wheelRadius: 0.317 },
+  saga:   { file: "3d/saga.glb", paint: "#7d0614", shine: 0.55, wheelRadius: 0.2915 }
 };
 
 const lin = (css) => { const c = new THREE.Color(css); return [c.r, c.g, c.b]; };      // working (linear) values
 const loader = () => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-async function fetchCar(name) {
+function fetchCar(name) {
   const spec = CARS[name]; if (!spec) throw new Error("unknown car: " + name);
-  try { return await loader().loadAsync(asset(spec.file)); }
-  catch (e) { if (!spec.standIn) throw e; console.warn("[cars] " + spec.file + " is not there yet, using the stand-in"); return loader().loadAsync(asset(spec.standIn)); }
+  return loader().loadAsync(asset(spec.file));
 }
 
 /* ───────────────────────── one physical material for everything opaque, values per vertex ─────────────────────────
@@ -79,14 +78,14 @@ async function fetchCar(name) {
    aBase.r < 0 marks body paint, whose colour is the uniform uPaint. */
 function surfaceMaterial(transparent) {
   const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 1, metalness: 1, clearcoat: 1, clearcoatRoughness: 0.04, transparent, depthWrite: !transparent });
-  const uniforms = m.userData.uniforms = { uPaint: { value: new THREE.Color(MATERIALS.paint.color) }, uGlow: { value: 1 } };
+  const uniforms = m.userData.uniforms = { uPaint: { value: new THREE.Color(MATERIALS.paint.color) }, uShine: { value: 1 }, uGlow: { value: 1 } };
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, uniforms);
     s.vertexShader = s.vertexShader
       .replace("#include <common>", "#include <common>\nattribute vec4 aBase; attribute vec4 aSurf; attribute vec4 aGlow; varying vec4 vBase; varying vec4 vSurf; varying vec4 vGlow;")
       .replace("#include <begin_vertex>", "#include <begin_vertex>\nvBase = aBase; vSurf = aSurf; vGlow = aGlow;");
     s.fragmentShader = s.fragmentShader
-      .replace("#include <common>", "#include <common>\nuniform vec3 uPaint; uniform float uGlow; varying vec4 vBase; varying vec4 vSurf; varying vec4 vGlow;")
+      .replace("#include <common>", "#include <common>\nuniform vec3 uPaint; uniform float uShine; uniform float uGlow; varying vec4 vBase; varying vec4 vSurf; varying vec4 vGlow;")
       .replace("#include <color_fragment>", "diffuseColor.rgb = vBase.r < - 0.5 ? uPaint : vBase.rgb;" + (transparent ? " diffuseColor.a = vGlow.a;" : ""))
       .replace("#include <roughnessmap_fragment>", "float roughnessFactor = vSurf.x;")
       .replace("#include <metalnessmap_fragment>", "float metalnessFactor = vSurf.y;")
@@ -94,7 +93,7 @@ function surfaceMaterial(transparent) {
       .replace("#include <lights_physical_fragment>", "#include <lights_physical_fragment>\nmaterial.clearcoat = vSurf.z;")
       /* baked occlusion darkens the ambient light fully and the reflections partly (a deep gap reflects nothing) */
       .replace("#include <aomap_fragment>", `
-        float qnAO = vBase.a, qnSpec = clamp( pow( qnAO + 0.12, 1.6 ), 0.0, 1.0 ) * vSurf.w;
+        float qnAO = vBase.a, qnSpec = clamp( pow( qnAO + 0.12, 1.6 ), 0.0, 1.0 ) * vSurf.w * ( vBase.r < - 0.5 ? uShine : 1.0 );
         reflectedLight.indirectDiffuse *= qnAO;
         reflectedLight.indirectSpecular *= qnSpec;
         #ifdef USE_CLEARCOAT
@@ -235,7 +234,7 @@ export async function loadCar(name) {
       name, group, wheels, size: { length: dim.z, width: dim.x, height: dim.y }, lamps: { head: head.clone(), tail: tail.clone() },
       roll(dz) { angle += dz / radius; turn(); },
       setGlow(k) { glow = k; mats.forEach((m) => { m.userData.uniforms.uGlow.value = k; }); if (beam) beam.material.opacity = k; },
-      setPaint(css) { mats.forEach((m) => { m.userData.uniforms.uPaint.value.set(css); }); }
+      setPaint(css, shine = spec.shine) { mats.forEach((m) => { const u = m.userData.uniforms; u.uPaint.value.set(css); u.uShine.value = shine; }); }
     };
     car.setPaint(paint); car.setGlow(glow0);
     return car;
