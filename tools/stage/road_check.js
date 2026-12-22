@@ -147,6 +147,17 @@ const toRoad = async (page) => {
     await page.click(".tr-more"); await page.waitForTimeout(1200);
     const card = await page.evaluate(() => { const id = window.__qnStage.road.state().id, r = document.querySelector(`#dc-list .dc[data-id="${id}"]`).getBoundingClientRect(); return { top: r.top, h: innerHeight, open: document.querySelectorAll("details[open], .tl-card:not([hidden])").length, focus: document.activeElement.id }; });
     ok("the link shows the card and opens nothing", card.top >= 0 && card.top < card.h / 2 && card.open === before, `card at ${Math.round(card.top)} px, focus on ${card.focus}`);
+    /* where the page can open the row of a decision, the link asks it to do so */
+    const row = await page.evaluate(() => { const had = QN.openRow; let got = null; QN.openRow = (id) => { got = id; }; const y = scrollY; document.querySelector(".tr-more").click(); if (had) QN.openRow = had; else delete QN.openRow; return { got, id: window.__qnStage.road.state().id, still: scrollY === y }; });
+    ok("the link calls QN.openRow when the page has it", row.got === row.id && row.still, `asked for ${row.got}`);
+    /* a new choice: the car goes back within 0.4 s, the last sign turns only when the car arrives, then everything rests */
+    const turn = await page.evaluate(async () => {
+      const S = window.__qnStage.road, seen = []; document.querySelector('.tr-pick button[data-id="P4"]').click(); S.tick(6000); document.querySelector('.tr-pick button[data-id="P5"]').click();
+      const E = QN.delay().find((r) => r.id === "P5").E; let t = 0, back = null, first = null;
+      for (let i = 0; i < 400 && S.state().moving; i++) { S.tick(20); t += 20; const s = S.state(), L = S.look(); if (back == null && Math.abs(s.carYear - E) < 0.01) back = t; if (first == null && L.signR.turned < 1.4) first = [t, (s.carYear - s.E) / (s.end - s.E)]; if (i % 8 === 7) await new Promise((r) => setTimeout(r, 0)); }
+      const L = S.look(); return { back, first, turned: L.signR.turned, t, moving: S.state().moving, calls: S.info().calls };
+    });
+    ok("a new choice: back at the first year within 0.4 s, the last sign turns when the car arrives, then rest", turn.back != null && turn.back <= 420 && turn.first && turn.first[1] > 0.85 && turn.turned < 0.01 && !turn.moving, `back after ${turn.back} ms, the sign begins to turn at ${turn.first ? Math.round(turn.first[1] * 100) : "?"} % of the way, rest after ${turn.t} ms`);
     await page.close();
   }
 
