@@ -13,7 +13,7 @@
  * so that the first live frame equals the poster.
  *
  * The camera: "rest" frames a list of points by itself (restPose). The intro is one spline through a few keys (filmPose, FILM):
- * the Cobalt's beauty shot = the poster, back along the road, past the Saga (over its roof on tall pictures), rest. A click on a car
+ * the Cobalt's beauty shot = the poster, back along the road while the Saga comes up from behind and takes its place (COME), rest. A click on a car
  * goes to its close view and back (goTo, visitWay); the scene is aria-hidden, so this is an extra for the eye only.
  * Nothing here writes to the page.
  *
@@ -46,9 +46,8 @@ const SAGA_SHOT = {
   p: { fov: 44, eye: [-5.0, 1.25, 10.4], look: [0.35, 1.95, 0.0] }
 };
 /* The intro between the two ends. t: share of the move. eye and aim in metres: x on the road, z from the Saga's middle.
-   fov: of the visible picture height. pace: how much speed is kept while passing this key. Two keys: passing the Saga (fast, so that
-   the frame edge cuts it for a moment only), then the slow moment in front of it. Wide: past its flank. Tall: over its roof, because a
-   narrow picture would show empty asphalt for half a second and then a cut car. */
+   fov: of the visible picture height. pace: how much speed is kept while passing this key. Two keys: fast past the place where the Saga
+   will stand, then the slow moment in which it arrives in front of the camera (see COME). */
 const FILM = {
   hold: 0.28, dur: 3.40,     // seconds
   l: [
@@ -56,10 +55,14 @@ const FILM = {
     { t: 0.45, eye: [-0.95, 1.18, 9.0], aim: [1.75, 0.80, -4], fov: 33.5, pace: 0.5 }
   ],
   p: [
-    { t: 0.265, eye: [0.90, 2.30, -0.6], aim: [-0.25, 1.30, -13], fov: 54, pace: 1 },
-    { t: 0.455, eye: [1.00, 2.75, 8.2], aim: [1.45, 1.30, -3.6], fov: 52, pace: 0.6 }
+    { t: 0.265, eye: [0.60, 2.05, -0.6], aim: [-0.10, 1.25, -13], fov: 54, pace: 1 },
+    { t: 0.455, eye: [0.45, 2.65, 8.2], aim: [0.62, 1.30, -3.6], fov: 52, pace: 0.6 }
   ]
 };
+/* In the intro the Saga comes from far behind the Cobalt, passes it and stops at the end of its slabs while the camera moves back: so it is
+   whole in the picture from the first moment. (When it stood parked, the camera had to pass it, and the frame edge cut it for a third of a second.)
+   way: how far behind its place it starts, metres; till: when it stands, a share of the move; brake: how much it slows down. */
+const COME = { way: 60, till: 0.70, brake: 1.7 };
 const VISIT_S = 1.25;
 
 /* ───────── the roadside, after the owner's road illustration: white marker posts with a black band, cotton rows ─────────
@@ -177,7 +180,7 @@ export async function mount({ el, QN, mode }) {
   let litU = 0, litM = 0;   // lit slabs in each lane
   let film = 1;             // the intro: 0 = beauty shot, 1 = rest view
   let visit = null, visitK = 0;   // the car being looked at closely, and how far the camera is on its way there
-  let lastZ = null, labelItems = [], cobHalf = 2.24, sagaHalf = 2.17;
+  let lastZ = null, lastS = null, labelItems = [], cobHalf = 2.24, sagaHalf = 2.17;
   const cap = S.cap || 120;
   const targetM = (s) => (s.bad ? 0 : s.over ? HAZE_M : s.months);
   const laneEnd = (m) => -(Z0 + m * PITCH);
@@ -212,7 +215,6 @@ export async function mount({ el, QN, mode }) {
   const labels = createGroundLabels(stage, { max: 12 });
   scene.add(labels.mesh);
 
-  function placeSaga() { saga.group.position.set(LANE_X, 0, sagaZ()); }
   function buildLabels() {
     labelItems = [];
     const add = (sign, lit, n) => {
@@ -255,7 +257,7 @@ export async function mount({ el, QN, mode }) {
     const vx = lerp(safe.x0, safe.x1, num("--vanish", 0.5));                                 // the road's vanishing point
     const yaw = Math.atan(vx * tv * aspect * Math.cos(pitch));
     const pts = [new THREE.Vector3(-HALF, 0, 0.42), new THREE.Vector3(HALF, 0, 0.42)];         // the start line with both lane feet
-    boxPoints(pts, saga, saga.group.position.z);
+    boxPoints(pts, saga, sagaZ());
     boxPoints(pts, cobalt, carZ(mm));
     return fitPose({ points: pts, yaw: yaw * 180 / Math.PI, pitch: pitch * 180 / Math.PI, fov: 2 * Math.atan(tv) * 180 / Math.PI, aspect, safe });
   }
@@ -279,7 +281,7 @@ export async function mount({ el, QN, mode }) {
   const beautyPose = () => { const k = kindOf(); return crop(refPose(k, POSTER[k], -LANE_X, carZ(carM)), k); };
   /* can the camera see the Cobalt from there, or does the Saga stand in between? */
   function blocked(pose, z) {
-    const box = new THREE.Box3(new THREE.Vector3(LANE_X - saga.size.width / 2 - 0.5, 0, saga.group.position.z - sagaHalf - 0.7), new THREE.Vector3(LANE_X + saga.size.width / 2 + 0.5, 1.9, saga.group.position.z + sagaHalf + 0.7));
+    const box = new THREE.Box3(new THREE.Vector3(LANE_X - saga.size.width / 2 - 0.5, 0, sagaZ() - sagaHalf - 0.7), new THREE.Vector3(LANE_X + saga.size.width / 2 + 0.5, 1.9, sagaZ() + sagaHalf + 0.7));
     if (box.containsPoint(pose.p)) return true;
     const ray = new THREE.Ray(), hit = new THREE.Vector3();
     return [[-0.9, 2.2], [0.9, 2.2], [0.9, -2.2]].some(([dx, dz]) => {
@@ -290,7 +292,7 @@ export async function mount({ el, QN, mode }) {
   }
   function visitPose(name) {
     const k = kindOf();
-    if (name === "saga") return crop(refPose(k, SAGA_SHOT[k], LANE_X, saga.group.position.z), k);
+    if (name === "saga") return crop(refPose(k, SAGA_SHOT[k], LANE_X, sagaZ()), k);
     const z = carZ(Math.min(carM, cap)), P = POSTER[k], a = refPose(k, P, -LANE_X, z);
     if (!blocked(a, z)) return crop(a, k);
     const S2 = SAGA_SHOT[k];                                   // from the other side
@@ -328,11 +330,11 @@ export async function mount({ el, QN, mode }) {
   }
   const aimDepth = (p, z) => (z - p.p.z) / Math.min(tmpV.set(0, 0, -1).applyQuaternion(p.q).z, -0.2);
   function filmPose(t, rest) {
-    const b = beautyPose(), zs = saga.group.position.z;
+    const b = beautyPose(), zs = sagaZ();
     return along([keyOf(0, b, b.aim), ...FILM[kindOf()].map((k) => keyAt(k, zs, frame(k.fov))), keyOf(1, rest, aimDepth(rest, zs - 6))], t, pose);
   }
   function visitWay(name, t, rest) {
-    const to = visitPose(name), zs = saga.group.position.z, keys = [keyOf(0, rest, aimDepth(rest, zs - 6))];
+    const to = visitPose(name), zs = sagaZ(), keys = [keyOf(0, rest, aimDepth(rest, zs - 6))];
     if (to.p.z < zs + 1) {          // the way there leads past the Saga: go between the lanes
       const f = rest.f.map((x, j) => (x + to.f[j]) / 2);
       keys.push({ t: 0.6, v: [-0.45, 1.5, zs + 1.5, -1.4, 0.8, lerp(zs, carZ(Math.min(carM, cap)), 0.9), ...f], pace: 1 });
@@ -350,6 +352,9 @@ export async function mount({ el, QN, mode }) {
     if (lastZ !== null && z !== lastZ) cobalt.roll(z - lastZ);
     lastZ = z;
     cobalt.group.position.set(-LANE_X, 0, z);
+    const zs = sagaZ() - (film < 1 ? COME.way * Math.pow(1 - clamp(film / COME.till), COME.brake) : 0);      // in the film the Saga is still on its way
+    if (lastS !== null && zs !== lastS) saga.roll(zs - lastS);
+    lastS = zs; saga.group.position.set(LANE_X, 0, zs);
     uz.set({ count: litU, from: 0, to: litU, tail: smooth(cap + 1, cap + 16, carM) });
     my.set({ count: litM, from: 0, to: litM, tail: 0 });
     labelItems.forEach((it, i) => labels.setAlpha(i, clamp(((it.lit === "u" ? litU : litM) - (it.k * 12 - 1.2)) / 1.2) * 0.92));
@@ -440,7 +445,7 @@ export async function mount({ el, QN, mode }) {
 
   /* ── first frame: the beauty shot (equal to the poster), then the one orchestrated move ── */
   S = QN.state();
-  placeSaga(); buildLabels();
+  buildLabels();
   carM = targetM(S); built = true;
   const playIntro = !stage.still && !S.bad && !S.over && carZ(carM) < sagaZ() - 11;      // the film needs the Cobalt well behind the Saga (an income kept by the browser may not give that)
   if (playIntro) { view = "intro"; film = 0; litU = 0; litM = 0; }
