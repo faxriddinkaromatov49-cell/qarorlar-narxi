@@ -17,7 +17,7 @@ under = lambda z: np.interp(z, S.zs, S._under)
 # ───────────────────────── painted skin ─────────────────────────
 class Edges:
     """What kind of edge a border point has: the nearest marked curve decides. radius, depth and dark floor of the rolled edge."""
-    KIND = dict(shut=(LIP, .013, GAP + .0016, 1), window=(.0030, .010, 0, 1), arch=(.0060, .034, 0, 0), low=(.0080, .060, 0, 1), lamp=(LIP, .020, 0, 1), hole=(.0035, .030, 0, 1), mouth=(.0035, .0075, 0, 1), pocket=(.0045, .008, 0, 0), recess=(.0040, .018, 0, 0), flap=(LIP, .009, GAP + .0016, 1))
+    KIND = dict(shut=(LIP, .013, GAP + .0016, 1), window=(.0030, .010, 0, 1), arch=(.0060, .034, 0, 0), low=(.0080, .060, 0, 1), lamp=(LIP, .020, 0, 1), hole=(.0035, .030, 0, 1), mouth=(.0035, .0075, 0, 1), pocket=(.0045, .008, 0, 0), recess=(.0040, .018, 0, 0), flap=(LIP, .009, GAP + .0016, 1), grip=(.0024, .0075, 0, 1))
     def __init__(self): self.P, self.K = [], []
     def mark(self, kind, P): self.P.append(np.asarray(P)); self.K += [kind] * len(P); return P
     def __call__(self, p):
@@ -58,15 +58,22 @@ back_, front_ = (L.SCREEN_SIDE, L.GUTTER, L.REAR_SIDE, L.BOOT_SIDE, L.TAIL_OUT, 
 side = shapely.make_valid(Polygon(np.concatenate([SIDE.to2d(c) for c in back_] + [lowline] + [SIDE.to2d(c) for c in front_]))).difference(seams(SIDE, *back_, *front_))
 win = Polygon(L.WINDOWS); on_side = lambda q: SIDE.to3d(np.maximum(q, [-9, .31])); doors = seams(SIDE, on_side(np.vstack([L.DOORS, L.DOORS[:1]]))); bline = seams(SIDE, on_side(L.B_LINE)).difference(win)
 flap3 = EDGE.mark("flap", on_side(np.vstack([L.FUEL_FLAP, L.FUEL_FLAP[:1]])))
+GRIP_HOLES = [shapely.simplify(Polygon(L.grip(h)).buffer(.0033), .0006) for h in L.HANDLES]
+for g_ in GRIP_HOLES: EDGE.mark("grip", SIDE.to3d(np.array(shapely.segmentize(g_, .004).exterior.coords)))
 FINE_WING = .85                                                                 # the wing and quarter panel show long reflections: tighter limits there
-SIDE_CUTS = [grow(L.WINDOWS, .0032), doors, bline.intersection(Polygon(L.DOORS)), Polygon(arch_f), Polygon(arch_r), seams(SIDE, on_side(L.PILLAR_LINE)).difference(Polygon(L.DOORS))]
+SIDE_CUTS = [grow(L.WINDOWS, .0032), doors, bline.intersection(Polygon(L.DOORS)), Polygon(arch_f), Polygon(arch_r), seams(SIDE, on_side(L.PILLAR_LINE)).difference(Polygon(L.DOORS)), *GRIP_HOLES]
 quarter = skin(SIDE, side, SIDE_CUTS, feature); big = max(range(len(quarter)), key=lambda i: len(quarter[i][2])); dense += [q for i, q in enumerate(quarter) if i != big]
 main, flap = (*quarter[big][:3], FINE_WING), skin(SIDE, Polygon(L.FUEL_FLAP).difference(seams(SIDE, flap3)))
 say("side", len(dense))
 # roof, bonnet, boot lid
 dense += skin(TOP, mirror_closed(TOP, L.SCREEN_TOP[::-1], L.GUTTER, L.REAR_TOP), h=.022, fine=1.25)
 dense += skin(FRONT, mirror_closed(FRONT, L.BONNET_FRONT[::-1], L.HEAD_TOP[::-1], L.BONNET_SIDE, L.BONNET_REAR), h=.016)
-dense += skin(BACK, mirror_closed(BACK, L.REAR_LOW[::-1], L.BOOT_SIDE, L.TAIL_IN[::-1], L.BOOT_LOW), h=.011, fine=.72)
+def fold_rows(chart, xs_, a0, a1, levels):
+    """Rows of points that follow a fold across the car: on each row the metal looks in the same direction (degrees from straight up). The reduction keeps the rows, so the fold stays one clean line."""
+    a = np.arange(a0, a1, .0008); q = np.stack([np.tile(a, len(xs_)), np.repeat(xs_, len(a))], 1); n = S.normal(chart.to3d(q)); t = np.maximum.accumulate(np.degrees(np.arctan2(-n[:, 2], n[:, 1])).reshape(len(xs_), -1), 1) + a * 1e-3
+    return [np.stack([S.gaussian_filter1d([np.interp(v, r, a) for r in t], 2, mode="nearest"), xs_], 1) for v in levels]
+ROWS = fold_rows(BACK, np.arange(0, .70, .0125), .34, .66, (5, 9, 15, 23, 33, 45, 57, 68, 78, 87)); FOLD3 = np.concatenate([BACK.to3d(r) for r in ROWS]); fold_id = np.repeat(np.arange(len(ROWS)), [len(r) for r in ROWS]); fold_tree = cKDTree(np.nan_to_num(FOLD3, nan=9))
+dense += skin(BACK, mirror_closed(BACK, L.REAR_LOW[::-1], L.BOOT_SIDE, L.TAIL_IN[::-1], L.BOOT_LOW), extra=np.concatenate(ROWS), h=.011, fine=.72)
 say("roof, bonnet, boot")
 # bumpers
 t = np.linspace(2.3, 1.45, 60); edge = NOSE.to3d(np.stack([np.linspace(1.15, 0, 60), np.interp(np.linspace(1.15, 0, 60), [0, .8, 1.15], [under(2.2) + .012, under(1.9) + .012, under(1.6) + .012])], 1)); EDGE.mark("low", edge)
@@ -93,6 +100,7 @@ def rows_of(V):
     for t, on in ((y - S.DOOR_CREASE(z), np.abs(z) < 1.05), (y - S.SILL_LEDGE(z), np.abs(z) < 1.05)):
         for d in (-.0045, .0005): k += 1; r[on & (np.abs(t - d) < 2e-5)] = k
     for d in (-.002, .004): k += 1; r[(z > 1.55) & (u < 1.0) & (np.abs(y - S.shoulder(u) - d) < 2e-5)] = k
+    d, i = fold_tree.query(V); r = np.where(d < 1e-6, k + 1 + fold_id[i], r)                       # rows along the upper fold of the boot lid
     return r
 thin = lambda ds: [reduce(V, N, F, TOL * f, ANG * f, EDG * max(f, 1), flat=FLAT, fold=FOLD, row=rows_of(V)) for V, N, F, f in ds]; panels = thin(dense); say("reduced to", sum(len(p[2]) for p in panels), [len(p[2]) for p in panels])
 def with_flap(V, N, F):

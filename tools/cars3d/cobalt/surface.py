@@ -32,6 +32,7 @@ BLEND = [(-2.30, .13), (-1.90, .15), (-1.50, .16), (-1.05, .16), (-.60, .17), (0
 
 
 _ease = lambda v: (lambda u: u * u * (3 - 2 * u))(np.clip(v, 0, 1))
+_ease5 = lambda v: (lambda u: u * u * u * (u * (6 * u - 15) + 10))(np.clip(v, 0, 1))
 
 
 def sm(a, b, k):
@@ -133,7 +134,7 @@ def F(P):
     top = np.where(front, -sm(-top, -cap, k), -sm(-top, -boot, .05))   # screen over bonnet: a crease; rear glass into boot: soft
     k = np.interp(z, zs, _blend); f = sm(side, top, k)
     v, n = Ng(x, y); f = sm(f, (z - v) * n, .20)
-    v, n = Rg(x, y); f = sm(f, (v - z) * n, np.where(y > .9, .07, .07 + .11 * np.clip((.9 - y) / .3, 0, 1)))
+    v, n = Rg(x, y); f = sm(f, (v - z) * n, .07 + .11 * _ease5((.915 - y) / .33))      # the rounding of the rear corner grows downward; without a kink, or the reflections step beside the lamp
     if np.any(z > 1.5): f = f - np.where(z > 1.5, relief_nose(x, y, z), 0)
     return sm(f, (np.interp(z, zs, _under) - y) * .98, .045)
 

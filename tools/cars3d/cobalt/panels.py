@@ -59,7 +59,7 @@ def ribbon(chart, P, r):
     return unary_union([shapely.make_valid(Polygon([A[i], A[i + 1], B[i + 1], B[i]])) for i in range(len(P) - 1)] + [shapely.make_valid(Polygon(d)) for d in D])
 
 
-def thinned(p, ii, dev=.0020, far=.16):
+def thinned(p, ii, dev=.0030, far=.22):
     """Of the border steps ii (each runs from point i to i + 1) keeps longer steps (a, b) where the border is nearly straight."""
     out, k, m = [], 0, len(p)
     while k < len(ii):
