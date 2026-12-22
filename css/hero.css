@@ -41,7 +41,7 @@ main > section.hero:lang(en) { --past: 23.4rem; }      /* inglizcha "qaysi darom
 .hero > .stage.is-live canvas { opacity: 1; }
 .hero > .stage::after { content: ""; position: absolute; inset: 0; pointer-events: none;      /* tun tepaga qarab quyuqlashadi: sarlavha, tasma va h1 shu yerda o'qiladi */
   background:
-    linear-gradient(0deg, rgb(13 19 38 / .82) 0, rgb(13 19 38 / .74) calc(var(--under) - .5rem), rgb(13 19 38 / 0) calc(var(--under) + 2rem)),   /* belgilar tagi */
+    linear-gradient(0deg, rgb(13 19 38 / .82) 0, rgb(13 19 38 / .74) calc(var(--under) - .5rem), rgb(13 19 38 / 0) calc(var(--under) + 1rem)),   /* belgilar tagi */
     linear-gradient(180deg, rgb(12 19 38 / .6) 0, rgb(12 19 38 / 0) calc(var(--hh) + 9rem)); }
 /* tepadagi quyuqlik sarlavha bilan birga o'sadi: necha qator bo'lsa ham, uning ostidagi jim qator quyuq joyda turadi */
 html.try3d .hero > .hero-copy::before { content: ""; position: absolute; z-index: -1; inset: calc(-1 * var(--hh)) calc(-1 * var(--pad)) -3.6rem; pointer-events: none;
