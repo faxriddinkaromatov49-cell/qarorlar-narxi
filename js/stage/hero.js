@@ -534,9 +534,12 @@ export async function mount({ el, QN, mode }) {
       const k = fair ? fairK : 0; tag.style.opacity = k.toFixed(2); tag.style.visibility = k > 0.02 ? "" : "hidden";
       if (k > 0.02) {
         const box = onScreen(null, { x: -LANE_X, z: carZ(fairM) }, cobalt.size), tw = tag.offsetWidth, th = tag.offsetHeight;
-        let x = box.l + 0.06 * (box.r - box.l) - 8; const y = clamp(box.t - 0.1 * th, s.t, h);
-        spots.forEach(([bx, by]) => { if (bx + 22 > x - tw && bx - 22 < x && by + 22 > y && by - 22 < y + th) x = bx - 24; });      // a button is in the way: stand on its other side
-        put(tag, ox + Math.max(4, x - tw), oy + y);
+        let x = Math.max(4, box.l + 0.06 * (box.r - box.l) - 8 - tw), y = clamp(box.t - 0.1 * th, s.t, h);
+        spots.forEach(([bx, by]) => {      // a button is in the way: stand on its other side, or above it where the screen ends
+          if (bx + 22 <= x || bx - 22 >= x + tw || by + 22 <= y || by - 22 >= y + th) return;
+          if (bx - 24 - tw >= 4) x = bx - 24 - tw; else y = Math.max(s.t, by - 20 - th);
+        });
+        put(tag, ox + x, oy + y);
       }
     }
     if (again) { const ok = canPlay(); if (again.hidden) again.hidden = false; again.classList.toggle("off", !ok); }
