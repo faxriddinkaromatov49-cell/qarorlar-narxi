@@ -57,7 +57,7 @@ def polys(p): return [g for g in (p.geoms if hasattr(p, "geoms") else [p]) if g.
 JOBS = []                                                # every panel waits here, one meshoptimizer run reduces them all
 class Skin:
     """A panel: poly in a chart, moved by `off` metres along the normal (a number, or a function of flat points and their distance to the border)."""
-    def __init__(self, chart, poly, material, name, off=0., grid=(.012, .012), err=.0005, nw=.010, rows=None, edge=.007):
+    def __init__(self, chart, poly, material, name, off=0., grid=(.012, .012), err=.0005, nw=.010, rows=None, edge=.007, f=shape.body, flip=False):
         """rows(u) -> v of every row at station u: keeps the vertices in lines along a crease"""
         self.name, self.material, self.err, self.nw = name, material, err, nw
         poly = poly.segmentize(edge); B = np.concatenate([np.array(r.coords)[:-1] for r in [poly.exterior, *poly.interiors]])
@@ -67,14 +67,14 @@ class Skin:
         core = poly.buffer(-.6 * edge); G = G[shapely.contains_xy(core, G[:, 0], G[:, 1])] if not core.is_empty else G[:0]
         q = np.concatenate([B, G]); T = Delaunay(q if rows is None else np.stack([q[:, 0], q[:, 1] - rows(q[:, 0], True)], 1)).simplices; c = q[T].mean(1); T = T[shapely.contains_xy(poly, c[:, 0], c[:, 1])]
         a = q[T]; ar = (a[:, 1, 0] - a[:, 0, 0]) * (a[:, 2, 1] - a[:, 0, 1]) - (a[:, 1, 1] - a[:, 0, 1]) * (a[:, 2, 0] - a[:, 0, 0]); T = T[np.abs(ar) > 1e-9]
-        P = chart.lift(q); N = shape.normal(P)
+        P = chart.lift(q, f); N = shape.normal(P, f=f)
         if not np.isscalar(off): off = np.asarray(off(q, shapely.distance(poly.boundary, shapely.points(q))))[:, None]
         P = P + N * off; fn = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]); back = (fn * N[T].mean(1)).sum(1) < 0; T[back] = T[back][:, ::-1]
         if not np.isscalar(off):                         # a dish has its own normals
             fn = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]); N = np.zeros_like(P)
             for k in range(3): np.add.at(N, T[:, k], fn)
             N /= np.linalg.norm(N, axis=1, keepdims=True) + 1e-20
-        self.V, self.N, self.F = P, N, T; JOBS.append(self)
+        self.V, self.N, self.F = (P, -N, T[:, ::-1]) if flip else (P, N, T); JOBS.append(self)      # flip: a lining, seen from inside
 
     def loops(self):
         e = np.concatenate([self.F[:, [0, 1]], self.F[:, [1, 2]], self.F[:, [2, 0]]]); rev = {(b, a) for a, b in e.tolist()}; nxt = {}
@@ -143,12 +143,13 @@ def lip(skin, r=.0024, depth=.010, tol=.0006, one=False):
                 if len(c) > 1: out.append(strip([(a[c], b[c]) for a, b in rings], closed=False))
     return out
 
-def sweep(C, up, prof, closed=False, caps=True, scale=None):
-    """A bar along the points C (n, 3). up (n, 3) = direction of the profile's second axis. prof (m, 2) runs counter-clockwise."""
+def sweep(C, up, prof, closed=False, caps=True, scale=None, open_=False):
+    """A bar along the points C (n, 3). up (n, 3) = direction of the profile's second axis. prof (m, 2) runs counter-clockwise;
+    open_ leaves out its last side, the one nobody sees."""
     C = np.asarray(C, float); n = len(C); t = np.gradient(C, axis=0) if not closed else np.roll(C, -1, 0) - np.roll(C, 1, 0); t /= np.linalg.norm(t, axis=1, keepdims=True)
     up = np.broadcast_to(np.asarray(up, float), C.shape); s = np.cross(up, t); s /= np.linalg.norm(s, axis=1, keepdims=True); u = np.cross(t, s); m = len(prof); k = np.ones((n, 1)) if scale is None else np.asarray(scale, float).reshape(n, -1)
     V = (C[:, None] + s[:, None] * (prof[None, :, :1] * k[:, None, :1]) + u[:, None] * (prof[None, :, 1:] * k[:, None, -1:])).reshape(-1, 3); F = []
-    i, j = np.meshgrid(np.arange(n if closed else n - 1), np.arange(m), indexing="ij"); a = (i * m + j).ravel(); b = (i * m + (j + 1) % m).ravel(); c = (((i + 1) % n) * m + j).ravel(); d = (((i + 1) % n) * m + (j + 1) % m).ravel()
+    i, j = np.meshgrid(np.arange(n if closed else n - 1), np.arange(m - 1 if open_ else m), indexing="ij"); a = (i * m + j).ravel(); b = (i * m + (j + 1) % m).ravel(); c = (((i + 1) % n) * m + j).ravel(); d = (((i + 1) % n) * m + (j + 1) % m).ravel()
     F = np.concatenate([np.stack([a, b, d], 1), np.stack([a, d, c], 1)])
     if caps and not closed:
         q = np.arange(1, m - 1); F = np.concatenate([F, np.stack([0 * q, q + 1, q], 1), (n - 1) * m + np.stack([0 * q, q, q + 1], 1)])
