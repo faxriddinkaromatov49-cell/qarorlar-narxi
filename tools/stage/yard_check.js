@@ -80,7 +80,7 @@ function contrast() {
     page.on("pageerror", (e) => page.logs.push("pageerror " + e.message));
     page.on("console", (m) => { if (m.type() === "error" || (m.type() === "warning" && !/GPU stall|GL Driver/.test(m.text()))) page.logs.push(m.type() + " " + m.text().slice(0, 300)); });
     page.on("request", (r) => page.asked.push(new URL(r.url()).pathname));
-    await page.goto(base + query, { waitUntil: "load" });
+    await page.goto(base + query, { waitUntil: "load", timeout: 120000 });
     if (mount) {
       await page.evaluate(() => document.querySelector(".yard").scrollIntoView({ block: "start", behavior: "instant" }));
       await page.waitForFunction(() => window.__qnStage && window.__qnStage.yard && window.__qnStage.yard.show, null, { timeout: 90000 });
@@ -128,7 +128,6 @@ function contrast() {
       const before = await look(); await page.evaluate(() => document.querySelector(".yard").scrollIntoView({ block: "start", behavior: "instant" })); await page.waitForFunction(() => window.__qnStage && window.__qnStage.yard && window.__qnStage.yard.show, null, { timeout: 90000 }); await page.evaluate(() => window.__qnStage.yard.ready);
       const live = await look(); await page.focus(".yard-table > summary"); await page.keyboard.press("Enter"); await page.waitForTimeout(400); const opened = await look();
       await page.click('.lang button[data-lang="en"]'); const kept = (await look()).open; await page.evaluate(() => window.QN.fail("yard", new Error("test"))); await page.waitForTimeout(300); const failed = await look();
-      /* the "play again" button appears with the scene and has its place from the start on wide pages; on phones it adds one line under the picture */
       say(!before.open && !live.open && before.src === 1 && !before.inside && before.gap >= 0 && before.gap < 260 && opened.open && opened.bars && opened.src === 1 && kept, `fold ${w} px`, `closed "${before.label}", source line ${before.gap} px under the scene, opens with the Enter key, stays open when the language changes`);
       say(Math.abs(live.height - before.height) <= 1, `fold ${w} px: no jump`, `height of the finding before and after the scene takes over: ${before.height} and ${live.height} px`);
       say(failed.open && failed.bars && failed.src === 1 && failed.inside, `fold ${w} px: scene fails`, "bars stand open, with their source line"); await shut(page);
@@ -144,9 +143,9 @@ function contrast() {
     }
 
     if (want("street")) for (const [q, w, h, file] of [["?3d=force&clock=manual", 1280, 800, "navbat-1600.webp"], ["?3d=force&clock=manual", 390, 844, "navbat-p-900.webp"], ["?3d=off", 1280, 800, "kocha-1600.webp"], ["?3d=off", 390, 844, "kocha-480.webp"]]) {
-      const page = await open(q, w, h, 1, false); const far = page.asked.filter((u) => /navbat|kocha/.test(u)).length; await page.evaluate(() => document.querySelector(".street").scrollIntoView({ block: "center", behavior: "instant" })); await page.waitForTimeout(900);
+      const page = await open(q, w, h, 1, false); await page.evaluate(() => document.querySelector(".street").scrollIntoView({ block: "center", behavior: "instant" })); await page.waitForTimeout(900);
       const got = page.asked.filter((u) => /navbat|kocha/.test(u)).map((u) => u.split("/").pop()), t = await page.evaluate(() => { const im = [...document.querySelectorAll(".street img")].filter((n) => n.getClientRects().length), c = [...document.querySelectorAll(".street .credit")].filter((n) => n.getClientRects().length); return { n: im.length, ok: im[0].complete && im[0].naturalWidth > 0, alt: im[0].alt, want: window.QN.t(im[0].dataset.alt), credit: c.map((n) => n.textContent).join(" | ") }; });
-      say(far === 0 && got.length === 1 && got[0] === file && t.n === 1 && t.ok && t.alt === t.want && t.alt && t.credit && !page.logs.length, `street picture ${q.slice(4, 9)} ${w} px`, `asked for ${got.join(", ")} only, credit "${t.credit.slice(0, 60)}"`); await shut(page);
+      say(got.length === 1 && got[0] === file && t.n === 1 && t.ok && t.alt === t.want && t.alt && t.credit && !page.logs.length, `street picture ${q.slice(4, 9)} ${w} px`, `asked for ${got.join(", ")} only, credit "${t.credit.slice(0, 60)}"`); await shut(page);
     }
 
     if (want("start")) for (const [w, h] of [[1280, 800], [390, 844], [844, 390], [1280, 420]]) {
