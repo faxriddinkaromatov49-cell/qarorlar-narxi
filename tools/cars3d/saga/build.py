@@ -124,7 +124,7 @@ wx0, wy0, wx1, wy1 = well.bounds; xm = wx0 + (wx1 - wx0) * .44; bowls = [rounded
 skin(FRONT, well.buffer(.004).difference(unary_union(bowls)), "gap", "lampmask", lipped=None, off=-.034, err=.0022, nw=.001)
 for i, g in enumerate(bowls):
     core = rounded(g.buffer(-.0100), .012).simplify(.0007); dish = lambda q, d=0, g=g: -.030 - .050 * (1 - np.exp(-(shapely.distance(g.exterior, shapely.points(q)) / .024) ** 1.3))
-    skin(FRONT, g.buffer(.001).difference(core), "gap", "bowlrim", lipped=None, off=dish, err=.0018, nw=.002); skin(FRONT, core, "lamp-lit", f"bowl{i}", lipped=None, off=dish, keep=True, grid=(.0180, .0160), edge=.0120); LIT[f"bowl{i}"] = None
+    skin(FRONT, g.buffer(.001).difference(core), "gap", "bowlrim", lipped=None, off=dish, err=.0018, nw=.002); skin(FRONT, core, "lamp-lit" if g.centroid.x > xm else "lamp-bowl", "bowl1" if g.centroid.x > xm else "bowl0", lipped=None, off=dish, keep=True, grid=(.0180, .0160), edge=.0120)      # outer one lit by the main bulb, inner one plain silver
 
 # grille: satin frame, dark back, two rows of S links
 wv = outline(*fl(FRONT, [[0, .683, 2.083], *rev(C["weave"])[1:]], C["weaveSide"], [*C["weaveLow"], [0, .587, 2.133]], [[0, .587, 2.133], [0, .683, 2.083]]), s=.0006)
@@ -224,7 +224,7 @@ import trimesh
 def ball(name, mat, c, r, sub=1): m = trimesh.creation.icosphere(sub, r); f = m.faces[m.vertices[m.faces][:, :, 2].mean(1) * np.sign(c[2]) > -.35 * r]; car.add(name, mat, m.vertices + c, f, mirror=True, angle=80)      # without the back that nobody sees
 def inlamp(u, v, off): return on(FRONT, np.array([[wx0 + (wx1 - wx0) * u, wy0 + (wy1 - wy0) * v]]), off)[0][0]
 B1, B2 = inlamp(.68, .46, -.044), inlamp(.24, .42, -.046); ball("bulb", "lamp-led", B1, .0125, 1); ball("bulb", "lamp-led", B2, .009, 1)
-for n, b, k, r in (("bowl0", B2, .75, .034), ("bowl1", B1, .95, .040)): LIT[n] = lambda V, b=b, k=k, r=r: .16 + k * np.exp(-(np.linalg.norm((np.abs(V) * [1, 1, 1] - b) * [1, 1, .4], axis=1) / r) ** 2)
+LIT["bowl1"] = lambda V: .16 + .95 * np.exp(-(np.linalg.norm((np.abs(V) - B1) * [1, 1, .4], axis=1) / .040) ** 2)
 ball("bulb", "amber", inlamp(.30, .62, -.040), .010, 0)
 q = np.array([[xm + .017, wy1 - .012], [xm + .003, (wy0 + wy1) / 2], [xm - .011, wy0 + .008]]); bar("lampdivider", "chrome", FRONT, q, -.022, .0032, .010, 0, prof=[(1, -1), (.5, 1), (-.5, 1), (-1, -1)])
 q = REAR.flat(np.array([[x, .908 + .010 * (x / .36) ** 2, -2.10] for x in (0, .10, .20, .29, .345, .362)])); q[0, 0] = 0; sc = np.array([1, 1, 1, 1, .85, .45]); bar("garnish", "paint", REAR, q, .0005, .0215, .0085, 0, prof=[(1, -1), (1, -.1), (.86, .62), (-.70, 1), (-.95, .82), (-1, .4), (-1, -1)], scale=np.stack([sc, sc], 1))
