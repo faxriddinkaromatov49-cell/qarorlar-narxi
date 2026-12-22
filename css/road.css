@@ -66,6 +66,7 @@ html.try3d:not(.no3d-road) #qarorlar>.wrap{padding-top:var(--s8)}
   .road-ui .road-key{grid-row:1;grid-column:2;align-self:end;margin:0;padding-bottom:var(--s4);text-wrap:pretty}
 }
 
+@media (min-width:62rem) and (max-width:73.7rem){.road{--izoh:5rem}.tr-name{flex:1 0 100%}}      /* izoh ustuni tor: nom o'z qatorida, belgi va havola doim yonma-yon */
 @media (min-width:75rem){.road{--joy:16.25rem}}
 @media (min-width:44rem) and (max-height:30rem){.road{--sahna:22rem;--son:5rem;--tag-1:6rem;--tag-2:3rem}}      /* yotqizilgan telefon */
 
