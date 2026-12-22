@@ -41,7 +41,7 @@ function census() {
   d.stage.el.querySelectorAll(".yard-side, .yard-who, .yard-plate").forEach((n) => {
     const q = n.getBoundingClientRect(), ring = n.className === "yard-plate" ? 2 : 0, x0 = q.left - box.left - ring, y0 = q.top - box.top - ring, x1 = q.right - box.left + ring, y1 = q.bottom - box.top + ring;
     let cover = 0; for (let yy = Math.max(0, Math.floor(y0 * k)); yy < Math.min(H, y1 * k); yy++) for (let xx = Math.max(0, Math.floor(x0 * k)); xx < Math.min(W, x1 * k); xx++) if (at[yy * W + xx]) cover++;
-    labels.push({ cls: n.className, text: n.textContent, x0, y0, x1, y1, cover: Math.round(cover / k / k), size: parseFloat(getComputedStyle(n).fontSize), small: n.querySelector("small") ? parseFloat(getComputedStyle(n.querySelector("small")).fontSize) : null });
+    labels.push({ cls: n.className, text: n.textContent, x0, y0, x1, y1, cover: Math.round(cover / k / k), size: parseFloat(getComputedStyle(n).fontSize), small: Math.min(...[n, ...n.querySelectorAll("*")].filter((m) => [...m.childNodes].some((t) => t.nodeType === 3 && t.data.trim())).map((m) => parseFloat(getComputedStyle(m).fontSize)).filter((v) => v > 0)) });
   });
   y.tick(0);
   return { lots, labels, w, h };
@@ -103,9 +103,9 @@ function contrast() {
       const least = Math.min(...r.rest.lots.map((l) => l.least)), L = r.rest.labels, hits = [];
       L.forEach((a, i) => L.slice(i + 1).forEach((b) => { if (a.x0 < b.x1 - 0.5 && b.x0 < a.x1 - 0.5 && a.y0 < b.y1 - 0.5 && b.y0 < a.y1 - 0.5) hits.push(a.text + " x " + b.text); }));
       const cover = L.filter((l) => l.cover > 0).map((l) => `${l.text}: ${l.cover} px`), atHome = r.home.labels.filter((l) => l.cover > 0).map((l) => `${l.text}: ${l.cover} px`);
-      const outside = L.filter((l) => l.x0 < 2 || l.y0 < 0 || l.x1 > r.rest.w - 2 || l.y1 > r.rest.h).map((l) => l.text), tiny = L.filter((l) => l.size && l.cls !== "yard-plate" && Math.min(l.size, l.small || 99) < 13).map((l) => `${l.text} ${l.size}/${l.small}`), low = r.con.filter((c) => c.p95 < 4.5);
+      const outside = L.filter((l) => l.x0 < 2 || l.y0 < 0 || l.x1 > r.rest.w - 2 || l.y1 > r.rest.h).map((l) => l.text), tiny = L.filter((l) => l.small < 13).map((l) => `${l.text} ${l.size}/${l.small}`), low = r.con.filter((c) => c.p95 < 4.5);
       say(least >= 20 && !cover.length && !atHome.length && !hits.length && !outside.length && !tiny.length && !low.length && r.over <= 0 && !page.logs.length, `${w} px`,
-        `smallest visible car ${least} px², lowest contrast ${Math.min(...r.con.map((c) => c.p95))}` + [["covers cars", cover], ["covers cars before the drive", atHome], ["overlap", hits], ["outside", outside], ["under 13 px", tiny], ["low contrast", low.map((c) => c.text + " " + c.p95)], ["log", page.logs]].filter((x) => x[1].length).map((x) => ` · ${x[0]}: ${x[1].join("; ")}`).join("") + (r.over > 0 ? ` · page ${r.over} px too wide` : ""));
+        `smallest visible car ${least} px², lowest contrast ${Math.min(...r.con.map((c) => c.p95))}, smallest text ${Math.min(...L.map((l) => l.small)).toFixed(1)} px` + [["covers cars", cover], ["covers cars before the drive", atHome], ["overlap", hits], ["outside", outside], ["under 13 px", tiny], ["low contrast", low.map((c) => c.text + " " + c.p95)], ["log", page.logs]].filter((x) => x[1].length).map((x) => ` · ${x[0]}: ${x[1].join("; ")}`).join("") + (r.over > 0 ? ` · page ${r.over} px too wide` : ""));
       await shut(page);
     }
 

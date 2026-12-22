@@ -29,8 +29,9 @@
 .yard-who { font-weight: 800; font-size: clamp(.875rem, 1.35cqi, 1.625rem); text-shadow: 0 0 .5em rgb(12 19 38 / .75); }
 .yard-who small { margin-left: .35em; font-weight: 400; font-size: max(13px, .9em); color: var(--ink); }
 .yard-plate { display: inline-flex; align-items: stretch; overflow: hidden; line-height: 1; color: var(--asfalt); background: var(--belgi); border: 2px solid var(--asfalt); border-radius: var(--r-plate); box-shadow: 0 0 0 2px var(--belgi); }
-.yard-plate .yc { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 0 .4rem; font-weight: 800; font-size: .6875rem; letter-spacing: .02em; background: var(--c); border-right: 2px solid var(--asfalt); }
-.yard-plate .yc i { width: 8px; height: 8px; border: 2px solid var(--asfalt); border-radius: 50%; }
+.yard-plate .yc { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 0 .4em; font-weight: 800; font-size: clamp(.8125rem, .96cqi, 1.125rem); letter-spacing: .02em; background: var(--c); border-right: 2px solid var(--asfalt); }
+.yard-plate .yc i { width: .7em; height: .7em; border: 2px solid var(--asfalt); border-radius: 50%; }
+@container (max-width: 900px) { .yard-plate .yc i { display: none; } }      /* kichik raqamda halqa sig'maydi: harflar 13 px dan kichraymasin */
 .yard-plate .yv { padding: .15em .34em .07em; font-family: var(--f-xc); font-weight: 800; font-size: clamp(1.375rem, 2.7cqi, 3.25rem); letter-spacing: .02em; font-variant-numeric: lining-nums; }
 
 /* ───────── rasm tagidagi izoh: sahifaning 5/7 to'rida ───────── */
