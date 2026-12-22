@@ -2,7 +2,7 @@
    html.try3d: yo'l yonidan ko'rinadi, bo'lim sarlavhasi osmon ustida, tanlangan qaror nomi va raqam belgisi yo'l oldidagi qorong'i
    yerda, tagida o'nta tugma. Tugma va izohni js/stage/road.js yasaydi; joyi shu yerda oldindan band qilingan, sahifa siljimaydi.
    3D bo'lmasa yoki sahna ishlamasa (html.no3d, html.no3d-road): egasining yo'l rasmi va uning izohi. */
-.road{--poster:p;--poster-x:50%;--poster-y:78%;--sahna:clamp(32rem,74vh,40rem);--izoh:5rem;--joy:24rem;--bosh:7.25rem;--son:3.5rem;--tag-1:6.25rem;--tag-2:4rem;position:relative}
+.road{--poster:p;--poster-x:50%;--poster-y:42%;--sahna:clamp(32rem,74vh,40rem);--izoh:5rem;--joy:24rem;--bosh:7.25rem;--son:3.5rem;--tag-1:6.25rem;--tag-2:4rem;position:relative}
 @supports (height:1svh){.road{--sahna:clamp(32rem,74svh,40rem)}}
 html.try3d:not(.no3d-road) .road{padding-top:calc(var(--bosh) - 1.5rem)}   /* telefonda sarlavha rasm ustida emas, tepasida: osmon joyi */
 .road>.stage{position:relative;height:var(--sahna);overflow:hidden;pointer-events:none;
@@ -33,6 +33,7 @@ html.try3d:not(.no3d-road) #qarorlar>.wrap{padding-top:var(--s8)}
 .tr-n.soft{padding-block:.6em .5em;background:none;color:var(--belgi);box-shadow:inset 0 0 0 1.5px var(--belgi)}
 .tr-more{display:inline-flex;align-items:center;min-height:44px;font-weight:600;font-size:1rem}
 
+@media (min-width:34rem){.road{--poster-y:56%}}      /* keng telefon: rasm pastroqdan kesiladi, belgi va yo'l to'liq qoladi */
 @media (max-width:22.9rem){.tr-n{font-size:1.0625rem}.tr-cap{column-gap:var(--s4)}}
 
 /* O'nta tugma */

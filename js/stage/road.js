@@ -416,7 +416,7 @@ export async function mount({ el, QN, mode, first = true }) {
       (tight ? ["12rem", "8.6rem", "6.4rem"] : ["12rem", "6.4rem"]).forEach((wide, narrow) => {                    // as one line if there is room, else in two lines; the box is as wide as the longer line
         node.style.maxWidth = wide; node.style.width = ""; node.style.width = Math.ceil(text.getBoundingClientRect().width + pad + 0.5) + "px";
         const bw = node.offsetWidth, bh = node.offsetHeight;
-        const spots = { right: [q.x1 + m, cy - bh / 2], left: [q.x0 - m - bw, cy - bh / 2], above: [cx - bw / 2, q.y0 - m - bh], below: [cx - bw / 2, q.y1 + m], higher: [cx - bw / 2, Math.min(q.y0, carBox.y0) - m - bh], foot: [foot[0] + 12, foot[1] - 5] };
+        const spots = { right: [q.x1 + m, cy - bh / 2], left: [q.x0 - m - bw, cy - bh / 2], above: [cx - bw / 2, q.y0 - m - bh], below: [cx - bw / 2, q.y1 + m], higher: [cx - bw / 2, Math.min(q.y0, carBox.y0) - m - bh], foot: [foot[0] + 12, foot[1] - 5], lower: [q.x0 - m - bw + 8, cy + 6] };
         order.forEach((k, i) => {
           const x = clamp(spots[k][0], 8, Math.max(8, w - bw - 8)), y = clamp(spots[k][1], 8, h - bh - 8), t = { x0: x, x1: x + bw, y0: y, y1: y + bh };
           const cost = i * 40 + narrow * (tight ? 25 : 60) + (tight ? Math.max(0, Math.abs(x - spots[k][0]) - 4) * 6 + Math.max(0, y + bh - ground() - 14) * 8 : 0) + hit(t, carBox) * 1.5 + [...discs, ...taken].reduce((s, o) => s + (hit(t, o) > 0 ? 400 : 0) + hit(t, o) * 4, 0) + busy.reduce((s, o) => s + hit(t, o) * 2, 0)
@@ -428,7 +428,7 @@ export async function mount({ el, QN, mode, first = true }) {
       taken.push(best.t); node.style.transform = `translate(${best.t.x0.toFixed(1)}px, ${best.t.y0.toFixed(1)}px)`;
     };
     place(wordE, d, n(r.E) > total * 0.6 ? ["left", "right", "above", "below"] : ["right", "left", "above", "below"]);
-    if (r.open) { const q = tight ? on : end; place(wordR, { x0: q[0], x1: q[0], y0: q[1], y1: q[1] }, tight ? ["left", "above", "right"] : ["above", "right", "higher", "left"]); }
+    if (r.open) { const q = tight ? on : end; place(wordR, { x0: q[0], x1: q[0], y0: q[1], y1: q[1] }, tight ? ["left", "lower", "above", "right"] : ["above", "right", "higher", "left"]); }
     else place(wordR, discs[1], tight ? ["foot", "right", "below", "above", "left"] : ["right", "above", "left", "below", "higher"]);
   }
 
@@ -504,12 +504,13 @@ export async function mount({ el, QN, mode, first = true }) {
 
   /* tool hook: the first live frame of a camera at poster size (tools/stage/road_posters.js) */
   hook.poster = (k, type = "image/webp", quality = 0.8, scale = 1) => {
-    const P = POSTER[k], rn = stage.renderer, keep = { sel, carYear, camYear };
+    const P = POSTER[k], rn = stage.renderer, keep = { sel, carYear, camYear }, size = Object.assign({}, stage.size);
+    if (P.track) Object.assign(stage.size, { w: 390, h: 390 * P.h / P.w });      // signs and stencils are arranged as on a phone
     stage.finishTweens(); back = null; sel = longest().id; carYear = row().E; camYear = startYear(row()); kind = k; aim(); el.style.setProperty("--poster", k); lastZ = null; sync();
     applyPose(camera, refPose(k));
     rn.setPixelRatio(1); rn.setSize(Math.round(P.w * scale), Math.round(P.h * scale), false); rn.render(scene, camera);
     const url = stage.canvas.toDataURL(type, quality);
-    el.style.removeProperty("--poster"); rn.setPixelRatio(stage.size.dpr); rn.setSize(stage.size.w, stage.size.h, false);
+    Object.assign(stage.size, size); el.style.removeProperty("--poster"); rn.setPixelRatio(stage.size.dpr); rn.setSize(stage.size.w, stage.size.h, false);
     ({ sel, carYear, camYear } = keep); kind = kindNow(); aim(); lastZ = null; stage.tick(0);
     return url;
   };
