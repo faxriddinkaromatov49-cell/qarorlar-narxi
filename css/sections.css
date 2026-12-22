@@ -27,6 +27,7 @@
 /* Havolasi zich joyda (manbalar, jadval, karta izohlari) sariq chiziq so'zdan baland chiqmasin. */
 :is(#sources,.ev-scroll,.dc-meta,.tl-card) a:not(:hover){text-decoration-color:rgb(244 194 13/.6);text-decoration-thickness:1px}
 :where(.kf,.how,.why,.next-study,#mashina,#hozir,#qarorlar,#usul,#loyiha,.foot) :where(p,li,dd,.kf-p,.ns-p){text-wrap:pretty}
+:where(.panel,.tl) figcaption{text-wrap:balance}   /* grafik nomining oxirgi satrida yolg'iz so'z qolmasin */
 
 /* Raqam belgisi: natija shu yerda turadi. Oq plastinka, ichkarida ingichka qora hoshiya. */
 .kf-n,.dc-n{width:max-content;max-width:100%;margin:0;border-radius:var(--r-plate);background:var(--belgi);color:var(--asfalt);
