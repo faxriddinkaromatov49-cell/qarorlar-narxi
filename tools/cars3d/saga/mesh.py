@@ -7,7 +7,7 @@ from shapely.geometry import Polygon, LineString, MultiPolygon, Point
 from shapely.ops import unary_union
 from scipy.spatial import Delaunay, cKDTree
 from scipy.interpolate import splprep, splev
-import shape
+import shape, tight
 HERE = os.path.dirname(os.path.abspath(__file__)); NPM = os.environ.get("CARS3D_NPM", "/tmp/L/v")
 
 
@@ -36,6 +36,20 @@ class Chart:
 SIDE = Chart("side", (.12, .75, 0), .72); FRONT = Chart("front", (0, .50, 1.05), 1.05); REAR = Chart("rear", (0, .78, -1.15), .98); TOP = Chart("top", (0, 0, 0), 1)
 
 
+def levels(chart, ys, above=(), n=70, umax=1.25):
+    """Rows for Skin that run at constant heights ys over the front or the rear, so that folds along the bumper stay straight;
+    `above`: further rows at these distances over the last one."""
+    uu = np.linspace(0, umax, n); a = uu / chart.r; s = 1 if chart.kind == "front" else -1; T = []
+    for y in ys:
+        D = np.stack([np.sin(a), 0 * a, s * np.cos(a)], 1); O = np.tile([0, y, chart.c[2]], (n, 1)); t = np.linspace(.2, 1.7, 40); ins = np.stack([shape.body(O + D * k) < 0 for k in t], 1); i = np.clip(len(t) - 1 - np.argmax(ins[:, ::-1], 1), 0, len(t) - 2); lo, hi = t[i], t[i + 1]
+        for _ in range(22): m = (lo + hi) / 2; g = shape.body(O + D * m[:, None]) > 0; hi = np.where(g, m, hi); lo = np.where(g, lo, m)
+        T.append(np.arctan2(y - chart.c[1], lo) * chart.r)
+    T = np.array(T)
+    def rows(u, base=False):
+        v = np.stack([np.interp(u, uu, r) for r in T], 1)
+        return v[:, len(T) // 2] if base else np.concatenate([v] + [v[:, -1:] + d for d in above], 1)
+    return rows
+
 def smooth(P, s=.0008, step=.008, closed=False):
     """Smooth curve through measured points (n, 2 or 3): spline that may miss each point by about s metres."""
     P = np.asarray(P, float)
@@ -57,9 +71,9 @@ def polys(p): return [g for g in (p.geoms if hasattr(p, "geoms") else [p]) if g.
 JOBS = []                                                # every panel waits here, one meshoptimizer run reduces them all
 class Skin:
     """A panel: poly in a chart, moved by `off` metres along the normal (a number, or a function of flat points and their distance to the border)."""
-    def __init__(self, chart, poly, material, name, off=0., grid=(.012, .012), err=.0005, nw=.010, rows=None, edge=.007, f=shape.body, flip=False):
-        """rows(u) -> v of every row at station u: keeps the vertices in lines along a crease"""
-        self.name, self.material, self.err, self.nw = name, material, err, nw
+    def __init__(self, chart, poly, material, name, off=0., grid=(.012, .012), err=.0005, nw=.010, rows=None, edge=.007, f=shape.body, flip=False, ang=None):
+        """rows(u) -> v of every row at station u: keeps the vertices in lines along a crease; ang: hard limit for the angle of the normals (radians)"""
+        self.name, self.material, self.err, self.nw, self.ang = name, material, err, nw, ang
         poly = poly.segmentize(edge); B = np.concatenate([np.array(r.coords)[:-1] for r in [poly.exterior, *poly.interiors]])
         B = B[np.unique(np.round(B * 2e4), axis=0, return_index=True)[1]]
         x0, y0, x1, y1 = poly.bounds; gx, gy = np.meshgrid(np.arange(x0 + grid[0] / 2, x1, grid[0]), np.arange(y0 + grid[1] / 2, y1, grid[1])); gx[1::2] += grid[0] / 2; G = np.stack([gx.ravel(), gy.ravel()], 1)
@@ -99,6 +113,7 @@ class Skin:
         o = np.cross(m, N); o[mid, 0] = 0; o /= np.linalg.norm(o, axis=1, keepdims=True) + 1e-12; c = np.clip((m * t).sum(1), .5, 1); return P, N, np.where((on & np.roll(on, 1))[:, None], [[1., 0, 0]], o / np.where(on, 1, c)[:, None]), on
 
 def reduce_all():
+    for j in [j for j in JOBS if getattr(j, "ang", None)]: JOBS.remove(j); j.V, j.N, j.F = tight.reduce(j.V, j.N, j.F, j.loops(), j.err, j.ang, j.err)
     if not JOBS: return
     buf = [struct.pack("<i", len(JOBS))]
     for j in JOBS: buf += [struct.pack("<iiff", len(j.V), j.F.size, j.err, j.nw), j.V.astype("<f4").tobytes(), j.N.astype("<f4").tobytes(), j.F.astype("<u4").tobytes()]

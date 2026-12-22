@@ -56,12 +56,14 @@ def width(y, z):
     h = y - crease_y(z); w = w + crease_a(z) * np.tanh(h / crease_w(z)) * np.exp(-np.abs(h) / np.where(h > 0, .055, .075))
     lo = y - (.395 + .012 * z); w = w + .0030 * np.tanh(lo / .012) * np.exp(-np.abs(lo) / .055) * step((z + .80) / .35) * step((1.0 - z) / .55)   # lower door crease
     for zc, a in ((ZF, .0205), (ZR, .0125)):               # wheel arches stand out
-        r = np.hypot(z - zc, (y - YW) * .98); w = w + a * step((.47 - r) / .125) * step((y - .10) / .15)
+        r = np.hypot(z - zc, (y - YW) * .98); w = w + a * step((.49 - r) / .145) * step((y - .10) / .15) * (1 - .7 * step((z - zc + .02) / .36) * (zc > 0))   # less in front of the front wheel, the bumper curves away there
     return w
 
 # ── ends ──
 nose = Curve([(.0, 2.05), (.12, 2.10), (.20, 2.130), (.26, 2.146), (.36, 2.156), (.44, 2.158), (.50, 2.153), (.56, 2.137), (.62, 2.114), (.68, 2.084), (.71, 2.062), (.75, 2.02), (.80, 1.95), (.9, 1.75)], .014)
-tail = Curve([(.0, -2.05), (.24, -2.08), (.34, -2.115), (.42, -2.150), (.50, -2.1675), (.58, -2.160), (.66, -2.137), (.72, -2.126), (.80, -2.120), (.88, -2.106), (.94, -2.090), (.985, -2.074), (1.018, -2.074), (1.036, -2.090), (1.060, -2.104), (1.09, -2.110), (1.2, -2.110)], .007)
+_tail = [(.0, -2.05), (.24, -2.08), (.34, -2.115), (.42, -2.150), (.50, -2.1690), (.58, -2.160), (.66, -2.137), (.72, -2.126), (.80, -2.120), (.88, -2.106), (.94, -2.090), (.985, -2.074), (1.018, -2.074), (1.036, -2.090), (1.060, -2.104), (1.09, -2.110), (1.2, -2.110)]
+_soft, _lip = Curve(_tail, .018), Curve(_tail, .007)            # soft folds on the bumper, a crisp lip on the boot
+def tail(y): k = step((y - .925) / .06); return _soft(y) * (1 - k) + _lip(y) * k
 PF = Curve([(.1, 2.9), (.45, 2.9), (.62, 2.8), (.8, 2.55), (1.1, 2.5)], .05); PR = Curve([(.1, 3.2), (.45, 3.6), (.8, 4.0), (1.1, 3.8)], .05); CF, CR = 1.12, -1.22
 
 # ── top of the lower body: bonnet, belt, boot ──
@@ -87,7 +89,7 @@ def body(P):
     u = np.maximum(x / w, 1e-6); a = np.maximum((z - CF) / (zn - CF), 0); b = np.maximum((z - CR) / (zt - CR), 0)
     pf, pr = PF(y), PR(y); p = np.where(z > 0, pf, pr); e = np.where(z > 0, a, b)
     s = ((u ** p + np.maximum(e, 1e-9) ** p) ** (1 / p) - 1) * w
-    s = s - .034 * np.exp(-((z - 1.88) / .20) ** 2 - ((y - .44) / .15) ** 2)      # the front bumper swells at its corners
+    s = s - .034 * np.exp(-((z - 1.88) / .20) ** 2 - ((y - .44) / .19) ** 2)      # the front bumper swells at its corners
     fold = .007 * step((z - .95) / .25) * (1 - step((z - 1.97) / .10)) * (1 - step((x - (.330 + (2.0 - z) * .235)) / .075))       # the two soft folds of the bonnet
     dk = deck(z) + fold - crown(z) * x * x; t = (y - dk) * .97
     low = smax(s, t, round_top(z)); low = smax(low, floor(z) - y, .03)
