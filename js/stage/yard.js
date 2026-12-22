@@ -24,13 +24,15 @@ import {
 import { loadLite } from "./cars.js";
 import { loadLand, STRIP } from "./land.js";
 
-/* cols: cars per row · bay: one parking bay, metres (a: its length beyond the line, longer, so that the cars that made it stand apart) · gap: metres between two lots · strip: free asphalt beyond the line and before it (on phones
-   the two side labels stand there, so it is wide) · safe: where the cars
+/* cols: cars per row · bay: one parking bay, metres (a: its length beyond the line) · gap: metres between two lots · strip: free asphalt beyond the line and before it (on phones
+   the two side labels stand there, so it is wide) · pitch, fov: the yard is seen from kilometres away through a very long lens, like a photograph from a plane. There is
+   almost no perspective, so a car in the last row covers as much of the picture as a car in the first one, and the painted areas can be compared by eye. The little that is
+   left (about a twentieth) is given back by `a`: a row beyond the line is as high in the picture as a row before it · safe: where the cars
    may stand (NDC) · edge: how far beyond the last bays the land dissolves into the evening ·
    wave: seconds between one row and the next · speed: metres per second · lampOut: lamp posts outside the lots · size: the poster, px */
 export const SCENES = {
-  l: { cols: 10, bay: { w: 2.5, l: 5.2, a: 5.8 }, gap: 9, strip: [6.0, 6.0], side: 4.0, pitch: 31, fov: 14, safe: { x0: -0.93, x1: 0.93, y0: -0.90, y1: 0.61 }, edge: 13, wave: 0.15, speed: 30, lampOut: 2.9, size: [1440, 760] },
-  p: { cols: 5, bay: { w: 2.5, l: 4.95, a: 5.6 }, gap: 4.6, strip: [10.0, 10.0], side: 0.4, pitch: 27.5, fov: 15, safe: { x0: -0.97, x1: 0.97, y0: -0.94, y1: 0.68 }, edge: 15, wave: 0.085, speed: 57, lampOut: 2.6, size: [780, 1320] }
+  l: { cols: 10, bay: { w: 2.5, l: 5.2, a: 5.4 }, gap: 7.8, strip: [6.0, 6.0], side: 4.0, pitch: 30, fov: 1.3, safe: { x0: -0.93, x1: 0.93, y0: -0.92, y1: 0.56 }, edge: 13, wave: 0.15, speed: 30, lampOut: 2.9, size: [1440, 760] },
+  p: { cols: 5, bay: { w: 2.5, l: 4.95, a: 5.15 }, gap: 4.6, strip: [10.0, 10.0], side: 0.4, pitch: 24.5, fov: 1.0, safe: { x0: -0.97, x1: 0.97, y0: -0.95, y1: 0.68 }, edge: 15, wave: 0.085, speed: 57, lampOut: 2.6, size: [780, 1320] }
 };
 const PACE = { hold: 0.45, col: 0.22, base: 0.75 };      // seconds: everybody waits, spread inside a row, the shortest drive
 const ASLEEP = 0.66;                             // paint of a car that stays: the eye should go to the ones that left
@@ -115,7 +117,7 @@ export async function mount({ el, QN, mode, first = true }) {
   const cfg = window.QN3D || {};
   const hooks = (window.__qnStage = window.__qnStage || {});
   let dead = false, built = null, view = first && mode !== "static" ? "home" : "rest";
-  const stage = createStage(el, { mode, manualClock: !!cfg.manualClock, name: "yard", near: 5, far: 900, onGiveUp: (e) => { QN.fail("yard", e); try { destroy(); } catch (x) { stage.destroy(); } } });      // (the context can go while the cars are still loading: then there is less to clear away)
+  const stage = createStage(el, { mode, manualClock: !!cfg.manualClock, name: "yard", onGiveUp: (e) => { QN.fail("yard", e); try { destroy(); } catch (x) { stage.destroy(); } } });      // (the context can go while the cars are still loading: then there is less to clear away)
   const { scene, camera } = stage;
   const kindNow = () => (getComputedStyle(el).getPropertyValue("--yard").trim() === "p" ? "p" : "l");
 
@@ -208,10 +210,10 @@ export async function mount({ el, QN, mode, first = true }) {
         .replace("#include <color_fragment>", `
           float paint = smoothstep( 0.35, 0.65, vPart.x ), glassy = ( 1.0 - paint ) * smoothstep( 0.80, 0.95, vBody.y );
           vec3 body = vTint * vLook.z * mix( ${ASLEEP.toFixed(2)}, 1.06, vAwake );
-          diffuseColor.rgb = mix( mix( vec3( 0.010, 0.011, 0.014 ), vec3( 0.006, 0.008, 0.013 ), glassy ), body, paint );`)
+          float tail = smoothstep( 0.75, 0.95, vPart.z ), head = smoothstep( 0.30, 0.45, vPart.z ) * ( 1.0 - tail );
+          diffuseColor.rgb = mix( mix( mix( vec3( 0.010, 0.011, 0.014 ), vec3( 0.006, 0.008, 0.013 ), glassy ), vec3( 0.34, 0.012, 0.014 ), tail ), body, paint );`)
         .replace("#include <roughnessmap_fragment>", "float roughnessFactor = mix( mix( 0.85, 0.34, glassy ), 0.42, paint );")
         .replace("#include <emissivemap_fragment>", `
-          float tail = smoothstep( 0.75, 0.95, vPart.z ), head = smoothstep( 0.30, 0.45, vPart.z ) * ( 1.0 - tail );
           totalEmissiveRadiance += vec3( 1.0, 0.045, 0.03 ) * tail * ( 0.05 + 2.6 * vLamps ) + vec3( 1.0, 0.86, 0.62 ) * head * 2.4 * vLamps;
           /* the lamp posts, as light from above */
           totalEmissiveRadiance += ( diffuseColor.rgb * 0.62 + 0.012 ) * ${WARM} * qnPool( vGround ) * ( 0.30 + 0.70 * clamp( normalize( ( vec4( normal, 0.0 ) * viewMatrix ).xyz ).y, 0.0, 1.0 ) );`)
@@ -284,17 +286,18 @@ export async function mount({ el, QN, mode, first = true }) {
           vec3 col = mix( vec3( 0.054, 0.066, 0.104 ), vec3( 0.096, 0.113, 0.170 ), 0.18 + 0.44 * broad + 0.26 * mid + 0.12 * fine );
           /* bays: a ledger of cells, one per car */
           float free = p.y > 0.0 ? uStrip.y : uStrip.x, k = clamp( floor( p.x / uLot.y + 0.5 ), - uRow.z, uRow.z ), u = p.x - k * uLot.y, z = abs( p.y ) - free, rows = p.y > 0.0 ? uRow.x : uRow.y, deep = p.y > 0.0 ? uLot.w : uRow.w;
-          float inside = step( abs( u ), uLot.x + 0.06 ) * step( - 0.06, z ) * step( z, rows * deep + 0.06 );
+          float all = rows * deep, inX = yLine( u, uLot.x + 0.085, w.x ) , inZ = yLine( z - 0.5 * all, 0.5 * all + 0.085, w.y );
           float du = ( fract( ( u + uLot.x ) / uLot.z + 0.5 ) - 0.5 ) * uLot.z, dz = ( fract( z / deep + 0.5 ) - 0.5 ) * deep;
           float five = ( fract( ( u + uLot.x ) / ( uLot.z * 5.0 ) + 0.5 ) - 0.5 ) * uLot.z * 5.0, fifth = ( fract( z / ( deep * 5.0 ) + 0.5 ) - 0.5 ) * deep * 5.0;      /* every fifth line is stronger: the eye counts in fives */
-          float bays = max( max( yLine( du, 0.05, w.x ) * 0.42, yLine( dz, 0.05, w.y ) * 0.30 ), max( yLine( five, 0.085, w.x ) * 0.86, yLine( fifth, 0.085, w.y ) * 0.62 ) ) * inside * ( 0.72 + 0.28 * fine );
+          float along = max( yLine( du, 0.05, w.x ) * 0.42, yLine( five, 0.085, w.x ) * 0.86 ) * step( abs( u ), uLot.x + 0.5 ) * inZ, across = max( yLine( dz, 0.05, w.y ) * 0.30, yLine( fifth, 0.085, w.y ) * 0.62 ) * step( abs( z - 0.5 * all ), 0.5 * all + 0.5 ) * inX;
+          float bays = max( along, across ) * ( 0.72 + 0.28 * fine );
           /* tyre marks where the lanes cross the free strip */
           float lane = abs( du ) - 0.5 * uLot.z + 0.70, cross = step( abs( u ), uLot.x ) * ( 1.0 - smoothstep( free - 1.0, free + 3.0, abs( p.y ) ) );
           col *= 1.0 - 0.24 * cross * exp( - lane * lane * 34.0 ) * ( 0.45 + 0.55 * yNoise( vec2( p.x * 2.6, p.y * 0.35 ) ) );
           /* light from the posts and from the last glow behind the trees */
           float pool = qnPool( p );
           float glow = ( 1.0 - smoothstep( uEnd.x, 30.0, p.y ) ) * exp( - p.x * p.x / 3600.0 ) * smoothstep( uEnd.x - 2.0, uEnd.x + 14.0, p.y );
-          col += vec3( 0.330, 0.222, 0.112 ) * pool * ( 0.84 + 0.16 * mid + 0.12 * ( fine - 0.5 ) ) + vec3( 0.085, 0.060, 0.074 ) * glow;
+          col += vec3( 0.330, 0.222, 0.112 ) * pool * ( 0.84 + 0.16 * mid + 0.12 * ( fine - 0.5 ) ) + vec3( 0.125, 0.088, 0.108 ) * glow;
           col = mix( col, vec3( 0.66, 0.70, 0.80 ) + vec3( 0.20, 0.12, 0.02 ) * pool, bays * ( 0.55 + 0.45 * min( pool, 1.0 ) ) );
           /* the border: the brightest thing on the ground */
           float edge = yLine( p.y, uEdge, w.y ), spill = exp( - abs( p.y ) * 0.85 ) * 0.055;
@@ -357,7 +360,7 @@ export async function mount({ el, QN, mode, first = true }) {
   function backdrop(group, kind) {
     const uH = { value: 0.6 }, uAspect = { value: 2 };
     const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), soil.owns(new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, fog: true,
-      uniforms: Object.assign(THREE.UniformsUtils.merge([THREE.UniformsLib.fog]), { uH, uAspect, uLand: { value: soil.texture }, uTree: { value: kind === "l" ? 0.46 : 0.40 } }),
+      uniforms: Object.assign(THREE.UniformsUtils.merge([THREE.UniformsLib.fog]), { uH, uAspect, uLand: { value: soil.texture }, uTree: { value: kind === "l" ? 0.68 : 0.62 } }),
       vertexShader: `varying vec2 vN; void main() { vN = position.xy; gl_Position = vec4( position.xy, 1.0, 1.0 ); }`,
       fragmentShader: /* glsl */`
         varying vec2 vN; uniform float uH, uAspect, uTree; uniform sampler2D uLand;
@@ -373,7 +376,7 @@ export async function mount({ el, QN, mode, first = true }) {
         }
         void main() {
           float v = ( vN.y - uH ) / ( 1.0 - uH ), x = vN.x * uAspect, y = vN.y - uH, h = uTree * ( 1.0 - uH );
-          vec3 c = qnSkyAt( max( v, 0.0 ) * 9.0, vN.x * 34.0 );
+          vec3 c = qnSkyAt( max( v, 0.0 ) * 6.5, vN.x * 34.0 );
           float cl = yNoise( vec2( x * 1.3 + 4.0, v * 7.0 ) ) * 0.65 + yNoise( vec2( x * 3.4, v * 17.0 + 7.0 ) ) * 0.35;
           c = mix( c, mix( QN_S3, QN_MAUVE, 0.55 ), smoothstep( 0.55, 0.8, cl ) * smoothstep( 0.25, 0.6, v ) * 0.28 );
           vec3 mist = mix( vec3( 0.275, 0.292, 0.462 ), vec3( 0.415, 0.352, 0.505 ), exp( - vN.x * vN.x * 2.2 ) );
@@ -395,9 +398,10 @@ export async function mount({ el, QN, mode, first = true }) {
   function frame(aspect) {
     const b = built, S = b.S, x = b.halfAll + S.side, pts = [];
     [-x, x].forEach((px) => pts.push(new THREE.Vector3(px, 0, b.zNear + 0.3), new THREE.Vector3(px, 0, b.zFar)));
-    applyPose(camera, fitPose({ points: pts, pitch: S.pitch, fov: S.fov, aspect, safe: S.safe }));
+    const pose = fitPose({ points: pts, pitch: S.pitch, fov: S.fov, aspect, safe: S.safe }), d = pose.p.length();
+    camera.near = d - 250; camera.far = d + 400;      // kilometres away: all of the depth buffer goes to the yard
+    applyPose(camera, pose); world.setFog(d + 6, d + 330);
     b.sky.uH.value = project(0, 0, b.zEnd + (b.zFar - b.zEnd) * 0.30)[2]; b.sky.uAspect.value = aspect;
-    const d = camera.position.length(); world.setFog(d + 6, d + 330);
   }
   const labels = document.createElement("div"); labels.className = "yard-labels"; el.appendChild(labels);
   let tags = [], sides = [];
@@ -418,9 +422,9 @@ export async function mount({ el, QN, mode, first = true }) {
   function placeLabels() {
     if (!built || !sides.length) return;
     const b = built, at = (n, p) => { n.style.left = (p[0] * 100).toFixed(3) + "%"; n.style.top = (p[1] * 100).toFixed(3) + "%"; };
-    tags.forEach((n, i) => { const deep = Math.ceil(lots[i].cars.length / b.S.cols); at(n, project(b.cx[i], 0, b.zAway(deep - 1) - b.S.bay.a / 2 - 2.0)); });
+    tags.forEach((n, i) => { const deep = Math.ceil(lots[i].cars.length / b.S.cols); at(n, project(b.cx[i], 1.5, b.zAway(deep - 1) - b.S.bay.a / 2 - 0.5)); });      // higher than any roof
     /* beside the first lot; on phones in the free strip of the last lot, where the fewest cars pass */
-    const wide = b.kind === "l", x = wide ? b.cx[0] - b.lotW / 2 - 2.6 : b.cx[b.cx.length - 1] + b.lotW / 2;
+    const wide = b.kind === "l", x = wide ? b.cx[0] - b.lotW / 2 - 1.7 : b.cx[b.cx.length - 1] + b.lotW / 2;
     const p = [project(x, 1.0, 0), project(x, 0, 0.5)], note = el.parentNode.querySelector(".yard-note"), box = el.getBoundingClientRect();
     /* on wide pictures they stand between the margin of the page and the first lot, in two lines when the room asks for it */
     const margin = Math.max(note ? note.getBoundingClientRect().left - box.left : 0, 14);
