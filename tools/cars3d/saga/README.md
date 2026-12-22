@@ -20,7 +20,7 @@ Then check and look:
 | `cameras.json` | the cameras of the four photos, solved together with 45 feature points of the body (mean error 1.8 to 2.8 px) |
 | `build.py` | which panel is cut from which outline, how deep, in which material; bars, lamps, wheels, inside |
 | `mesh.py` | charts, panels, rolled edges, bars along a line |
-| `tight.py` | mesh reduction with a limit on the normals (same code as `../cobalt/reduce.py`) |
+| `tight.py` | mesh reduction with a limit on the normals (copy of `../cobalt/reduce.py` as it was when the two branches ran side by side) |
 | `reduce.mjs` | meshoptimizer for everything that is not paint |
 
 Axes: nose +Z, ground y = 0, x > 0 is the car's left. Everything is modelled on the left and mirrored, except the fuel flap

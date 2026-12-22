@@ -55,8 +55,8 @@ def width(y, z):
     w = _W.ev(np.clip(y, .0, 1.3), np.clip(z, -2.4, 2.4))
     h = y - crease_y(z); w = w + crease_a(z) * np.tanh(h / crease_w(z)) * np.exp(-np.abs(h) / np.where(h > 0, .055, .075))
     lo = y - (.395 + .012 * z); w = w + .0030 * np.tanh(lo / .012) * np.exp(-np.abs(lo) / .055) * step((z + .80) / .35) * step((1.0 - z) / .55)   # lower door crease
-    for zc, a in ((ZF, .0205), (ZR, .0125)):               # wheel arches stand out
-        r = np.hypot(z - zc, (y - YW) * .98); w = w + a * step((.49 - r) / .145) * step((y - .10) / .15) * (1 - .7 * step((z - zc + .02) / .36) * (zc > 0))   # less in front of the front wheel, the bumper curves away there
+    for zc, a, wide in ((ZF, .0190, .205), (ZR, .0125, .145)):               # wheel arches stand out
+        r = np.hypot(z - zc, (y - YW) * .98); w = w + a * step((.345 + wide - r) / wide) * step((y - .10) / .15) * (1 - .7 * step((z - zc + .02) / .36) * (zc > 0))   # less in front of the front wheel, the bumper curves away there
     return w
 
 # ── ends ──
