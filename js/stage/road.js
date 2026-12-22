@@ -22,7 +22,6 @@ const PITCH = 0.70, GAP = 0.15;                    // one slab = one year (the m
 const SLAB = { x: 1.32, w: 2.8 };                  // the lane of the years
 const CAR_X = -2.35, STOP = 0.12;                  // the lane of the car, behind the years; its bumper stands this far before the line of a year
 const SIGN = { x: 3.05, far: -6.35, y: 2.75, r: 0.66, post: 0.045 };     // far: on the far verge, at the end of a painted line; x: on the near edge of the years (phones, where the far verge of the last years lies outside the picture)
-const LABEL_X = 4.12;                              // the stencils, on the near edge of the asphalt
 const ROAD = { half: 5.75, edgeX: 5.35, edgeW: 0.16, shoulder: 6.7, dash: { len: 3, gap: 4.5, w: 0.13, x: -0.82 } };
 
 /* The two cameras. Wide pictures: from the roadside, a little ahead of the car, so that one sees its face. Years run left to right, all of them in one still frame.
@@ -33,13 +32,13 @@ const ROAD = { half: 5.75, edgeX: 5.35, edgeW: 0.16, shoulder: 6.7, dash: { len:
    (parts of the half height; slide: to the left and down, parts of the half width and half height). The wide camera looks level, so posts and trees stand upright.
    fan: how far the lines across the road turn toward "straight up in the picture" (0: square to the road, 1: fully). A year is read from its slab straight up,
    so its slab, the stop of the car and its sign have to stand above one another; without this they drift apart to the left and right of the lens.
-   sign, text: size of the signs and stencils; text = [width, height] as they appear, in metres at their distance; level: the letters stand
-   level in the picture. track: how many years after the camera's year the car's nose stands: at rest, at rest when the road goes on (more
+   sign, text: size of the signs and stencils; text = [width, height] as they appear, in metres at their distance; textX: their lane, on the near edge of
+   the asphalt; level: the letters stand level in the picture. track: how many years after the camera's year the car's nose stands: at rest, at rest when the road goes on (more
    room for the arrows), and before the drive. az: how far the
    evening glow reaches round the horizon (the smaller, the wider). */
 export const POSTER = {
-  l: { w: 1920, h: 1180, fov: 35.2, slide: [0.664, 0.311], eye: [30, 6.5, -13.9], look: [0.11, 6.5, -11.28], fan: 0.85, fog: [34, 330], sign: 1.05, at: 27, text: [1.62, 0.40], level: false, az: 0.6 },
-  p: { w: 900, h: 1443, fov: 75.7, rise: -0.30, eye: [9.54, 8.80, -15.26], look: [-0.94, 2.67, -1.98], fan: 0, fog: [42, 340], sign: 1.4, at: 18, text: [1.7, 0.62], level: true, track: { rest: 12, open: 9, start: 7.2 }, az: 0.42 }
+  l: { w: 1920, h: 1180, fov: 35.2, slide: [0.664, 0.311], eye: [30, 6.5, -13.9], look: [0.11, 6.5, -11.28], fan: 0.85, fog: [34, 330], sign: 1.05, at: 27, text: [1.62, 0.40], textX: 4.28, level: false, az: 0.6 },
+  p: { w: 900, h: 1443, fov: 75.7, rise: -0.30, eye: [9.54, 8.80, -15.26], look: [-0.94, 2.67, -1.98], fan: 0, fog: [42, 340], sign: 1.4, at: 18, text: [1.7, 0.62], textX: 4.12, level: true, track: { rest: 12, open: 9, start: 7.2 }, az: 0.42 }
 };
 
 /* Seen from the side the glow at the far end of the road lies outside the frame. Here the same glow is wider, so that its
@@ -257,7 +256,7 @@ export async function mount({ el, QN, mode, first = true }) {
       span: (v) => Math.hypot(v[0] * (R.x - s * F.x) + v[1] * (R.z - s * F.z), v[0] * (U.x - t * F.x) + v[1] * (U.z - t * F.z)) };   // apparent length of a ground step
   }
   function standUp(labels, ys) {              // four corners per stencil: upright, and as large as POSTER.text says
-    const p = labels.mesh.geometry.attributes.position, [tw, th] = POSTER[kind].text, pose = refPose(kind);
+    const p = labels.mesh.geometry.attributes.position, { text: [tw, th], textX: LABEL_X } = POSTER[kind], pose = refPose(kind);
     ys.forEach((y, i) => {
       const z = at(y, LABEL_X), e = eyeAt(LABEL_X, z, pose);
       let b = POSTER[kind].level ? [1, e.level] : [0, -1], u = [-1, -e.up];
@@ -272,7 +271,7 @@ export async function mount({ el, QN, mode, first = true }) {
     if (tl.to - list[list.length - 1] >= 4) list.push(tl.to);
     decades.set(list.map((y) => ({ text: String(y), x: 0, z: 0, w: 1, l: 1 }))); standUp(decades, list);
     list.forEach((_, i) => decades.setAlpha(i, 0.78));
-    const s0 = SLAB.x + SLAB.w / 2, q = list.map((y) => stroke(y, s0 + 0.12, s0 + 0.55, 0.05, "#c9cfdd", 0.7));
+    const s0 = SLAB.x + SLAB.w / 2, q = list.map((y) => (POSTER[kind].track ? stroke(y, s0 + 0.12, s0 + 0.55, 0.05, "#c9cfdd", 0.7) : stroke(y, s0 + 0.08, s0 + 0.68, 0.026, "#c9cfdd", 0.7)));
     q.push(stroke(tl.guide, guideEnd(), -ROAD.edgeX + 0.25, 0.055, YELLOW, 0.95));
     marks.set(q);
   }
