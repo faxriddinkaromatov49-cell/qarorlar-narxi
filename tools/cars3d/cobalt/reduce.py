@@ -1,6 +1,7 @@
 """Error-bounded reduction of a dense panel. A vertex is pulled into a neighbour only when every dense point it stood for stays within three limits:
 distance to the new triangle (tol), angle between the true normal and the interpolated one (ang, radians: this keeps reflections clean) and,
-on a border, distance to the new border edge (edge). Vertices keep the exact position and normal of the smooth surface."""
+on a border, distance to the new border edge (edge). The angle limit is tighter on nearly flat metal, where a small error bends a wide reflection,
+and looser in folds, where stripes are narrow anyway (flat = 1 switches that off). Vertices keep the exact position and normal of the smooth surface."""
 import numpy as np
 from numba import njit
 CAP = 40
@@ -26,7 +27,7 @@ def _score(s, V, N, A, B, C, m, tol, ang, edge):
     for k in range(3): dx += (V[s, k] - b0 * V[a, k] - b1 * V[b, k] - b2 * V[c, k]) ** 2; n3[k] = b0 * N[a, k] + b1 * N[b, k] + b2 * N[c, k]; nl += n3[k] * n3[k]
     nl = np.sqrt(nl) + 1e-12
     for k in range(3): dn += (n3[k] / nl - N[s, k]) ** 2
-    dist = np.sqrt(max(dx - lat * lat, 0.0)); return max(dist / tol, lat / edge, np.sqrt(dn) / ang), where
+    dist = np.sqrt(max(dx - lat * lat, 0.0)); return max(dist / tol, lat / edge, np.sqrt(dn) / ang[s]), where
 
 
 @njit(cache=True)
@@ -124,11 +125,15 @@ def _run(V, N, F, bn, bp, loop, start, size, lof, pos, fixed, mid, tol, ang, edg
     return F, live
 
 
-def reduce(V, N, F, tol=.0009, ang=.035, edge=.0009, corner=24, long=.40):
+def reduce(V, N, F, tol=.0009, ang=.035, edge=.0009, corner=24, long=.40, flat=1.0, fold=1.0):
     from panels import border
     V = np.ascontiguousarray(V, float); N = np.ascontiguousarray(N, float); F = np.ascontiguousarray(F, np.int32).copy(); n = len(V); bn = np.full(n, -1, np.int32); bp = bn.copy(); lof = bn.copy(); pos = bn.copy(); fixed = np.zeros(n, bool); mid = np.abs(V[:, 0]) < 1e-6; L = border(F); start, size, o = [], [], 0
     for k, l in enumerate(L):
         bn[l] = np.roll(l, -1); bp[l] = np.roll(l, 1); lof[l] = k; pos[l] = np.arange(len(l)); start.append(o); size.append(len(l)); o += len(l); e = np.roll(V[l], -1, 0) - V[l]; e /= np.linalg.norm(e, axis=1, keepdims=True) + 1e-12
         turn = np.degrees(np.arccos(np.clip((e * np.roll(e, 1, 0)).sum(1), -1, 1))); fixed[l[turn > corner]] = True; m = mid[l]; fixed[l[m & ~(np.roll(m, 1) & np.roll(m, -1))]] = True
-    mid = mid & (bn >= 0); G, live = _run(V, N, F, bn, bp, np.concatenate(L).astype(np.int32), np.array(start, np.int32), np.array(size, np.int32), lof, pos, fixed, mid, tol, ang, edge, np.array([.04, .1, .2, .35, .5, .65, .8, .9, 1.0]), long)
+    if flat != 1 or fold != 1:
+        E = np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]); E = np.vstack([E, E[:, ::-1]]); k = np.linalg.norm(N[E[:, 0]] - N[E[:, 1]], axis=1) / (np.linalg.norm(V[E[:, 0]] - V[E[:, 1]], axis=1) + 1e-6); w = np.bincount(E[:, 0], minlength=n) + 1e-9; k = np.bincount(E[:, 0], k, n) / w                 # bending, radians per metre
+        for _ in range(4): k = np.bincount(E[:, 0], k[E[:, 1]], n) / w
+        ang = ang * np.exp(np.interp(np.log(k + 1e-6), np.log([.7, 2.0, 12.0]), np.log([flat, 1.0, fold])))
+    ang = np.broadcast_to(np.asarray(ang, float), (n,)).copy(); mid = mid & (bn >= 0); G, live = _run(V, N, F, bn, bp, np.concatenate(L).astype(np.int32), np.array(start, np.int32), np.array(size, np.int32), lof, pos, fixed, mid, tol, ang, edge, np.array([.04, .1, .2, .35, .5, .65, .8, .9, 1.0]), long)
     G = G[live]; use = np.unique(G); m = np.full(n, -1); m[use] = np.arange(len(use)); return V[use], N[use], m[G]

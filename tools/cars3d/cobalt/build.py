@@ -82,8 +82,8 @@ bump_r = mirror_closed(TAIL, L.BOOT_LOW[::-1], L.TAIL_LOW[::-1], L.TAIL_BUMPER, 
 PLATE = smooth([(-.30, .589), (.462, .589, "c"), (.448, .560), (.395, .452), (.372, .424), (.330, .412), (.20, .408), (-.30, .408)], .01); recess = EDGE.mark("recess", STERN.to3d(PLATE))
 dense += skin(TAIL, bump_r, [arch_in(TAIL, S.AXLE_R), Polygon(TAIL.to2d(recess)).buffer(.004)], TAIL.to2d(SIDE.to3d(offsets(S.AXLE_R, (.018, .030, .045, .062)))), h=.012, fine=1.2)
 say("rear bumper", sum(len(d[2]) for d in dense), "dense triangles")
-TOL, ANG, EDG = .0009, .036, .0014                                                   # limits of the reduction: metres, radians, metres
-thin = lambda ds: [reduce(V, N, F, TOL * f, ANG * f, EDG * f) for V, N, F, f in ds]; panels = thin(dense); say("reduced to", sum(len(p[2]) for p in panels), [len(p[2]) for p in panels])
+TOL, ANG, EDG, FLAT, FOLD = .0009, .027, .0014, .42, 2.2                                                   # limits of the reduction: metres, radians, metres
+thin = lambda ds: [reduce(V, N, F, TOL * f, ANG * f, EDG * f, flat=FLAT, fold=FOLD) for V, N, F, f in ds]; panels = thin(dense); say("reduced to", sum(len(p[2]) for p in panels), [len(p[2]) for p in panels])
 def with_flap(V, N, F):
     """The finished left side panel with the opening for the fuel flap cut in: only the triangles that the flap touches are replaced, so both sides of the car stay equal elsewhere."""
     q = SIDE.to2d(V); hole = Polygon(L.FUEL_FLAP).union(seams(SIDE, flap3)); hole = shapely.simplify(shapely.make_valid(Polygon(hole.exterior)), .0005); tri = shapely.polygons(q[F]); hit = shapely.intersects(tri, hole.buffer(.006)) & (N[F].mean(1)[:, 0] > .3)
