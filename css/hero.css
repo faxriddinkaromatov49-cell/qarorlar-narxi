@@ -142,7 +142,6 @@ html.try3d .hero .fixed { grid-row: 5; grid-column: 1 / -1; }
 
 /* oddiy holat (3D yo'q): ikki rasm o'sha kechki yo'lda turadi, osmon sahifa tepasigacha chiqadi, tagida belgi va oylar to'ri */
 html:not(.try3d) .hero .road-key, html:not(.try3d) .hero .model-credit { display: none; }
-html:not(.try3d) main > section.hero { overflow-x: clip; }
 html:not(.try3d) .hero::before { content: ""; position: absolute; z-index: 0; inset: calc(-1 * var(--hh)) 0 auto; height: 34rem; background: linear-gradient(180deg, var(--osmon-0) 0, rgb(12 19 38 / .72) 34%, rgb(12 19 38 / 0) 100%); pointer-events: none; }
 html:not(.try3d) .hero .cars { text-align: left; align-content: start; grid-template-rows: auto auto auto auto auto auto; position: relative; }
 html:not(.try3d) .hero .cars::before { content: ""; grid-column: 1 / -1; grid-row: 2; align-self: stretch; margin-inline: calc(-1 * var(--pad));
@@ -237,6 +236,7 @@ html:not(.try3d) .hero .fixed { grid-row: 7; margin: var(--s3) 0 0; }
   html:not(.try3d) .hero > .calc { grid-row: 4; align-self: start; margin-top: var(--s4); }
   html:not(.try3d) .hero > .calc-after { grid-column: content; grid-row: 6; margin-top: var(--s7); }
   html:not(.try3d) .hero > .hero-copy { padding-top: var(--s6); }
+  html:not(.try3d) main > section.hero { overflow-x: clip; }   /* oqshom tasmasi o'ng chetdan chiqib ketadi */
   html:not(.try3d) .hero .cars::before { margin: 0 calc(-1 * var(--bleed) - 50vw) 0 -7rem; -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 14rem); mask-image: linear-gradient(90deg, transparent 0, #000 14rem); }
   html:not(.try3d) .hero .car-photo { padding: 13% 2% 9%; }
 }

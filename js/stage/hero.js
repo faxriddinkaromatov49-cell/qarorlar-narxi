@@ -97,7 +97,8 @@ function farBand(scene) {
   });
 }
 
-/* The light the headlamps throw on the road: two soft wedges that open and fade, no visible rim. */
+/* The light the headlamps throw on the road: two soft wedges that open and fade, no visible rim. It lies under the slabs
+   (order below theirs), so it lights the asphalt and never bleaches the months. */
 function headBeam(car) {
   const W = 128, H = 256, w = 8.8, l = 15, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
   const g = cv.getContext("2d"), im = g.createImageData(W, H), xl = car.lamps.head.x;
@@ -109,7 +110,7 @@ function headBeam(car) {
   }
   g.putImageData(im, 0, 0);
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
-  const m = createGroundDecal(t, w, l, { additive: true, opacity: 0.8, order: 4 }); m.position.set(0, 0.006, car.size.length / 2 + l / 2 - 0.25);
+  const m = createGroundDecal(t, w, l, { additive: true, opacity: 0.8, order: 0.5 }); m.position.set(0, 0.006, car.size.length / 2 + l / 2 - 0.25);
   car.group.add(m); return m;
 }
 
@@ -212,7 +213,7 @@ export async function mount({ el, QN, mode }) {
   /* ── scene ── */
   const world = createDuskWorld(stage, { fogNear: 18, fogFar: 400, road: { start: { z: 0, w: 0.30, half: 4.3 }, dash: { len: 3, gap: 4.5, w: 0.12, x: 0, to: -1.4 } } });
   const cobalt = makeCobalt({ beam: false }), saga = makeSaga({ beam: false });
-  headBeam(cobalt);         // the Saga has none: it stands close, its light would bleach its own slabs
+  headBeam(cobalt); headBeam(saga);
   farBand(scene);
   const cotton = cottonField(stage);
   scene.add(cobalt.group, saga.group, markerPosts(), cotton.points); cobHalf = cobalt.size.length / 2; sagaHalf = saga.size.length / 2;
@@ -391,7 +392,7 @@ export async function mount({ el, QN, mode }) {
   function goTo(name) {
     const from = visitK, to = name ? 1 : 0;
     if (name) { if (visit && visit !== name) { visitK = 0; } visit = name; }
-    stage.tween({ key: "visit", dur: VISIT_S * 1000 * (name ? 1 : 0.85), ease: ease.linear, update: (k) => { visitK = lerp(name ? visitK && from : from, to, k); }, done: () => { if (!to) visit = null; } });
+    stage.tween({ key: "visit", dur: VISIT_S * 1000 * (name ? 1 : 0.85), ease: ease.linear, update: (k) => { visitK = lerp(from, to, k); }, done: () => { if (!to) visit = null; } });
   }
   const leave = () => { if (visit && visitK > 0) goTo(null); };
 
@@ -421,7 +422,20 @@ export async function mount({ el, QN, mode }) {
     });
     return best;
   }
-  const onMove = (e) => { if (e.pointerType === "mouse") stage.canvas.style.cursor = view !== "rest" ? "" : visitK > 0 ? "zoom-out" : carAt(e) ? "pointer" : ""; };
+  /* the pointer reaches a car: it flashes its lamps twice */
+  let hover = null;
+  function flash(name) {
+    const c = name === "cobalt" ? cobalt : saga;
+    stage.tween({ key: "flash", dur: 520, ease: ease.linear, update: (k) => { c.setGlow(k >= 1 ? 1 : 1 + 1.1 * Math.pow(Math.sin(k * 2 * Math.PI), 2)); }, done: () => { cobalt.setGlow(1); saga.setGlow(1); } });
+  }
+  const onMove = (e) => {
+    if (e.pointerType !== "mouse") return;
+    const name = view === "rest" && !(visitK > 0) ? carAt(e) : null;
+    stage.canvas.style.cursor = visitK > 0 ? "zoom-out" : name ? "pointer" : "";
+    if (name && name !== hover && !stage.still) { cobalt.setGlow(1); saga.setGlow(1); flash(name); }
+    hover = name;
+  };
+  const onOut = () => { hover = null; };
   const onClick = (e) => {
     if (view !== "rest" || performance.now() - skipped < 500) return;
     if (visit) { leave(); return; }
@@ -429,6 +443,7 @@ export async function mount({ el, QN, mode }) {
   };
   const onKey = (e) => { if (e.key === "Escape") leave(); };
   stage.canvas.addEventListener("pointermove", onMove);
+  stage.canvas.addEventListener("pointerleave", onOut);
   stage.canvas.addEventListener("click", onClick);
   window.addEventListener("keydown", onKey);
   window.addEventListener("scroll", leave, { passive: true });
