@@ -207,9 +207,10 @@ export function createStage(el, opts = {}) {
   renderer.setClearColor(new THREE.Color(token("--osmon-1", "#151b30")), 1);
   el.appendChild(canvas);
   /* The style sheets let the picture fade out with a mask, and a browser draws the outermost pixels of a masked box at about three quarters of their strength (at 125 %: brightness 99 beside 125).
-     Where the box ends at the window that is a dark line. So a masked box ends one px outside: the inside of the stage, and with it the picture, stays as wide as it was, and the parent cuts off the rest. */
+     Where the box ends at the window that is a dark line. So a masked box ends one px outside: the inside of the stage, and with it the picture, stays as wide as it was, and the parent cuts off the rest.
+     A browser that cannot cut like that (Safari before 16) keeps the thin line: otherwise the page would be one px too wide and could be pushed sideways. */
   const masked = (n) => { const s = getComputedStyle(n); return /gradient/.test(s.maskImage || s.webkitMaskImage); };
-  const over = masked(el) ? [[el, "margin-inline", "-1px"], [el, "border-inline", "1px solid transparent"], [el.parentElement, "overflow-x", "clip"]] : [];
+  const over = window.CSS && CSS.supports("overflow-x", "clip") && masked(el) ? [[el, "margin-inline", "-1px"], [el, "border-inline", "1px solid transparent"], [el.parentElement, "overflow-x", "clip"]] : [];
   over.forEach(([n, k, v]) => n.style.setProperty(k, v));
   if (masked(canvas)) { canvas.style.left = "-1px"; canvas.style.width = "calc(100% + 2px)"; }
 
