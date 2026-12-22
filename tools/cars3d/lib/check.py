@@ -63,7 +63,8 @@ def main(path):
     line(bool(ao) and min(a.min() for a in ao) < .75, "COLOR_0 (baked shade)", f"darkest paint {min(a.min() for a in ao):.2f}" if ao else "missing on the paint")
     W = ex.get("wheels"); line(bool(W and ex.get("lampHead") and ex.get("lampTail") and ex.get("wheelRadius")), "extras", ", ".join(ex) or "none")
     skin = np.concatenate([p["V"] for p in body if p["material"] in ("paint", "chrome", "trim", "lamp-cover", "tail-red", "plate", "gloss-black")]); lo, hi = skin.min(0), skin.max(0)
-    paint = np.concatenate([p["V"] for p in body if p["material"] == "paint"]); wide = 2000 * np.abs(paint[:, 0]).max(); high = 1000 * paint[:, 1].max(); long = 1000 * (hi[2] - lo[2])
+    paint = np.concatenate([p["V"] for p in body if p["material"] == "paint"]); wide = 2000 * np.abs(paint[paint[:, 1] < .85, 0]).max();                 # below the window line: body-colour mirrors do not count
+    high = 1000 * paint[:, 1].max(); long = 1000 * (hi[2] - lo[2])
     for k, got, w, tol in (("length", long, want["size"][0], 5), ("width (paint)", wide, want["size"][1], 8), ("height (paint)", high, want["size"][2], 12)): line(abs(got - w) <= tol, k, f"{got:.0f} mm, wanted {w}")
     line(abs(hi[2] + lo[2]) < .01, "origin", f"middle of the length at z = {(hi[2] + lo[2]) * 500:.1f} mm")
     if W:
