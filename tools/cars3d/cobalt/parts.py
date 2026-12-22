@@ -12,7 +12,7 @@ def mirrored(chart, *curves): q = np.concatenate([chart.to2d(c) for c in curves]
 SCREEN = mirrored(TOP, L.BONNET_REAR[::-1] - [0, 0, .030], L.SCREEN_SIDE, L.SCREEN_TOP); screen_clear = glazed(TOP, SCREEN, .030)
 REAR = mirrored(TOP, L.REAR_TOP[::-1], L.REAR_SIDE, L.REAR_LOW); rear_clear = glazed(TOP, REAR, .026)
 w_all = Polygon(L.WINDOWS); clear_f = w_all.intersection(box(-.055, .5, 2, 2)).buffer(-.013).buffer(-.012).buffer(.012); clear_r = w_all.intersection(box(-.985, .5, -.240, 2)).buffer(-.013).buffer(-.012).buffer(.012)
-pane(SIDE, w_all.buffer(.010, join_style="mitre").difference(clear_f).difference(clear_r), "gloss-black", .0045, .02); pane(SIDE, clear_f, "glass", .0045); pane(SIDE, clear_r, "glass", .0045)
+pane(SIDE, w_all.buffer(.010, join_style="mitre").difference(clear_f).difference(clear_r), "trim", .0045, .02); pane(SIDE, clear_f, "glass", .0045); pane(SIDE, clear_r, "glass", .0045)
 rear2 = L.BONNET_REAR[:, [2, 0]]; band = np.vstack([rear2 + [.003, 0], [[rear2[-1, 0] + .003, -.02], [rear2[-1, 0] - .048, -.02]], (rear2 - [.048, 0])[::-1]]); pane(TOP, shapely.make_valid(Polygon(band)).intersection(half["top"]), "trim", .0150, .02, .0012, .15)      # cowl under the bonnet edge
 rec = Polygon(PLATE).buffer(.0035).intersection(box(0, 0, 1, 1)); pane(STERN, rec, "paint", .0165, .03, .001, .05)
 say("glass", car.triangles())
@@ -52,7 +52,7 @@ def corner_match(outer, inner, step=.030):
     for a, b in zip(A, B): n = max(2, int(np.linalg.norm(np.diff(a, axis=0), axis=1).sum() / step) + 1); X.append(match(a, n)[:-1]); Y.append(match(b, n)[:-1])
     return np.vstack(X + [A[-1][-1:]]), np.vstack(Y + [B[-1][-1:]])
 def chrome_frame(outer, inner, high=.0075, deep=.022):
-    a, b = corner_match(outer, inner); f = lambda k, up: (lambda P: P + S.normal(P) * up)(FACE.to3d(a * (1 - k) + b * k)); rows = [f(-.30, -.012), f(.06, high * .72), f(.30, high), f(.82, high * .55), f(1, -.004), f(1, -deep)]
+    a, b = corner_match(outer, inner); f = lambda k, up: (lambda P: P + S.normal(P) * up)(FACE.to3d(a * (1 - k) + b * k)); rows = [f(-.30, -.012), f(.06, high * .72), f(.30, high), f(.82, high * .55), f(1, -.004), f(1, -.004) - [0, 0, deep]]
     car.add("chrome", "chrome", *toward(grid(rows), (0, 0, 1)), angle=34); return b
 def clip_half(name_from):
     """Cuts everything added since index name_from at x = 0 and mirrors it."""
@@ -60,6 +60,7 @@ def clip_half(name_from):
     ps = car.parts[name_from:]; del car.parts[name_from:]
     for p in ps:
         m = trimesh.Trimesh(p["V"], p["F"], process=False); m = trimesh.intersections.slice_mesh_plane(m, [1, 0, 0], [0, 0, 0], cap=False); V = np.asarray(m.vertices); V[np.abs(V[:, 0]) < 1e-6, 0] = 0; car.add(p["name"], p["material"], V, np.asarray(m.faces), mirror=True, angle=34)
+        for q in car.parts[-2:]: on = np.abs(q["V"][:, 0]) < 1e-6; q["N"][on, 0] = 0; q["N"][on] /= np.linalg.norm(q["N"][on], axis=1, keepdims=True) + 1e-12
 def back(outline, depth, material="gap", first=.0):
     """Side walls and back of an opening, straight back along -z."""
     outline = np.vstack([outline[:1], outline[2:-2:2], outline[-1:]]); P = FACE.to3d(outline); a = P.copy(); a[:, 2] -= first; b = P.copy(); b[:, 2] = np.minimum(P[:, 2] - .03, P[:, 2].max() - depth); c = b.mean(0); car.add("back", material, *toward(grid([a, b]), {"to": c + [0, 0, .02]})); car.add("back", material, *toward(fan(b, c), (0, 0, 1)))
@@ -73,7 +74,7 @@ def waves(outline, rows_y, pitch, amp, sink, thick=.0035, deep=.016, material="t
         r = [P + [0, thick * 1.2, -deep], P + [0, thick, -.0035], P + [0, -thick, 0]]; car.add("mesh", material, *toward(grid(r), (0, .5, 1)), angle=20)
 k0 = len(car.parts); b = chrome_frame(L.GRILLE_UP, L.GRILLE_UP_IN); back(b, .06, first=.015); waves(b, [.8035], .062, .0050, .010, .0036, material="gloss-black")
 b = chrome_frame(L.GRILLE_LOW, L.GRILLE_LOW_IN); back(b, .075, first=.015); waves(b, [.7085, .6855, .6625, .6395, .6165], .074, .0058, .011, .0044, material="gloss-black")
-b = np.array(smooth(L.INTAKE, .02)); w_ = np.array(Polygon(b).buffer(.009, join_style="mitre").exterior.coords); back(w_, .07, first=.013); waves(b, [.4455, .4235, .4015, .3795, .3575], .064, .0054, .009, .0034, material="gloss-black", hidden=.21)
+b = np.array(smooth(L.INTAKE, .02)); w_ = np.array(Polygon(np.vstack([[[-.3, b[0, 1]]], b, [[-.3, b[-1, 1]]]])).buffer(.009, join_style="mitre").exterior.coords); back(w_, .07, first=.013); waves(b, [.4455, .4235, .4015, .3795, .3575], .064, .0054, .009, .0034, material="gloss-black", hidden=.21)
 clip_half(k0); say("grille", car.triangles())
 
 # ───────────────────────── head lamps ─────────────────────────
@@ -126,7 +127,7 @@ fin = NOSE.to3d(np.stack([np.linspace(.935, .800, 6), np.linspace(.4245, .4215, 
 car.add("fog fin", "paint", *toward(grid([fin + up * w - nf * .022, fin + up * w * .8 + nf * lift_, fin - up * w * .8 + nf * lift_, fin - up * w - nf * .022]), nf.mean(0)), mirror=True, angle=50)
 # ───────────────────────── small parts ─────────────────────────
 def on_plane_half(fn): k = len(car.parts); fn(); clip_half(k)
-py, pz = .480, 2.2290; tilt = np.array([[1, 0, 0], [0, .9925, -.122], [0, .122, .9925]])
+py, pz = .478, 2.2315; tilt = np.array([[1, 0, 0], [0, .9982, -.060], [0, .060, .9982]])
 car.add("plate frame", "trim", *block((0, py, pz), (.536, .128, .012), .008, tilt)); car.add("plate", "plate", *block((0, py, pz + .0065), (.520, .112, .004), .006, tilt), angle=12)
 zc = photo.pixel  # keep the name
 ry = .490; rz = -2.2290; tr = np.array([[-1, 0, 0], [0, 1, 0], [0, 0, -1.]]); car.add("plate frame", "trim", *block((0, ry, rz), (.536, .128, .012), .008, tr)); car.add("plate", "plate", *block((0, ry, rz - .0065), (.520, .112, .004), .006, tr), angle=12)
@@ -143,7 +144,8 @@ car.add("mirror arm", "trim", *tube([(.870, .990, .835), (.835, .985, .845), (.8
 base = TOP.to3d([(.330, 0)])[0]; car.add("aerial", "trim", *ellipsoid(base + [0, .004, 0], (.020, .016, .045), 12, 6)); car.add("aerial", "trim", *tube([base + [0, .010, 0], base + [0, .115, -.125]], [.0040, .0022], 6))
 P = SIDE.to3d([(1.036, .856)])[0]; nn = S.normal(P[None])[0]; car.add("repeater", "tail-clear", *block(P + nn * .002, (.034, .022, .008), .005, [[0, 0, 1], [0, 1, 0], nn]), mirror=True)
 for x0, x1, z0 in ((.10, .60, 1.330), (-.52, .02, 1.345)):
-    q = TOP.to3d([(z0 - .26 * x * x - .034, abs(x)) for x in np.linspace(x0, x1, 7)]) * np.stack([np.sign(np.linspace(x0, x1, 7) + 1e-9), np.ones(7), np.ones(7)], 1); q += S.normal(q) * .010; car.add("wiper", "trim", *tube(q, .0055, 6))
+    q = TOP.to3d([(z0 - .26 * x * x - .034, abs(x)) for x in np.linspace(x0, x1, 7)]) * np.stack([np.sign(np.linspace(x0, x1, 7) + 1e-9), np.ones(7), np.ones(7)], 1); q += S.normal(q) * .010; car.add("wiper", "trim", *tube(q, .0050, 5))
+    a = TOP.to3d([(1.352 - .26 * x1 * x1, abs(x1 + .02))])[0] * [np.sign(x1), 1, 1]; car.add("wiper", "trim", *tube([a - [0, .004, 0], a * .55 + q[4] * .45 + [0, .017, 0], q[3] + [0, .008, .004]], [.0085, .0062, .0045], 5))
 say("small parts", car.triangles())
 
 # ───────────────────────── cabin ─────────────────────────
