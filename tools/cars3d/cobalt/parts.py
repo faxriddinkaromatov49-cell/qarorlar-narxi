@@ -32,7 +32,7 @@ def spoke(a):
 sp = join(*[spoke(np.radians(30 * k + (3.6 if k % 2 else -3.6) + 90)) for k in range(12)]); car.add("spokes", "rim", *sp, wheel=True, angle=30)
 V, F = revolve([(.054, .040), (.054, .0600), (.049, .0645), (.0305, .0660), (.0290, .0700), (0, .0725)], (0, 0, 0), (1, 0, 0), 12, cap=True); car.add("hub", "rim", V, F, wheel=True, angle=26)
 for k in range(4): a = np.radians(45 + 90 * k); car.add("nut", "disc", *revolve([(.0084, .060), (.0076, .0715), (0, .0725)], (0, .0400 * np.cos(a), .0400 * np.sin(a)), (1, 0, 0), 5, cap=True), wheel=True, angle=30)
-V, F = revolve([(.128, .022), (.066, .024), (0, .024)], (0, 0, 0), (1, 0, 0), 18, cap=True); car.add("disc", "disc", V, F, wheel=True)
+V, F = revolve([(.128, .022), (.066, .024), (0, .024)], (0, 0, 0), (1, 0, 0), 16, cap=True); car.add("disc", "disc", V, F, wheel=True)
 V, F = revolve([(.186, .004), (0, .004)], (0, 0, 0), (1, 0, 0), 18, cap=True); car.add("well", "gap", V, F, wheel=True); V, F = revolve([(.209, -.0875), (0, -.0875)], (0, 0, 0), (1, 0, 0), 18, cap=True); car.add("well", "gap", *toward((V, F), (-1, 0, 0)), wheel=True)
 say("wheels", car.triangles())
 
@@ -118,7 +118,10 @@ def patch(px, sink, material, h=.016):
     """A region drawn in the lamp crop of photo T, laid parallel to the lamp glass at a depth."""
     q = NOSE.to2d(L.seen("T", L.LAMP_CROP(px), True)); pane(NOSE, shapely.make_valid(Polygon(q)), material, sink, h, .0014, .10)
 def patch_ribs(px, sink, step, high, material, light): g = shapely.make_valid(Polygon(NOSE.to2d(L.seen("T", L.LAMP_CROP(px), True)))); q, F, up_ = ribs(g, step); optic("lamp field", material, NOSE, (q, F), lambda q: sink + high * up_, light)
-patch_ribs([(140, 232, "c"), (250, 264), (378, 306, "c"), (330, 385), (306, 470), (306, 545, "c"), (258, 520), (205, 385)], .013, .0082, .0014, "amber", lambda V, N: lit(V, N, [(photo.on_body("T", L.LAMP_CROP([(290, 330)]))[0], .55, .035)], .10))
+side_light = lambda V, N: lit(V, N, [(head_c + face * .02, .55, .09)], .30)
+patch_ribs([(140, 232, "c"), (250, 264, "c"), (292, 542, "c"), (258, 520), (205, 385)], .013, .0082, .0014, "amber", lambda V, N: lit(V, N, [(photo.on_body("T", L.LAMP_CROP([(230, 330)]))[0], .60, .035)], .14))          # indicator at the outer edge, seen from the side
+patch_ribs([(258, 267, "c"), (378, 306, "c"), (330, 385), (306, 470), (306, 545, "c"), (298, 540, "c")], .015, .0090, .0020, "lamp-bowl", side_light)
+patch_ribs([(640, 336, "c"), (742, 352), (838, 424), (902, 494, "c"), (898, 512, "c"), (826, 496), (764, 508), (728, 440), (690, 384)], .015, .0090, .0020, "lamp-bowl", side_light)          # ribbed silver between the reflectors and the bonnet
 patch([(350, 612, "c"), (432, 690), (524, 722), (626, 720), (718, 668), (782, 652), (850, 690, "c"), (800, 727), (699, 752), (570, 752), (460, 716), (380, 664)], .010, "lamp-bowl")
 patch([(108, 138, "c"), (300, 200), (500, 259), (640, 299), (742, 318, "c"), (690, 332), (640, 324), (500, 288), (300, 232), (126, 190, "c")], .009, "lamp-bowl")
 patch([(925, 500, "c"), (985, 588), (1088, 706, "c"), (985, 694), (885, 672, "c"), (925, 600)], .016, "lamp-bowl")

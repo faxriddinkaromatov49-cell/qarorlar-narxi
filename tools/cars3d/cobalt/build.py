@@ -21,11 +21,12 @@ class Edges:
     def __init__(self): self.P, self.K = [], []
     def mark(self, kind, P): self.P.append(np.asarray(P)); self.K += [kind] * len(P); return P
     def __call__(self, p):
-        d, i = cKDTree(np.concatenate(self.P)).query(p); k = [self.K[j] if e < .02 else "shut" for e, j in zip(d, i)]; return np.array([self.KIND[q] for q in k]).T
+        d, i = cKDTree(np.concatenate(self.P)).query(p); k = [self.K[j] if e < (.0088 if self.K[j] == "arch" else .02) else "shut" for e, j in zip(d, i)]; return np.array([self.KIND[q] for q in k]).T
 EDGE = Edges(); face3 = lambda pts, step=.008: FACE.to3d(smooth(pts, step) * [1, 1])
 holes3 = {}
 for name in ("GRILLE_UP", "GRILLE_LOW", "INTAKE"): holes3[name] = EDGE.mark("mouth" if name == "INTAKE" else "hole", face3(getattr(L, name)))
 EDGE.mark("lamp", L.HEAD); EDGE.mark("lamp", L.TAIL_L); arches = {c: EDGE.mark("arch", SIDE.to3d(np.vstack([[[c + S.ARCH_R, y] for y in (.285, .300, .315)], L.arch(c)[1:-1], [[c - S.ARCH_R, y] for y in (.315, .300, .285)]]))) for c in (S.AXLE_F, S.AXLE_R)}
+for c in arches: EDGE.mark("arch", SIDE.to3d(np.array(shapely.segmentize(shapely.LineString(np.maximum(L.arch(c)[1:-1], [-9, .285])), .003).coords)))          # close together: only what lies on the arch gets its edge, a seam that runs into it stays a seam
 for c in (L.SCREEN_SIDE, L.SCREEN_TOP, L.REAR_TOP, L.REAR_SIDE, L.REAR_LOW[8:], SIDE.to3d(L.WINDOWS)): EDGE.mark("window", c)
 z = np.arange(-2.2, 2.2, .01); low = np.stack([np.full(len(z), .80), under(z) + .010, z], 1); EDGE.mark("low", low)
 for zz in (2.0, 2.1, 2.2, -2.0, -2.1, -2.2): EDGE.mark("low", np.stack([np.linspace(0, .8, 60), np.full(60, under(zz) + .010), np.full(60, zz)], 1))
@@ -58,7 +59,7 @@ back_, front_ = (L.SCREEN_SIDE, L.GUTTER, L.REAR_SIDE, L.BOOT_SIDE, L.TAIL_OUT, 
 side = shapely.make_valid(Polygon(np.concatenate([SIDE.to2d(c) for c in back_] + [lowline] + [SIDE.to2d(c) for c in front_]))).difference(seams(SIDE, *back_, *front_))
 win = Polygon(L.WINDOWS); on_side = lambda q: SIDE.to3d(np.maximum(q, [-9, .31])); doors = seams(SIDE, on_side(np.vstack([L.DOORS, L.DOORS[:1]]))); bline = seams(SIDE, on_side(L.B_LINE)).difference(win)
 flap3 = EDGE.mark("flap", on_side(np.vstack([L.FUEL_FLAP, L.FUEL_FLAP[:1]])))
-GRIP_HOLES = [shapely.simplify(Polygon(L.grip(h)).buffer(.0033), .0006) for h in L.HANDLES]
+GRIP_HOLES = [shapely.simplify(Polygon(L.grip(h)).buffer(.0024), .0006) for h in L.HANDLES]
 for g_ in GRIP_HOLES: EDGE.mark("grip", SIDE.to3d(np.array(shapely.segmentize(g_, .004).exterior.coords)))
 FINE_WING = .85                                                                 # the wing and quarter panel show long reflections: tighter limits there
 SIDE_CUTS = [grow(L.WINDOWS, .0032), doors, bline.intersection(Polygon(L.DOORS)), Polygon(arch_f), Polygon(arch_r), seams(SIDE, on_side(L.PILLAR_LINE)).difference(Polygon(L.DOORS)), *GRIP_HOLES]
