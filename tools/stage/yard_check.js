@@ -3,7 +3,7 @@
  * Qarorlar narxi · tools/stage/yard_check.js · checks of the export scene ("100 cars").
  *
  *   python3 -m http.server 8305 &                      (in the repo root)
- *   node tools/stage/yard_check.js                     (options: --port 8305  --only counts,widths,drive,poster,mount,still,off,idle  --w 641,1366x650)
+ *   node tools/stage/yard_check.js                     (options: --port 8305  --only counts,widths,drive,poster,mount,lost,still,off,idle  --w 641,1366x650)
  *
  * counts  the scene's state and the cars in the picture against QN.exports(), in both languages. The cars are counted
  *         from the pixels: every car is drawn once in its own flat colour, then the colours beyond the line are counted.
@@ -12,6 +12,7 @@
  * drive   no car touches the one in front of it at any time, nobody moves sideways, everybody arrives in his own bay
  * poster  the poster file and the first live frame are the same picture
  * mount   mount, destroy, mount again (six times): nothing is left behind
+ * lost    the graphics context is taken away and given back: poster meanwhile, the same picture afterwards
  * still   reduced motion: the final state is the first frame, and nothing moves
  * off     3D off: the scene is absent, its files are not requested, the bars are there
  * idle    after the movement no frame is drawn; the budget (40 draw calls) is kept
@@ -148,6 +149,19 @@ function contrast() {
         return out;
       });
       say(r.every((o, i) => o.canvas === 1 && o.labels === 1 && o.live && o.after === 0 && o.freed && o.view === (i % 2 ? "rest" : "home")) && !page.logs.length, "mount, destroy, mount (six times)", JSON.stringify(r[5]) + " " + page.logs.join(" | ")); await shut(page);
+    }
+
+    if (want("lost")) {
+      const page = await open("?3d=force&clock=manual", 900, 700);
+      const r = await page.evaluate(async () => {
+        const y = window.__qnStage.yard, el = document.querySelector("#stage-yard"), c = y.dev.stage.canvas, ext = y.dev.stage.renderer.getContext().getExtension("WEBGL_lose_context"), wait = (ms) => new Promise((f) => setTimeout(f, ms));
+        const look = () => { y.tick(0); const d = document.createElement("canvas"); d.width = 300; d.height = 158; const x = d.getContext("2d", { willReadFrequently: true }); x.drawImage(c, 0, 0, 300, 158); return x.getImageData(0, 0, 300, 158).data; };
+        y.show("rest"); const a = look(); ext.loseContext(); await wait(400);
+        const gone = { live: el.classList.contains("is-live"), poster: +getComputedStyle(el, "::before").opacity };
+        ext.restoreContext(); await wait(2500); const b = look(); let most = 0, sum = 0; for (let i = 0; i < a.length; i++) { const d = Math.abs(a[i] - b[i]); most = Math.max(most, d); sum += d; }
+        return { gone, back: el.classList.contains("is-live"), view: y.state().view, most, mean: +(sum / a.length).toFixed(3) };
+      });
+      say(!r.gone.live && r.gone.poster === 1 && r.back && r.view === "rest" && r.most <= 4, "graphics context lost and given back", JSON.stringify(r)); await shut(page);
     }
 
     if (want("still")) {
