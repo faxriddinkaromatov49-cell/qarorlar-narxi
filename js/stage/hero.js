@@ -462,7 +462,8 @@ export async function mount({ el, QN, mode }) {
     const left = body(cobalt), right = body(saga), level = (b) => p[1] > b.t - 3 && p[1] < b.b + 3;
     const x = Math.max(p[0] + 3, ...left.filter(level).map((b) => b.r + 5)), end = Math.min(w - 8, ...right.filter(level).map((b) => b.l - 5));
     const lean = past ? (inPicture(-LANE_X + SLAB_W / 2, 0, uz.zAt(sampleM + 1))[0] - p[0]) / monthPx : 0;      // the strip leans towards the words: so much for each px up
-    if (!wordSize) { tag.style.cssText += "; --line: 0px; --up: 0px; --in: 0px"; wordSize = ["", "under", "over"].map((name) => { tag.className = "fair " + name; return [tag.offsetWidth, tag.offsetHeight]; }); }
+    const set = ({ name, line = 0, up = 0, inset = 0 }) => { tag.className = "fair " + name; [["--line", line], ["--up", up], ["--in", inset]].forEach(([k, v]) => tag.style.setProperty(k, v.toFixed(1) + "px")); };
+    if (!wordSize) wordSize = ["", "under", "over"].map((name) => { set({ name }); return [tag.offsetWidth, tag.offsetHeight]; });
     const [beside, under, over] = wordSize; let spot = null;
     const test = (name, [tw, th], t, line, up = 0) => {
       const inset = line ? 0 : Math.max(0, p[1] - t) * lean, l = x + line + inset;
@@ -472,9 +473,8 @@ export async function mount({ el, QN, mode }) {
     for (let n = 44; n >= 16; n -= 4) test("", beside, p[1] - beside[1] / 2, n);
     if (past) test("under", under, p[1], 0);
     for (let up = 0; up <= 60; up += 3) { test("over", over, p[1] - up - over[1], 0, up); test("over slim", under, p[1] - up - under[1], 0, up); }
-    if (!spot) spot = { name: "over", y: p[1] - over[1], line: over[0], up: 0, inset: 0 };
-    tag.className = "fair " + spot.name; [["--line", spot.line], ["--up", spot.up], ["--in", spot.inset]].forEach(([k, v]) => tag.style.setProperty(k, v.toFixed(1) + "px"));
-    put(tag, ox + x, oy + spot.y);
+    if (!spot) spot = { name: "over", y: p[1] - over[1], line: over[0] };
+    set(spot); put(tag, ox + x, oy + spot.y);
   }
   function placeTools() {
     if (!tools) return;
