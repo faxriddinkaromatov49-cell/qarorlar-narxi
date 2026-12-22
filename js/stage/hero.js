@@ -39,8 +39,8 @@ export const POSTER = {
 };
 /* The Saga's own beauty shot (on a click), same frames. */
 const SAGA_SHOT = {
-  l: { fov: 30, eye: [-3.3, 1.0, 8.4], look: [-3.5, 0.62, 0.4] },
-  p: { fov: 42, eye: [-4.6, 1.3, 9.0], look: [0.0, 1.75, 0.0] }
+  l: { fov: 30, eye: [-3.3, 1.0, 9.6], look: [-2.03, 0.70, 0.6] },
+  p: { fov: 44, eye: [-5.0, 1.25, 10.4], look: [0.35, 1.95, 0.0] }
 };
 /* The intro between the two ends. t: share of the move. eye and aim in metres: x on the road, z from the Saga's middle.
    fov: of the visible picture height. pace: how much speed is kept while passing this key. */
@@ -83,6 +83,20 @@ function markerPosts({ x = 5.5, from = -16, to = -346, step = 11 } = {}) {
   return mesh;
 }
 
+/* The far band of core.js, seen here through a long lens: turned so that poplars and lamp posts, not low buildings, stand
+   at the end of the road, and drawn as one flat paper-cut layer (nearest shapes first, each pixel once), as in the illustration. */
+function farBand(scene) {
+  scene.children.forEach((o) => {
+    if (o.renderOrder !== -150 && o.renderOrder !== -149) return;
+    o.rotation.y = 162 * Math.PI / 180;
+    if (!o.isMesh) return;
+    const n = o.geometry.attributes.position.count, idx = new Uint32Array(n); for (let i = 0; i < n; i++) idx[i] = n - 1 - i;
+    o.geometry.setIndex(new THREE.BufferAttribute(idx, 1));
+    Object.assign(o.material, { depthWrite: true, depthTest: true, depthFunc: THREE.LessDepth });
+    o.material.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace("#include <project_vertex>", "#include <project_vertex>\n gl_Position.z = gl_Position.w * 0.99999; vColor.a *= smoothstep( 0.8, 5.0, position.y );"); };
+  });
+}
+
 /* The light the headlamps throw on the road: two soft wedges that open and fade, no visible rim. */
 function headBeam(car) {
   const W = 128, H = 256, w = 8.8, l = 15, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
@@ -90,7 +104,7 @@ function headBeam(car) {
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
     const u = (i + 0.5) / W * 2 - 1, v = (j + 0.5) / H, d = v * l, X = u * w / 2; let L = 0;
     for (const s of [-1, 1]) { const sig = 0.34 + 0.15 * d; L += Math.exp(-Math.pow(X - s * xl * (1 + 0.05 * d), 2) / (2 * sig * sig)); }
-    L *= smooth(0.0, 2.6, d) * Math.exp(-d / 5.2) * 0.62 * (1 - smooth(0.62, 1, Math.abs(u))) * (1 - smooth(0.55, 1, v));
+    L *= smooth(0.0, 2.4, d) * Math.exp(-d / 4.2) * 0.62 * (1 - smooth(0.62, 1, Math.abs(u))) * (1 - smooth(0.55, 1, v));
     const k = (j * W + i) * 4; im.data[k] = 255; im.data[k + 1] = 229; im.data[k + 2] = 194; im.data[k + 3] = Math.round(255 * clamp(L));
   }
   g.putImageData(im, 0, 0);
@@ -100,7 +114,7 @@ function headBeam(car) {
 }
 
 /* Cotton: plants in rows along the road, drawn as upright sprites from far to near. One draw call. */
-function cottonField(stage, { x0 = 6.72, rows = 40, row = 0.96, from = 14, to = -250 } = {}) {
+function cottonField(stage, { x0 = 6.9, rows = 30, row = 1.34, from = 14, to = -250 } = {}) {
   const S = 160, V = 4, cv = document.createElement("canvas"); cv.width = S * V; cv.height = S;
   const g = cv.getContext("2d"), r = rng(7);
   for (let v = 0; v < V; v++) {
@@ -119,9 +133,9 @@ function cottonField(stage, { x0 = 6.72, rows = 40, row = 0.96, from = 14, to = 
   const plants = [];
   for (let i = 0; i < rows; i++) for (const side of [-1, 1]) {
     const x = x0 + i * row;
-    for (let z = from - r(), far = 0; z > to; z -= (0.50 + r() * 0.34) * (1 + 2.6 * far)) {      // farther away one plant stands for a few
+    for (let z = from - r(), far = 0; z > to; z -= (0.42 + r() * 0.26) * (1 + 2.6 * far)) {      // farther away one plant stands for a few
       far = smooth(20, 150, Math.hypot(x, z));
-      plants.push([side * (x + (r() - 0.5) * 0.3), z, (0.64 + r() * 0.34) * (1 + 0.25 * far), Math.floor(r() * V), 0.70 + r() * 0.36]);
+      plants.push([side * (x + (r() - 0.5) * 0.16), z, (0.66 + r() * 0.26) * (1 + 0.2 * far), Math.floor(r() * V), 0.78 + r() * 0.24]);
     }
   }
   plants.sort((a, b) => a[1] - b[1]);
@@ -148,7 +162,7 @@ function cottonField(stage, { x0 = 6.72, rows = 40, row = 0.96, from = 14, to = 
       void main() {
         vec4 t = texture2D( uMap, vec2( ( floor( vInfo.x + 0.5 ) + clamp( gl_PointCoord.x, 0.02, 0.98 ) ) / ${V.toFixed(1)}, 1.0 - gl_PointCoord.y ) );
         vec3 c = t.a > 0.0 ? t.rgb / max( t.a, 1e-3 ) : vec3( 0.0 );
-        c *= vInfo.y * vec3( 0.74, 0.78, 0.88 ) * mix( 1.0, 0.56, smoothstep( 12.0, 52.0, vFogDepth ) );      /* quiet in the distance: the lanes lead */
+        c *= vInfo.y * vec3( 0.74, 0.78, 0.88 ) * mix( 1.0, 0.62, smoothstep( 12.0, 52.0, vFogDepth ) );      /* quiet in the distance: the lanes lead */
         float f = qnFog( vFogDepth, fogNear, fogFar ), a = t.a * vInfo.z;
         gl_FragColor = vec4( mix( c, qnHorizon( normalize( vQnDir ) ), f ) * a, a );
       }`
@@ -199,7 +213,7 @@ export async function mount({ el, QN, mode }) {
   const world = createDuskWorld(stage, { fogNear: 18, fogFar: 400, road: { start: { z: 0, w: 0.30, half: 4.3 }, dash: { len: 3, gap: 4.5, w: 0.12, x: 0, to: -1.4 } } });
   const cobalt = makeCobalt({ beam: false }), saga = makeSaga({ beam: false });
   headBeam(cobalt);         // the Saga has none: it stands close, its light would bleach its own slabs
-  scene.children.forEach((o) => { if (o.renderOrder === -150 || o.renderOrder === -149) o.rotation.y = 162 * Math.PI / 180; });   // the far band turned so that poplars and lamp posts, not low buildings, stand at the end of the road
+  farBand(scene);
   const cotton = cottonField(stage);
   scene.add(cobalt.group, saga.group, markerPosts(), cotton.points); cobHalf = cobalt.size.length / 2; sagaHalf = saga.size.length / 2;
   const laneOpts = { z0: -Z0, pitch: PITCH, gap: GAP, width: SLAB_W, max: cap, yearEvery: 12 };
