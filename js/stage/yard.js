@@ -268,13 +268,14 @@ export async function mount({ el, QN, mode, first = true }) {
           float free = p.y > 0.0 ? uStrip.y : uStrip.x, k = clamp( floor( p.x / uLot.y + 0.5 ), - uRow.z, uRow.z ), u = p.x - k * uLot.y, z = abs( p.y ) - free, rows = p.y > 0.0 ? uRow.x : uRow.y;
           float inside = step( abs( u ), uLot.x + 0.06 ) * step( - 0.06, z ) * step( z, rows * uLot.w + 0.06 );
           float du = ( fract( ( u + uLot.x ) / uLot.z + 0.5 ) - 0.5 ) * uLot.z, dz = ( fract( z / uLot.w + 0.5 ) - 0.5 ) * uLot.w;
-          float bays = max( yLine( du, 0.055, w.x ) * 0.50, yLine( dz, 0.055, w.y ) * 0.34 ) * inside * ( 0.72 + 0.28 * fine );
+          float five = ( fract( ( u + uLot.x ) / ( uLot.z * 5.0 ) + 0.5 ) - 0.5 ) * uLot.z * 5.0, fifth = ( fract( z / ( uLot.w * 5.0 ) + 0.5 ) - 0.5 ) * uLot.w * 5.0;      /* every fifth line is stronger: the eye counts in fives */
+          float bays = max( max( yLine( du, 0.05, w.x ) * 0.42, yLine( dz, 0.05, w.y ) * 0.30 ), max( yLine( five, 0.085, w.x ) * 0.86, yLine( fifth, 0.085, w.y ) * 0.62 ) ) * inside * ( 0.72 + 0.28 * fine );
           /* tyre marks where the lanes cross the free strip */
           float lane = abs( du ) - 0.5 * uLot.z + 0.70, cross = step( abs( u ), uLot.x ) * ( 1.0 - smoothstep( free - 1.0, free + 3.0, abs( p.y ) ) );
           col *= 1.0 - 0.24 * cross * exp( - lane * lane * 34.0 ) * ( 0.45 + 0.55 * yNoise( vec2( p.x * 2.6, p.y * 0.35 ) ) );
           /* light from the posts and from the last glow behind the trees */
           float pool = qnPool( p );
-          float glow = smoothstep( 30.0, uEnd.x, p.y ) * exp( - p.x * p.x / 3600.0 );
+          float glow = ( 1.0 - smoothstep( uEnd.x, 30.0, p.y ) ) * exp( - p.x * p.x / 3600.0 );
           col += vec3( 0.330, 0.222, 0.112 ) * pool * ( 0.84 + 0.16 * mid + 0.12 * ( fine - 0.5 ) ) + vec3( 0.085, 0.060, 0.074 ) * glow;
           col = mix( col, vec3( 0.66, 0.70, 0.80 ) + vec3( 0.20, 0.12, 0.02 ) * pool, bays * ( 0.55 + 0.45 * min( pool, 1.0 ) ) );
           /* the border: the brightest thing on the ground */
@@ -282,16 +283,11 @@ export async function mount({ el, QN, mode, first = true }) {
           col += uPaint * spill;
           col = mix( col, uPaint * ( 0.93 + 0.07 * fine ), edge );
           /* beyond the yard: a dark field, then mist */
-          float field = smoothstep( uEnd.x + 0.4, uEnd.x - 0.4, p.y );
+          float field = 1.0 - smoothstep( uEnd.x - 0.4, uEnd.x + 0.4, p.y );
           col = mix( col, vec3( 0.085, 0.098, 0.140 ) + 0.03 * yNoise( p * vec2( 0.8, 0.25 ) ), field );
           col += uGrain * ( yHash( gl_FragCoord.xy ) - 0.5 ) / 255.0;
-          gl_FragColor = vec4( col, 1.0 - smoothstep( uEnd.x, uEnd.y, p.y ) );
+          gl_FragColor = vec4( col, smoothstep( uEnd.y, uEnd.x, p.y ) );
         }` });
-    /* smoothstep with its edges the other way round is undefined in GLSL: both fades above are written for z that falls towards the far end */
-    groundMat.fragmentShader = groundMat.fragmentShader
-      .replace("smoothstep( 30.0, uEnd.x, p.y )", "( 1.0 - smoothstep( uEnd.x, 30.0, p.y ) )")
-      .replace("smoothstep( uEnd.x + 0.4, uEnd.x - 0.4, p.y )", "( 1.0 - smoothstep( uEnd.x - 0.4, uEnd.x + 0.4, p.y ) )")
-      .replace("1.0 - smoothstep( uEnd.x, uEnd.y, p.y )", "smoothstep( uEnd.y, uEnd.x, p.y )");
     const ground = new THREE.Mesh(groundGeo, groundMat); ground.position.set(0, 0, (zNear + 60 + zEnd) / 2); ground.renderOrder = 0; ground.frustumCulled = false; group.add(ground);
 
     /* ── the border itself: small white posts between the lanes, a low rail between the lots ── */
@@ -483,10 +479,20 @@ export async function mount({ el, QN, mode, first = true }) {
   };
   hook.dev = { stage, world, get built() { return built; }, clock, camera, project, THREE, plan };
 
+  /* What the reader saw last stays behind as a still picture (css/yard.css shows it where the poster was): a stage that is
+     taken away while it is far off the screen, and mounted again later, never shows an empty box or cars that are back home. */
+  function keepStill() {
+    if (!built || view === "home" || !stage.size.w) return;
+    stage.finishTweens(); set("rest"); stage.tick(0);
+    const url = stage.canvas.toDataURL("image/webp", 0.7);
+    if (url.length > 2000) el.style.setProperty("--oxirgi-" + built.kind, `url(${url})`);
+  }
   /* the graphics context is given back at once: phones keep only a few */
   function free() { const r = stage.renderer; stage.destroy(); r.forceContextLoss(); }
   function destroy() {
-    if (dead) return; dead = true;
+    if (dead) return;
+    try { keepStill(); } catch (e) { /* no picture then */ }
+    dead = true;
     if (watch) watch.disconnect();
     el.removeEventListener("click", onTap); el.removeEventListener("pointermove", onMove); el.classList.remove("over-lot"); window.removeEventListener("keydown", onKey); document.removeEventListener("qn:lang", onLang);
     if (built) { dropScene(); world.dispose(); }
