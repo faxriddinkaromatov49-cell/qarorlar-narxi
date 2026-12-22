@@ -672,7 +672,7 @@ export function createGroundLabels(stage, opts = {}) {
     for (let k = 0; k < 4; k++) col[i * 16 + k * 4 + 3] = a;
     geo.attributes.color.needsUpdate = true;
   }
-  return { mesh, set, place, setAlpha, alpha: (i) => col[i * 16 + 3], get count() { return items.length; } };
+  return { mesh, set, place, setAlpha, get count() { return items.length; } };
 }
 
 /* ───────────────────────── camera poses ─────────────────────────

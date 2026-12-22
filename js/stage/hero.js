@@ -45,7 +45,7 @@ const HAZE_M = 560;         // "more than the lane shows": the car is parked thi
 const HALF = { l: [2.8, 2.7], p: [3.12, 2.6] };
 const LABEL = { l: { w: 1.45, gap: 0.2 }, p: { w: 1.08, gap: 0.12 } };      // the year stencils, metres across the road; along it each fills the same share of its year:
 const STENCIL = { foot: 0.8, top: 0.6, low: 1.35 };      // months left free under it and up to its yellow line; where a month is lower than `low` px, every second year is painted, twice as tall
-const LINE_PX = 1.5;        // the yellow line after each full year, px at rest
+const LINE_PX = 1.5;        // the yellow line after each full year: px at rest, up close 10 cm like the others on the road
 
 /* The Cobalt's beauty shot is also the poster. Reference frames (px) and cameras, relative to the parked car. */
 export const POSTER = {
@@ -121,7 +121,7 @@ function rng(seed) { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; 
 
 /* Posts on both shoulders, one every `step` metres (far away, where they melt into the light, every second one): they give the eye a
    measure of the distance. The first stands where no post touches the outline of the Cobalt in the poster; in the wide frame the first
-   one on the left would stand behind the words, there it is left out. One draw call. */
+   two on the left would stand behind the words, there they are left out. One draw call. */
 function markerPosts({ x = 5.5, from = -20, to = -720, step = 11 } = {}) {
   const parts = [[0, 0.3, "#e9ecf2"], [0.3, 0.66, "#e9ecf2"], [0.66, 0.84, "#0d1017"], [0.84, 1.02, "#e9ecf2"]], w = 0.075, d = 0.055, pos = [], nor = [], col = [], c = new THREE.Color();
   const quad = (a, b, e, f, n, k) => { [a, b, e, a, e, f].forEach((v) => { const foot = 0.42 + 0.58 * smooth(-0.05, 0.42, v[1]); pos.push(...v); nor.push(...n); col.push(k.r * foot, k.g * foot, k.b * foot); }); };
@@ -141,8 +141,8 @@ function markerPosts({ x = 5.5, from = -20, to = -720, step = 11 } = {}) {
     mesh.setMatrixAt(i, M.compose(new THREE.Vector3(side * x, -0.02, zs[i >> 1]), Q.setFromEuler(E.set((r() - 0.5) * 0.05, side * -0.12, (r() - 0.5) * 0.05)), one));
   }
   mesh.frustumCulled = false; mesh.name = "posts";
-  const first = new THREE.Matrix4(), none = new THREE.Matrix4().makeScale(0, 0, 0); mesh.getMatrixAt(0, first);
-  return { mesh, tall(on) { mesh.setMatrixAt(0, on ? first : none); mesh.instanceMatrix.needsUpdate = true; } };
+  const near = [0, 2].map((i) => { const m = new THREE.Matrix4(); mesh.getMatrixAt(i, m); return m; }), none = new THREE.Matrix4().makeScale(0, 0, 0);
+  return { mesh, tall(on) { near.forEach((m, k) => mesh.setMatrixAt(2 * k, on ? m : none)); mesh.instanceMatrix.needsUpdate = true; } };
 }
 
 /* The country beside the road (js/stage/land.js), as it looks along the road through a long lens: whole trees on the horizon, small and far.
@@ -214,7 +214,7 @@ export async function mount({ el, QN, mode }) {
   const hook = hooks.hero = {
     ready: stage.ready,
     info: stage.info,
-    state: () => ({ view, visit, months: S.months, monthsMY: S.monthsMY, carZ: built ? cobalt.group.position.z : carZ(targetM(S)), over: S.over, bad: S.bad, moving: stage.moving(), lit: litU, litMY: litM, lang: S.lang, sample: sampleK, monthPx, painted: labelItems.filter((it, i) => labels.alpha(i) > 0.5).map((it) => it.k), plates: plates.map((p) => p && p.mesh.userData.text) }),
+    state: () => ({ view, visit, months: S.months, monthsMY: S.monthsMY, carZ: built ? cobalt.group.position.z : carZ(targetM(S)), over: S.over, bad: S.bad, moving: stage.moving(), lit: litU, litMY: litM, lang: S.lang, sample: sampleK, monthPx, painted: labelItems.filter((it) => it.on > 0.5).map((it) => it.k), plates: plates.map((p) => p && p.mesh.userData.text) }),
     manual: (on) => stage.manual(on),
     tick: (ms) => stage.tick(ms)
   };
@@ -269,13 +269,13 @@ export async function mount({ el, QN, mode }) {
   }
   function placeLabels() {
     const L = LABEL[labelKind], u = uz.mesh.material.uniforms.uMark.value, m = my.mesh.material.uniforms.uMark.value;
-    u.y = m.y = 0.5 * PITCH * clamp(LINE_PX / monthPx, 0.17, 1);
+    u.y = m.y = 0.5 * lerp(0.1, PITCH * clamp(LINE_PX / monthPx, 0.17, 1), film * (1 - visitK));
     u.z = m.w = every > 1 ? 0.12 : L.w + L.gap + 0.12;      // the line runs on under the letters only where they stand between two lines
     labelItems.forEach((it, i) => {
       const lane = it.lit === "u" ? uz : my, near = lane.zAt((it.k - every) * 12 + STENCIL.foot), far = lane.zAt(it.k * 12 - STENCIL.top);
       it.z = (near + far) / 2; it.l = near - far;
-      const on = every === 1 || it.k > 1 && (lastYear - it.k) % 2 === 0;
-      labels.setAlpha(i, on ? clamp(((it.lit === "u" ? litU : litM) - (it.k * 12 - 1.2)) / 1.2) * 0.92 : 0);
+      it.on = every > 1 && (it.k < 2 || (lastYear - it.k) % 2) ? 0 : clamp(((it.lit === "u" ? litU : litM) - (it.k * 12 - 1.2)) / 1.2);
+      labels.setAlpha(i, it.on * 0.92);
     });
     labels.place();
   }
@@ -572,13 +572,13 @@ export async function mount({ el, QN, mode }) {
   function keepInView() {
     if (!typing || !pay || !built) return;
     const seen = vv ? vv.height : window.innerHeight, y0 = window.scrollY, room = parseFloat(css().getPropertyValue("--hh")) || 0;
-    const z = S.bad ? 0 : S.over ? sampleM : S.months, p = restPose(carM), keep = { p: camera.position.clone(), q: camera.quaternion.clone(), m: camera.projectionMatrix.clone(), i: camera.projectionMatrixInverse.clone() };
-    applyPose(camera, restPose(targetM(S))); const box = onScreen(null, { x: -LANE_X, z: carZ(z) }, cobalt.size); applyPose(camera, p);
+    const z = S.bad ? 0 : S.over ? sampleM : S.months, keep = { p: camera.position.clone(), q: camera.quaternion.clone(), m: camera.projectionMatrix.clone(), i: camera.projectionMatrixInverse.clone() };
+    applyPose(camera, restPose(targetM(S))); const box = onScreen(null, { x: -LANE_X, z: carZ(z) }, cobalt.size); restPose(carM);      // (and the scale of the strips back to where the car is)
     camera.position.copy(keep.p); camera.quaternion.copy(keep.q); camera.projectionMatrix.copy(keep.m); camera.projectionMatrixInverse.copy(keep.i); camera.updateMatrixWorld(true);
     if (!box) return;
     const car = el.getBoundingClientRect().top + y0 + box.t, field = pay.getBoundingClientRect().bottom + y0 + 14;
     const low = field - seen, want = Math.max(low, Math.min(y0, car - room - 10));      // the page moves only as far as it must: the field comes first; then the car, under the header
-    if (Math.abs(want - y0) > 6 && want >= 0) window.scrollTo({ top: want, behavior: stage.still ? "auto" : "smooth" });
+    if (Math.abs(want - y0) > 12 && want >= 0) window.scrollTo({ top: want, behavior: stage.still ? "auto" : "smooth" });
   }
   const onVv = () => { window.clearTimeout(vvTimer); vvTimer = window.setTimeout(keepInView, 120); };      // the keyboard is sliding in
   const onFocus = () => { if (!narrow.matches || !touch()) return; typing = true; if (view === "intro") toRest(); onVv(); };
