@@ -16,6 +16,7 @@ import {
   lookPose, applyPose, ease, clamp, lerp, smooth, token
 } from "./core.js";
 import { loadCar } from "./cars.js";
+import { loadLand, treeLine, groupsOf, hedgeOf, cotton, rng } from "./land.js";
 
 /* Metres. x: + is the viewer's side of the road. z: the first year begins at 0, later years lie toward -Z (screen right). */
 const PITCH = 0.70, GAP = 0.15;                    // one slab = one year (the module of the first screen)
@@ -49,94 +50,30 @@ function widenGlow(material) {
   material.needsUpdate = true;
 }
 
-/* The land beside the road, as in the owner's road illustration: a field of cotton in rows up to a line of poplars and
-   mulberry trees. Two draw calls. Everything is placed by one seeded random row, so the poster equals the live frame. */
-function plantAtlas() {                       // four little pictures side by side: two clumps of leaves, two open bolls
-  const S = 128, c = document.createElement("canvas"); c.width = S * 4; c.height = S;
-  const g = c.getContext("2d"), leaf = (x, y, r, a, col) => { g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = col; g.beginPath(); g.moveTo(0, -r); g.quadraticCurveTo(r * 0.75, -r * 0.2, 0, r); g.quadraticCurveTo(-r * 0.75, -r * 0.2, 0, -r); g.fill(); g.restore(); };
-  const tones = ["#0f1c24", "#14262d", "#1a3036", "#21393f", "#2a454b"];
-  let q = 5; const rnd = () => (q = (q * 48271) % 2147483647) / 2147483647;
-  for (const k of [0, 1]) for (let i = 0; i < 46; i++) {
-    const t = i / 45, w = 0.42 * (1 - 0.35 * t), x = S * (k + 0.5 + (rnd() * 2 - 1) * w * 0.8), y = S * (0.86 - 0.62 * t + (rnd() - 0.5) * 0.12);
-    leaf(x, y, S * (0.10 + 0.07 * rnd()), (rnd() - 0.5) * 2.4, tones[Math.min(4, Math.floor(t * 3.4 + rnd() * 1.6))]);
-  }
-  for (const k of [2, 3]) {
-    const cx = S * (k + 0.5), cy = S * 0.5, n = k === 2 ? 4 : 3;
-    g.fillStyle = "#33303f"; for (let i = 0; i < 4; i++) leaf(cx + (i - 1.5) * S * 0.11, cy + S * 0.24, S * 0.19, (i - 1.5) * 0.55, "#2d2c3a");
-    for (let i = 0; i < n; i++) {
-      const a = -Math.PI / 2 + (i - (n - 1) / 2) * (k === 2 ? 1.15 : 1.35), x = cx + Math.cos(a) * S * 0.17, y = cy + Math.sin(a) * S * 0.11, r = S * 0.215;
-      const gr = g.createRadialGradient(x - r * 0.1, y - r * 0.45, r * 0.1, x, y, r); gr.addColorStop(0, "#f0eef4"); gr.addColorStop(0.55, "#d3d3e2"); gr.addColorStop(1, "#9a9dbb");
-      g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
-    }
-  }
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = true; return t;
-}
+/* The country beside the road (js/stage/land.js), seen across it: rows of cotton up to the hedge, behind it poplars, mulberry trees and two houses on
+   an arc around the middle of the years, on both sides of the picture's middle, wide enough for both cameras. Two draw calls. */
 const LAND = 124;                             // metres from the middle of the years to the trees
-function countryside(scene, midZ) {
-  let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
-
-  const pos = [], look = [];                  // look: size in metres, which picture, brightness
-  for (let x = 118; x > 7.6; x -= 0.96 * (1 + (x - 8) * 0.012)) {
-    const d = x - 8, step = 0.46 + d * 0.011, open = [];
-    for (let z = midZ - 118; z < midZ + 24 + d * 0.6; z += step) {
-      const zz = z + (rnd() - 0.5) * step * 0.7, tall = 0.62 + rnd() * 0.34;
-      if (Math.hypot(x, zz - midZ) > LAND - 3) continue;                                 // the trees stand here
-      pos.push(-x + (rnd() - 0.5) * 0.3, tall * 0.42, zz); look.push(tall * 1.15, rnd() < 0.5 ? 0 : 1, 0.8 + rnd() * 0.35);
-      const ripe = 0.30 + 0.62 * (0.5 + 0.5 * Math.sin(z * 0.19 + x * 0.7) * Math.sin(z * 0.043 + x * 0.21));      // some plants are open, some not yet
-      for (let i = 0; i < 2; i++) if (rnd() < ripe) open.push([-x + 0.12 + (rnd() - 0.5) * 0.3, tall * (0.45 + rnd() * 0.5), zz + (rnd() - 0.5) * step, 0.15 + rnd() * rnd() * 0.15]);
+const LAND_AIR = { near: 30, far: 120, most: 0.66, tall: 6.5, top: 0.40, mist: "#444870", glow: "#75638a", wide: 46 };
+function countryside(stage, soil, midZ) {
+  const arc = (k) => (t) => { const a = (3 + t / LAND * 57.3) * Math.PI / 180; return a > 3.08 ? null : { x: -LAND * k * Math.sin(a), z: midZ - LAND * k * Math.cos(a), tall: 9 }; };      // t: metres from the far end of the road
+  const line = treeLine(soil, { seed: 11, eye: [28, midZ], air: LAND_AIR, order: 0.2, place(add, r) {
+    groupsOf(add, r, { from: 0, to: 400, line: arc(1.16), gap: [3, 15], far: 0.45, houses: 0, poles: 0, size: [0.60, 0.92] });      // pale trees far behind
+    hedgeOf(add, r, { from: 0, to: 400, line: arc(1.10), high: () => 4.6, far: 0.34 });
+    groupsOf(add, r, { from: 6, to: 400, line: arc(1), gap: [6, 26], houses: 3, poles: 0.12 });
+    hedgeOf(add, r, { from: 0, to: 400, line: arc(0.985), high: () => 2.7, behind: -4 });
+  } });
+  const r = rng(7), plants = [];
+  for (let x = 119; x > 7.5; x -= 0.98 * (1 + (x - 8) * 0.010)) {
+    const step = 0.50 + (x - 8) * 0.0085, reach = Math.sqrt(Math.max(0, (LAND - 3.5) ** 2 - x * x));
+    for (let z = -reach + r() * step; z < reach; z += step) {
+      const ripe = 0.50 + 0.34 * Math.sin(z * 0.19 + x * 0.7) * Math.sin(z * 0.043 + x * 0.21), k = r();      // some patches are open, some not yet
+      plants.push([-x + (r() - 0.5) * 0.3, midZ + z + (r() - 0.5) * step * 0.7, 0.74 + r() * 0.32 + (x - 8) * 0.0022, k < ripe * 0.5 ? 0 : k < ripe ? 2 : 1, 0.84 + r() * 0.28, 0]);
     }
-    open.forEach((o) => { pos.push(o[0], o[1], o[2]); look.push(o[3], rnd() < 0.5 ? 2 : 3, 0.82 + rnd() * 0.24); });
   }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("aLook", new THREE.Float32BufferAttribute(look, 3));
-  const field = new THREE.Points(g, new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, fog: false, uniforms: { uPx: { value: 1000 }, map: { value: plantAtlas() } },
-    vertexShader: `attribute vec3 aLook; uniform float uPx; varying vec3 vL; varying float vD; void main() { vec4 p = modelViewMatrix * vec4( position, 1.0 ); gl_Position = projectionMatrix * p;
-      float s = aLook.x * uPx / - p.z; gl_PointSize = max( s, 2.0 ); vL = vec3( aLook.yz, min( s / 2.0, 1.0 ) ); vD = - p.z; }`,
-    fragmentShader: `uniform sampler2D map; varying vec3 vL; varying float vD;
-      void main() { vec4 c = texture2D( map, vec2( ( vL.x + 0.02 + gl_PointCoord.x * 0.96 ) * 0.25, 1.0 - gl_PointCoord.y ) );
-        float far = smoothstep( 34.0, 150.0, vD ); vec3 col = mix( c.rgb * vL.y * ( vL.x > 1.5 ? 0.94 : 0.84 ), vec3( 0.255, 0.262, 0.390 ), far * 0.55 );
-        gl_FragColor = vec4( col, c.a * vL.z * ( vL.x > 1.5 ? 0.92 - 0.55 * far : 1.0 - 0.35 * far ) ); }`
-  }));
-  field.frustumCulled = false; field.renderOrder = 0.4; scene.add(field);
-  field.onBeforeRender = (r, sc, cam) => { field.material.uniforms.uPx.value = r.domElement.height / 2 * cam.projectionMatrix.elements[5]; };
-
-  /* the far edge of the field, on an arc around the years. az: degrees from the end of the road; t, y: metres along and up */
-  const P = [], C = [], col = new THREE.Color(), R = LAND;
-  const at = (az, t, y) => { const a = az * Math.PI / 180, r = R; return [-r * Math.sin(a) + t * Math.cos(a), y, midZ - r * Math.cos(a) - t * Math.sin(a)]; };
-  const put = (az, pts, css, alpha = 1, foot = 0) => {
-    col.set(css); const cx = pts.reduce((q, p) => q + p[0], 0) / pts.length, cy = pts.reduce((q, p) => q + p[1], 0) / pts.length;
-    const v = (p) => { P.push(...at(az, p[0], p[1])); C.push(col.r, col.g, col.b, alpha * (foot ? smooth(-0.1, foot, p[1]) : 1)); };
-    pts.forEach((p, i) => { v([cx, cy]); v(p); v(pts[(i + 1) % pts.length]); });
-  };
-  const wobble = (n, f) => Array.from({ length: n }, (_, i) => f(i / n * 2 * Math.PI, 0.9 + 0.2 * rnd()));
-  const poplar = (az, t, h, css) => { const w = h * (0.085 + rnd() * 0.03); put(az, wobble(16, (a, k) => { const y = 0.54 - 0.46 * Math.cos(a), s = Math.sin(a); return [t + s * w * k * Math.pow(Math.sin(Math.PI * Math.pow(y, 0.72)), 0.6), y * h]; }), css); put(az, [[t - 0.12, 0], [t + 0.12, 0], [t + 0.1, h * 0.2], [t - 0.1, h * 0.2]], css); };
-  const round = (az, t, h, w, css) => {      // a mulberry tree: a lumpy crown on a short trunk
-    const p1 = rnd() * 6, p2 = rnd() * 6, k = (a) => 1 + 0.07 * Math.sin(3 * a + p1) + 0.05 * Math.sin(5 * a + p2) + 0.03 * Math.sin(9 * a + p1);
-    put(az, wobble(30, (a) => [t + Math.sin(a) * w * 0.5 * k(a), h * 0.6 - Math.cos(a) * h * 0.4 * k(a)]), css); put(az, [[t - 0.16, 0], [t + 0.16, 0], [t + 0.12, h * 0.4], [t - 0.12, h * 0.4]], css);
-  };
-  const FAR = "#333b62", MID = "#232c50", NEAR = "#1b2342", LAMP = "#e9b87c", step = 180 / Math.PI / R;       // degrees per metre
-  for (let az = 5; az < 150; az += 2 + rnd() * 7) {                                          // pale trees far behind
-    const n = 1 + Math.floor(rnd() * 5), tall = 5.5 + rnd() * 3.5; let t = 0;
-    if (rnd() < 0.7) for (let i = 0; i < n; i++) { poplar(az, t, tall * (0.7 + rnd() * 0.4), "#454b78"); t += 1.6 + rnd() * 1.8; } else round(az, 0, 4 + rnd() * 1.5, 7 + rnd() * 4, "#454b78");
-  }
-  for (const [css, base, amp, sd] of [[FAR, 2.3, 1.0, 1.3], [NEAR, 1.15, 0.55, 4.1]]) {      // two low hedges
-    const f = (j) => base + amp * (Math.sin(j * 0.11 + sd) * 0.5 + Math.sin(j * 0.29 + sd * 2) * 0.3 + Math.sin(j * 0.61 + sd) * 0.2);
-    for (let i = 0; i < 330; i++) { const w = 0.45 / step; put(4 + i * 0.45, [[0, 0], [w, 0], [w, f(i + 1)], [0, f(i)]], css, 1, 0.8); }
-  }
-  for (let az = 9; az < 150; az += 9 + rnd() * 10) {                                         // small groups of trees with wide gaps, as in the owner's picture
-    const n = 2 + Math.floor(rnd() * 2.4), tall = 5.2 + rnd() * 3.6;
-    if (rnd() < 0.72) { let t = 0; for (let i = 0; i < n; i++) { poplar(az, t, tall * (0.72 + rnd() * 0.34), i % 2 ? NEAR : MID); t += 1.5 + rnd() * 1.5; } }
-    else for (let i = 0; i < n; i++) round(az, i * (3.6 + rnd() * 1.6), 3.0 + rnd() * 1.3, 3.6 + rnd() * 1.6, i % 2 ? NEAR : MID);
-  }
-  for (const [az, k] of [[46, 1], [92, 0.86]]) {                                             // two farm houses, somebody is at home
-    put(az, [[-4.4, 0], [4.4, 0], [4.4, 2.2], [3.3, 3.3], [-3.3, 3.3], [-4.4, 2.2]].map((p) => [p[0] * k, p[1] * k]), NEAR);
-    for (const t of [1.0, 2.2]) put(az, [[t, 0.95], [t + 0.6, 0.95], [t + 0.6, 1.65], [t, 1.65]].map((p) => [p[0] * k, p[1] * k]), LAMP, 0.9);
-  }
-  const lg = new THREE.BufferGeometry(); lg.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); lg.setAttribute("color", new THREE.Float32BufferAttribute(C, 4));
-  const line = new THREE.Mesh(lg, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, fog: false, toneMapped: false, side: THREE.DoubleSide }));
-  line.frustumCulled = false; line.renderOrder = 0.2; scene.add(line);
-  return (front) => [field, line].forEach((o) => { o.scale.z = front ? -1 : 1; o.position.z = front ? 2 * midZ : 0; });      // it is planted for one side of the view only: mirrored for the camera that looks from the front
+  const field = cotton(soil, plants, { air: LAND_AIR, near: 0.92, far: 0.80, quiet: [30, 110], tint: "#e4eaf2", order: 0.4 });
+  stage.scene.add(line.mesh, field.points);
+  field.points.onBeforeRender = (rn) => field.setHeight(rn.domElement.height);      // the poster is drawn in its own size
+  return () => {};                            // the land stands on both sides of the middle: nothing to turn for the other camera
 }
 
 export async function mount({ el, QN, mode, first = true }) {
@@ -167,6 +104,7 @@ export async function mount({ el, QN, mode, first = true }) {
   let make;
   try { make = await loadCar("cobalt"); } catch (e) { stage.destroy(); if (hooks.road === hook) delete hooks.road; throw e; }
   if (dead) return { destroy };
+  const soil = await loadLand(stage); if (dead) return { destroy };
 
   /* ── scene ── */
   let kind = "l";                             // which of the two cameras; set from the style sheet
@@ -176,7 +114,7 @@ export async function mount({ el, QN, mode, first = true }) {
   world.ground.material.fragmentShader = world.ground.material.fragmentShader.replace("gl_FragColor = vec4( col, 1.0 );",     // the land ends behind the line of trees: from there on the glow of the sky
     `if ( length( vW.xz - vec2( 0.0, ${midZ.toFixed(2)} ) ) > ${LAND.toFixed(1)} ) discard; gl_FragColor = vec4( col, 1.0 );`);
 
-  const turnLand = countryside(scene, midZ);
+  const turnLand = countryside(stage, soil, midZ);
   const car = make(); car.group.rotation.y = Math.PI; scene.add(car.group);
   const half = car.size.length / 2;
   car.group.children.forEach((m) => { if (m.renderOrder === 4) m.material.color.set("#ffd9a0"); });      // on dark asphalt the shared light pool looks grey: warmer here

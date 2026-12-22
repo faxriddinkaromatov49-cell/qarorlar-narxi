@@ -515,66 +515,8 @@ export function createDuskWorld(stage, opts = {}) {
   };
 }
 
-function silhouetteBand(stage) {
-  const R = 620, r = rng(20261222), pos = [], col = [], lp = [], ls = [];
-  const dark = rgb01("#141a31");
-  const at = (az, t, y, dist) => { const a = az * Math.PI / 180, d = dist || R; return [d * Math.sin(a) + t * Math.cos(a), y, -d * Math.cos(a) + t * Math.sin(a)]; };
-  /* polygon given in (tangent metres, height metres); alpha grows out of the ground mist */
-  function poly(az, pts, alpha, dist) {
-    const cx = pts.reduce((s, p) => s + p[0], 0) / pts.length, cy = pts.reduce((s, p) => s + p[1], 0) / pts.length;
-    const push = (p) => { pos.push(...at(az, p[0], p[1], dist)); col.push(dark[0], dark[1], dark[2], alpha * smooth(0.0, 5.0, p[1] + 0.6)); };
-    for (let i = 0; i < pts.length; i++) { push([cx, cy]); push(pts[i]); push(pts[(i + 1) % pts.length]); }
-  }
-  const poplar = (az, h, w, a, d) => poly(az, [[-0.26 * w, 0], [0.26 * w, 0], [0.5 * w, 0.34 * h], [0.4 * w, 0.7 * h], [0.12 * w, 0.95 * h], [0, h], [-0.12 * w, 0.95 * h], [-0.4 * w, 0.7 * h], [-0.5 * w, 0.34 * h]], a, d);
-  const box = (az, w, h, a, d, t0 = 0) => poly(az, [[t0 - w / 2, 0], [t0 + w / 2, 0], [t0 + w / 2, h], [t0 - w / 2, h]], a, d);
-  const skip = (n) => { while (n--) r(); };      // places left empty on purpose; the numbers are still drawn, so the rest of the skyline stands where it stood
-  const light = (az, t, y, s, d) => { lp.push(...at(az, t, y, d)); ls.push(s); };
-  const clear = (az) => Math.abs(az) > 1.5;     // the road corridor stays open
-  /* far, pale layer first (drawn first), then the nearer, darker one */
-  for (let i = 0; i < 80; i++) {
-    const az0 = (r() * 2 - 1) * 180, d = R * 1.45, n = 2 + Math.floor(r() * 7), step = (9 + r() * 6) / d * 180 / Math.PI;
-    for (let k = 0; k < n; k++) {
-      const az = az0 + k * step; if (!clear(az)) continue;
-      if (r() < 0.75) poplar(az, 19 + r() * 14, 6 + r() * 3, 0.4, d); else skip(12);
-    }
-  }
-  for (let i = 0; i < 70; i++) {
-    let az = (r() * 2 - 1) * 180; if (!clear(az)) continue;
-    const kind = r(), a = 0.82;
-    if (kind < 0.55) {              // a row of poplars
-      const n = 3 + Math.floor(r() * 8), step = (7 + r() * 5) / R * 180 / Math.PI;
-      for (let k = 0; k < n; k++) { const z = az + k * step; if (clear(z)) poplar(z, 17 + r() * 12, 5 + r() * 2.2, a); }
-    } else if (kind < 0.8) {       // low buildings, some with a lit window
-      const n = 1 + Math.floor(r() * 3);
-      for (let k = 0; k < n; k++) {
-        const w = 22 + r() * 46, h = 6 + r() * 8, z = az + k * (w + 6) / R * 180 / Math.PI; if (!clear(z)) continue;
-        box(z, w, h, a); if (r() < 0.5) box(z, w * 0.4, h + 3 + r() * 3, a, R, (r() - 0.5) * w * 0.4);
-        if (r() < 0.7) light(z, (r() - 0.5) * w * 0.7, h * (0.35 + r() * 0.3), 0.8 + r() * 0.6);
-      }
-    } else if (kind < 0.93) {      // lamp posts along a far road
-      const n = 3 + Math.floor(r() * 5), step = 46 / R * 180 / Math.PI;
-      for (let k = 0; k < n; k++) { const z = az + k * step; if (!clear(z)) continue; box(z, 0.9, 12, a); poly(z, [[-0.4, 11.3], [5, 11.3], [5, 12], [-0.4, 12]], a); light(z, 4.6, 11.4, 1.5); }
-    } else skip(12);
-  }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-  geo.setAttribute("color", new THREE.Float32BufferAttribute(col, 4));
-  const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, fog: false, toneMapped: false, side: THREE.DoubleSide }));
-  mesh.frustumCulled = false; mesh.renderOrder = -150;
-  const lg = new THREE.BufferGeometry();
-  lg.setAttribute("position", new THREE.Float32BufferAttribute(lp, 3));
-  lg.setAttribute("aSize", new THREE.Float32BufferAttribute(ls, 1));
-  const lights = new THREE.Points(lg, new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false,
-    uniforms: { uPx: { value: 1 } },
-    vertexShader: /* glsl */`attribute float aSize; uniform float uPx; void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 ); gl_PointSize = aSize * uPx; }`,
-    fragmentShader: /* glsl */`void main() { float d = length( gl_PointCoord - 0.5 ) * 2.0; float a = exp( - d * d * 5.0 ) * ( 1.0 - smoothstep( 0.8, 1.0, d ) ); gl_FragColor = vec4( vec3( 1.0, 0.80, 0.52 ) * a, 1.0 ); }`
-  }));
-  lights.frustumCulled = false; lights.renderOrder = -149;
-  const px = () => { lights.material.uniforms.uPx.value = stage.size.dpr * Math.max(3.2, stage.size.h / 150); };
-  px(); stage.onResize(px);
-  return { mesh, lights };
-}
+/* The far band of the first version (cones and boxes) is gone: the trees, hedges, houses and fields of all scenes are js/stage/land.js. */
+function silhouetteBand() { return { mesh: new THREE.Group(), lights: new THREE.Group() }; }
 
 /* ───────────────────────── slab lane ───────────────────────── */
 export function createSlabLane(opts = {}) {

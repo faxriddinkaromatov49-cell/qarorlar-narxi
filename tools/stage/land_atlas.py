@@ -356,7 +356,7 @@ def boll(c, x, y, q, open_=4):
         for lx, ly, lr in lobes:
             rr = lr * q * k; ox, oy = x + (lx + 0.06 * i) * q, y + (ly - 0.10 * i) * q
             c.poly([(ox + math.cos(t * math.pi / 6) * rr, oy + math.sin(t * math.pi / 6) * rr * 0.95) for t in range(12)], col)
-    for lx in (-0.26, 0.28): c.leaf(x + lx * q, y + 0.10 * q, q * 0.62, q * 0.10, math.pi / 2 + lx * 0.7, "#8586a6")
+    c.leaf(x + 0.02 * q, y + 0.42 * q, q * 0.50, q * 0.09, math.pi / 2, "#9a9bb6")
 
 
 def cotton(name, seed, w, h, bolls, above=False):
@@ -407,7 +407,7 @@ def cotton_row(name, seed, w, h):
     st = sorted(((r.random() ** 0.8, r.uniform(0, w)) for _ in range(int(w * H * 0.085))), key=lambda q: q[0] + r.gauss(0, 0.12))
     for u, x in st:
         c.leaf(x, base - top(x) * u, r.uniform(4, 7.5), r.uniform(2.4, 4.2), r.uniform(-1.2, 1.2), COTTON[max(0, min(4, int(0.3 + 2.4 * u + r.gauss(0, 0.6))))])
-    n = int(w / 11)
+    n = int(w / 15)
     for i in range(n):
         x = (i + r.random()) * w / n; u = 0.30 + 0.66 * r.random() ** 0.7; q = r.uniform(2.0, 3.3)
         y = base - top(x) * u
@@ -489,7 +489,7 @@ def paint():
     add(hedge("hedge2", 13, 512, 76, 60, [(80, 0.18, 30), (170, 0.50, 40), (215, 0.24, 30), (330, 0.14, 36), (420, 0.42, 34)]))
     add(hedge("hedge3", 31, 512, 76, 60, [(110, 0.20, 46), (200, 0.10, 22), (290, 0.30, 30), (350, 0.50, 32), (440, 0.18, 30)]))
     add(house("house1", 2, 264, 104, 0)); add(house("house2", 8, 236, 104, 1)); add(pole("pole", 6, 220))
-    add(cotton("cotton1", 4, 160, 156, 10)); add(cotton("cotton2", 9, 160, 150, 8)); add(cotton("cotton3", 15, 152, 156, 12))
+    add(cotton("cotton1", 4, 160, 156, 9)); add(cotton("cotton2", 9, 160, 150, 2)); add(cotton("cotton3", 15, 152, 156, 5))
     add(cotton("above1", 19, 204, 112, 11, True)); add(cotton("above2", 26, 204, 112, 8, True))
     add(cotton_row("row", 12, 1024, 40))
     pics["strip"] = strip("strip", pics, W, 168)
