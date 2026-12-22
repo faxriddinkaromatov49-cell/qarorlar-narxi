@@ -16,7 +16,6 @@ def skin(chart, poly, material, name, lipped=dict(), **k):
     for i, p in enumerate(polys(poly)): skins.append((Skin(chart, p, material, f"{name}{i or ''}", **k), lipped))
 def fl(chart, *names): return [chart.flat(C[n]) if isinstance(n, str) else chart.flat(n) for n in names]
 def rev(a): return a[::-1]
-def axis(P): P = np.array(P, float); P[:, 0] = 0; return P     # the same point on the middle line
 
 # ───────── lines on the body that several parts share (3D points) ─────────
 def arch(zc, r=.350, a0=-25, a1=205, n=60): t = np.radians(np.linspace(a0, a1, n)); return np.stack([np.full(n, .84), YW + r * np.sin(t), zc + r * np.cos(t)], 1)
@@ -95,7 +94,6 @@ strip_y = np.array([[0, .5525], [.025, .5532], [.045, .5560], [.065, .5588], [.0
 strip3 = lambda dy: smooth(FRONT.flat(FRONT.lift(FRONT.flat(np.stack([strip_y[:, 0], strip_y[:, 1] + dy, 2.148 - .42 * strip_y[:, 0] ** 2], 1)))), .0004)
 chrome_low, chrome_top = strip3(-.007), strip3(.008)
 under = smooth(FRONT.flat(np.concatenate([C["under"], [[-.09, .54, 2.151]]])), .001); under = under[under[:, 0] > .002]; under = np.concatenate([under, [[0, under[-1, 1]]]])
-fzz = np.linspace(0, 1.45, 60); fbot = np.stack([fzz, np.full(60, -.33)], 1)
 def floor_front(dy): P = np.stack([np.r_[0, .2, .4, .55, .65, .72, .77, .80], np.full(8, .0), np.r_[2.14, 2.12, 2.06, 1.97, 1.86, 1.75, 1.62, 1.45]], 1); P[:, 1] = shape.floor(P[:, 2]) + dy; return smooth(FRONT.flat(P), .001)
 bot = floor_front(.004); lo_lamp = np.concatenate([smooth(fl(FRONT, C["lampLow"])[0], .001)])
 bump = np.concatenate([bot, [[1.6, bot[-1, 1]], [1.6, .10]], smooth(fl(FRONT, C["fbLine"])[0]), smooth(fl(FRONT, C["lampRear"][4:])[0]), lo_lamp[lo_lamp[:, 0] > chrome_low[-1, 0]], rev(chrome_low[chrome_low[:, 0] > under[0, 0]]), under])
@@ -282,10 +280,11 @@ t = np.linspace(0, 2 * np.pi, 16, endpoint=False); V, F = sweep(np.stack([-.36 +
 WH = [[s * t / 2, YW, z] for z, t in ((ZF, 1.462), (ZR, 1.461)) for s in (1, -1)]
 print("all", car.triangles(), round(time.time() - T0, 1), "s")
 if __name__ == "__main__":
-    import pickle; car.bake(rays=32 if "--fast" in sys.argv else 96)
+    car.bake(rays=32 if "--fast" in sys.argv else 192)
     out = os.path.join(HERE, "../../../3d/saga.glb"); raw = os.path.join(tempfile.mkdtemp(), "raw.glb")
     car.write(raw, dict(lampHead=[.585, .685, 2.06], lampTail=[.60, .87, -2.05], wheelRadius=RT, wheels=[[round(c, 4) for c in w] for w in WH]))
-    print("size", carkit.pack(raw, out) / 1024, "KB", round(time.time() - T0, 1), "s"); pickle.dump((car.parts, WH), open("/tmp/K1/car.pkl", "wb")) if os.path.isdir("/tmp/K1") else None
+    print("size", carkit.pack(raw, out) / 1024, "KB", round(time.time() - T0, 1), "s")
+    if "--dump" in sys.argv: import pickle; pickle.dump((car.parts, WH), open(sys.argv[sys.argv.index("--dump") + 1], "wb"))      # for previews without a browser
     from collections import Counter; c = Counter()
     for p in car.parts: c[p["name"].rstrip("0123456789").replace("-r", "")] += len(p["F"]) * (4 if p["wheel"] else 1)
     print(", ".join(f"{k} {v}" for k, v in c.most_common(60)))
