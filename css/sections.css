@@ -22,6 +22,7 @@
 .spread p{margin:0}
 .how-h,.h-small,.dc-title,.finding h3,.tl-find h3{font-family:var(--f-c);font-size:clamp(1.5rem,2.3vw,2rem);line-height:1.08}
 .muted{color:var(--ink-2)}
+:where(.kf,.how,.why,.next-study,#mashina,#hozir,#qarorlar,#usul,#loyiha,.foot) :where(p,li,dd,.kf-p,.ns-p){text-wrap:pretty}
 
 /* Raqam belgisi: natija shu yerda turadi. Oq plastinka, ichkarida ingichka qora hoshiya. */
 .kf-n,.dc-n{width:max-content;max-width:100%;margin:0;border-radius:var(--r-plate);background:var(--belgi);color:var(--asfalt);
@@ -152,11 +153,15 @@
 .share-key span{display:flex;align-items:center;gap:var(--s2)}
 .share-key .dot{width:12px;height:12px;border:2.5px solid var(--ink-2);border-radius:50%;background:var(--ink-2)}
 .share-key .dot.hollow{background:none}
-.linewrap{position:relative}
+.linewrap{position:relative;container-type:inline-size}
 #chart-share{width:100%;height:auto;overflow:visible;font-family:var(--f-ui);font-variant-numeric:tabular-nums}
 #chart-share text{fill:var(--ink-2);font-size:14px}
 #chart-share .ytitle{fill:var(--ink);font-weight:600}
-#chart-share .lbl{fill:var(--ink);font-size:15px;font-weight:800}
+#chart-share .ann{font-size:13px}
+#chart-share .lbl{fill:var(--ink);font-size:15px;font-weight:600}
+@container (max-width:519px){#chart-share .lbl,#chart-share .ytitle{font-size:13px}}
+/* app.js grafikni 300 px dan tor chizmaydi: undan tor joyda u kichrayadi, harf shuncha kattalashtiriladi. */
+@container (max-width:299px){#chart-share text,#chart-share .ann,#chart-share .lbl,#chart-share .ytitle{font-size:15.6px}}
 #chart-share .hit{cursor:pointer;outline:none}
 #chart-share .hit:hover{stroke:var(--tuman);stroke-width:2}
 #chart-share .hit:focus-visible{stroke:var(--chiziq);stroke-width:3}
@@ -168,7 +173,7 @@
 #table-share th{color:var(--ink-2);font-weight:600;font-size:.9375rem}
 /* Ish holati: ramkali kichik belgi */
 .status{max-width:none;margin:var(--s7) 0 0;padding:var(--s4) var(--s5);border:var(--bw) solid var(--osmon-4);border-radius:var(--r-input);color:var(--ink-2);font-family:var(--f-ui);font-size:1rem;line-height:1.5}
-#mashina .status{margin-top:var(--gap-s)}
+#mashina .status{width:calc((100% - var(--ust))*7/12);margin:var(--s8) 0 0 auto}
 
 /* ---------- 2026 yil ---------- */
 .news{margin:var(--s7) 0 0;padding:0;list-style:none}
@@ -181,7 +186,8 @@
 .news-src a{color:var(--ink)}
 
 /* ---------- 10 ta qaror ---------- */
-#delay-h{max-width:24ch;margin-bottom:var(--s6)}
+#qarorlar>.wrap{padding-top:var(--s7)}
+#delay-h{max-width:32ch;margin-bottom:var(--s6)}
 .tl-lead{font-family:var(--f-ui);font-weight:600;font-size:clamp(1.125rem,1.7vw,1.3125rem);line-height:1.45}
 .demo-top{max-width:none;margin:0;padding:var(--s2) var(--s4);background:var(--chiziq);color:var(--asfalt);font-family:var(--f-ui);font-weight:800;font-size:1rem;text-align:center}
 .demo-banner{max-width:none;margin:var(--s6) 0 0;padding:var(--s4) var(--s5);border:var(--bw) solid var(--chiziq);border-radius:var(--r-input);font-family:var(--f-ui);font-size:1rem;line-height:1.5}
@@ -196,10 +202,10 @@
 .dc-key span,.tl-key span{display:flex;align-items:center;gap:var(--s2)}
 .dc-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s8) var(--ust);margin:0;padding:0;list-style:none}
 .dc{display:flex;flex-direction:column;min-width:0}
-.dc-fig{position:relative;overflow:hidden;border:solid var(--osmon-4);border-width:var(--bw) var(--bw) 0;border-radius:var(--r-panel) var(--r-panel) 0 0;background:var(--asfalt)}
+.dc-fig{--etak:3.4rem;position:relative;overflow:hidden;padding-bottom:var(--etak);border:solid var(--osmon-4);border-width:var(--bw) var(--bw) 0;border-radius:var(--r-panel) var(--r-panel) 0 0;background:var(--asfalt)}
 .dc-img{display:block}
 .dc-img img{width:100%;aspect-ratio:3/2;object-fit:cover}
-.dc-cap-in{position:absolute;inset:auto 0 0;padding:5rem var(--s5) var(--s2);background:linear-gradient(to top,var(--asfalt) 0,rgb(18 21 29/.86) 38%,rgb(18 21 29/.5) 68%,transparent)}
+.dc-cap-in{position:absolute;inset:auto 0 0;padding:4.5rem var(--s5) var(--s1);background:linear-gradient(to top,var(--asfalt) calc(var(--etak) + 2px),rgb(18 21 29/.78) calc(var(--etak) + 2rem),rgb(18 21 29/.4) calc(var(--etak) + 3.6rem),transparent)}
 .dc h4{font-family:var(--f-c);font-size:clamp(1.375rem,2.1vw,1.75rem);line-height:1.1}
 .dc-n{margin-top:var(--s3);padding:.42em .7em .3em;font-size:1.25rem}
 .dc-n b{margin-inline:.06em;font-size:2.1em;line-height:.8}
@@ -209,20 +215,22 @@
 .dc:hover .dc-fig,.dc:hover .dc-bar,.dc:focus-within .dc-fig,.dc:focus-within .dc-bar{border-color:var(--chiziq)}
 /* Yo'ldagi belgilar: vaqt chizig'i va kartalarda bir xil. */
 .seg,.bar{position:absolute;left:var(--a);width:calc(var(--b) - var(--a));background:var(--plita) 0 0/calc(100%/var(--n)) 100%}
-.seg{top:50%;height:16px;translate:0 -50%}
-.seg.open::after,.bar.open::after,.kbar.open::after{content:"";position:absolute;left:100%;top:50%;translate:0 -50%;border:solid transparent;border-width:9px 0 9px 10px;border-left-color:var(--uz)}
+.seg{top:50%;height:20px;translate:0 -50%}
+.seg.open::after,.bar.open::after,.kbar.open::after{content:"";position:absolute;left:100%;top:50%;translate:0 -50%;border:solid transparent;border-width:10px 0 10px 10px;border-left-color:var(--uz)}
 .seg.soft,.bar.soft,.kbar.soft{background:linear-gradient(90deg,var(--uz) 1.5px,transparent 0 calc(100% - 3.5px),var(--uz) 0 calc(100% - 2px),transparent 0) 0 0/calc(100%/var(--n)) 100%,linear-gradient(var(--uz),var(--uz)) 0 0/100% 1.5px no-repeat,linear-gradient(var(--uz),var(--uz)) 0 100%/100% 1.5px no-repeat}
-.mk{display:block;flex:none;width:15px;height:15px}
+.mk{display:block;flex:none;width:12px;height:12px}
 .rail .mk,.dc-rail .mk{position:absolute;left:var(--x);translate:-50% -50%}
 .dc-rail .mk{top:50%}
-.mk.e{border-radius:50%;background:var(--belgi);box-shadow:0 0 0 3px var(--asfalt)}
-.mk.r{border-radius:2px;background:var(--belgi);box-shadow:0 0 0 3px var(--asfalt)}
-.mk.r.soft{background:var(--asfalt);box-shadow:inset 0 0 0 2px var(--belgi),0 0 0 3px var(--asfalt)}
-.mk.d{width:7px;height:20px;border:1.5px solid var(--ink-2);border-radius:1px;background:var(--asfalt)}
+.mk.e,.mk.r{border-radius:50%;background:var(--belgi)}
+.mk.r{border-radius:2px}
+.rail .mk.e,.rail .mk.r,.dc-rail .mk{outline:2px solid var(--asfalt)}
+.mk.r.soft{background:var(--asfalt);box-shadow:inset 0 0 0 2px var(--belgi)}
+.mk.d{width:6px;height:18px;border:1.5px solid var(--ink-2);border-radius:1px;background:var(--asfalt)}
 .g16{position:absolute;left:var(--x);top:-4px;bottom:-4px;border-left:2px dashed var(--chiziq);translate:-1px 0}
 .g16k{width:0;height:18px;border-left:2px dashed var(--chiziq)}
-.kbar{position:relative;flex:none;width:44px;height:14px;--n:4;background:var(--plita) 0 0/calc(100%/var(--n)) 100%}
-.kbar.open{width:33px;margin-right:11px;--n:3}
+.kbar{position:relative;flex:none;width:44px;height:16px;--n:4;background:var(--plita) 0 0/calc(100%/var(--n)) 100%}
+.kbar.open{width:33px;margin-right:10px;--n:3}
+.kbar.open::after{border-width:8px 0 8px 9px}
 .dc-ax{position:relative;height:1.25rem;margin:var(--s2) 14px 0 8px;color:var(--ink-2);font-family:var(--f-ui);font-size:.875rem;line-height:1.25rem;font-variant-numeric:tabular-nums}
 .dc-ax span{position:absolute;left:var(--x);translate:-50% 0}
 .dc-ax span:first-child{translate:-8px 0}
@@ -232,7 +240,7 @@
 .dc-meta div{display:grid;grid-template-columns:11rem minmax(0,1fr);gap:0 var(--s4);align-items:baseline;padding-block:var(--s2)}
 .dc-meta dt{color:var(--ink-2);font-size:.9375rem}
 .dc-meta dd{margin:0;overflow-wrap:anywhere}
-.dc-go{align-self:flex-start;min-height:44px;margin-top:auto;padding:0;border:0;background:none;font-family:var(--f-ui);font-weight:600;font-size:1rem;text-decoration:underline;text-decoration-color:var(--chiziq);text-decoration-thickness:1.5px;text-underline-offset:.22em;cursor:pointer}
+.dc-go{align-self:flex-start;min-height:44px;margin-top:var(--s1);padding:0;border:0;background:none;font-family:var(--f-ui);font-weight:600;font-size:1rem;text-decoration:underline;text-decoration-color:var(--chiziq);text-decoration-thickness:1.5px;text-underline-offset:.22em;cursor:pointer}
 .dc-go:hover{color:var(--chiziq)}
 .dc-credit{margin-top:var(--s6)}
 .tl-2016{margin:var(--s2) 0 0;color:var(--ink-2);font-family:var(--f-ui);font-size:1rem;line-height:1.5}
@@ -240,7 +248,7 @@
 /* ---------- Vaqt chizig'i ---------- */
 .tl-more{margin-top:var(--s6);border:var(--bw) solid var(--osmon-4);border-radius:var(--r-panel);background:var(--osmon-3)}
 .tl-more>summary{padding:var(--s4) var(--s5);border-radius:var(--r-panel)}
-.tl{--namew:13rem;--col:var(--s5);--chevw:20px;--in:12px;--y:38px;margin:0;padding:0 var(--s5) var(--s5)}
+.tl{--namew:13rem;--col:var(--s5);--chevw:20px;--in:12px;--y:40px;margin:0;padding:0 var(--s5) var(--s5)}
 .tl figcaption{max-width:62ch;margin-bottom:var(--s4);font-family:var(--f-ui);font-weight:600;font-size:1.0625rem;line-height:1.45}
 .tl-key{flex-direction:column;padding:0;list-style:none}
 .tl-key li{display:flex;flex-wrap:wrap;gap:var(--s2) var(--s5)}
@@ -257,27 +265,27 @@
 .tl-name{padding-block:var(--s3);font-family:var(--f-ui);font-size:1.0625rem;line-height:1.3}
 .tl-name b{font-weight:600}
 .tag{margin-left:.4rem;padding:0 .5rem;border:1px dashed var(--ink-2);border-radius:99px;color:var(--ink-2);font-size:.875rem;font-style:normal;white-space:nowrap}
-.tl-track{position:relative;height:62px}
-.tl-track .rail::before{content:"";position:absolute;inset:auto calc(-1*var(--in));top:var(--y);height:26px;translate:0 -50%;border-radius:4px;background:var(--asfalt)}
+.tl-track{position:relative;height:64px}
+.tl-track .rail::before{content:"";position:absolute;inset:auto calc(-1*var(--in));top:var(--y);height:28px;translate:0 -50%;border-radius:4px;background:var(--asfalt)}
 .tl-track .g16{top:0;bottom:0}
 .rail .mk,.bar,.pre{top:var(--y)}
-.bar{height:14px;translate:0 -50%}
+.bar{height:18px;translate:0 -50%}
 .pre{position:absolute;left:var(--a);width:calc(var(--b) - var(--a));border-top:2px dotted var(--ink-2);translate:0 -50%}
-.rail .mk.d.near{translate:calc(-50% - 14px) -50%}
+.rail .mk.d.near{translate:calc(-50% - 13px) -50%}
 .lbl{position:absolute;top:4px;left:var(--x);font-family:var(--f-ui);font-size:.9375rem;font-weight:600;line-height:1.2;white-space:nowrap}
 .tl-track .lbl{padding-inline:2px;background:var(--osmon-3)}
 .lbl.end{translate:-100% 0}
 .rail.empty .muted{position:absolute;top:var(--y);left:var(--s2);translate:0 -50%;font-family:var(--f-ui);font-size:.9375rem}
 .chev{justify-self:center;width:9px;height:9px;border:solid var(--chiziq);border-width:0 2.5px 2.5px 0;rotate:45deg;transition:rotate .16s var(--ease)}
 .tl-btn[aria-expanded="true"] .chev{rotate:-135deg}
-.tl-card{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s5) var(--s6);margin-bottom:var(--s5);padding:var(--s5);border-radius:var(--r-input);background:var(--osmon-1);animation:ochil .22s var(--ease)}
+.tl-card{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,5fr) minmax(0,4fr);gap:var(--s5) var(--s6);margin-bottom:var(--s5);padding:var(--s5);border-radius:var(--r-input);background:var(--osmon-1);animation:ochil .22s var(--ease)}
 .tl-card h4{margin-bottom:var(--s2);color:var(--ink-2);font-size:.9375rem;font-weight:600;line-height:1.35}
-.tl-card p{margin:0 0 var(--s2);font-size:1.0625rem;line-height:1.55}
+.tl-card p{margin:0 0 var(--s2);font-size:1.0625rem;line-height:1.6}
 .tl-card .yr{margin-bottom:var(--s2);font-family:var(--f-c);font-weight:800;font-size:2.25rem;line-height:1}
 .tl-card .yr-q{color:var(--ink-2);font-family:var(--f-ui);font-size:1rem;font-weight:600}
 .tl-card .small,.tl-card .muted{font-family:var(--f-ui);font-size:.9375rem;line-height:1.5}
 .tl-card .kind{color:var(--ink-2)}
-.tl-card blockquote{margin:var(--s3) 0 var(--s2);font-size:1.0625rem;line-height:1.55;quotes:"\201C" "\201D"}
+.tl-card blockquote{margin:var(--s3) 0 var(--s2);font-size:1.0625rem;line-height:1.6;quotes:"\201C" "\201D"}
 .tl-card blockquote::before{content:open-quote}
 .tl-card blockquote::after{content:close-quote}
 .tl-wide,.tl-chips{grid-column:1/-1}
@@ -293,7 +301,9 @@
 .tl-rest{margin:var(--s4) 0 0;color:var(--ink-2);font-family:var(--f-ui);font-size:1rem}
 
 /* ---------- Nima ko'rindi, nimani ko'rsatmaydi ---------- */
-.tl-after{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:var(--s7) var(--ust);align-items:start;margin-top:var(--gap-s)}
+.tl-after{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:var(--s7) var(--ust);align-items:start;margin-block:var(--gap-s) var(--s8)}
+.tl-after>div{display:grid;gap:var(--s7);min-width:0}
+.tl-after>div:last-child{gap:var(--s5)}
 .tl-find h3{margin-bottom:var(--s5)}
 .tl-find ul,.caveat ul{display:grid;gap:var(--s4);margin:0;padding:0;list-style:none}
 .tl-find li,.caveat li{position:relative;max-width:68ch;padding-left:2.25rem}
@@ -303,9 +313,9 @@
 .caveat details{margin-top:var(--s3)}
 .caveat details ul{padding-top:var(--s2)}
 .caveat #limits>p{margin:var(--s4) 0 0}
-.tl-who{margin:var(--s8) 0 0;font-size:1.0625rem;line-height:1.65}
+.tl-who{margin:0;font-size:1.0625rem;line-height:1.65}
 /* Uch ochiladigan blok: bitta ro'yxat */
-#qarorlar .status{margin:var(--s6) 0 var(--s7)}
+#qarorlar .status{margin:0}
 #qarorlar>.wrap>.more{border-top:var(--bw) solid var(--osmon-4)}
 #qarorlar>.wrap>.more:last-child{border-bottom:var(--bw) solid var(--osmon-4)}
 #qarorlar>.wrap>.more>summary{min-height:60px}
@@ -318,12 +328,17 @@
 /* Dalillar jadvali o'z qutisi ichida yonga suriladi, qaror nomi joyida turadi. */
 #qarorlar>.wrap>.ev>.ev-scroll{margin:var(--s4) 0 var(--s5)}
 .ev-scroll{overflow-x:auto;border:var(--bw) solid var(--osmon-4);border-radius:var(--r-panel);background:var(--osmon-3);scrollbar-color:var(--tuman) transparent}
-.ev-scroll table{min-width:76rem;font-family:var(--f-ui);font-size:.9375rem;line-height:1.45}
+.ev-scroll table{width:100%;min-width:71rem;table-layout:fixed;font-family:var(--f-ui);font-size:.9375rem;line-height:1.45}
 .ev-scroll th,.ev-scroll td{padding:var(--s3) var(--s4);border-bottom:var(--bw) solid var(--osmon-4);text-align:left;vertical-align:top;font-weight:400}
 .ev-scroll tr:last-child>*{border-bottom:0}
 .ev-scroll thead th{color:var(--ink-2);font-weight:600;vertical-align:bottom}
-.ev-scroll th:first-child{position:sticky;left:0;z-index:1;width:12rem;min-width:9rem;background:var(--osmon-3);border-right:var(--bw) solid var(--osmon-4)}
+.ev-scroll th:first-child{position:sticky;left:0;z-index:1;background:var(--osmon-3);border-right:var(--bw) solid var(--osmon-4)}
 .ev-scroll tbody th{font-weight:600}
+.ev-scroll thead th:nth-child(1){width:13%}
+.ev-scroll thead th:nth-child(2){width:22%}
+.ev-scroll thead th:nth-child(5){width:13%}
+.ev-scroll thead th:nth-child(6){width:10%}
+.ev-scroll thead th:nth-child(7){width:15%}
 
 /* ---------- Usul ---------- */
 .steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0 var(--s5);margin:var(--s7) 0 var(--s8);padding:0;list-style:none;counter-reset:qadam;font-family:var(--f-ui)}
@@ -364,18 +379,24 @@
 /* Uch sana: yo'l bo'yidagi oq ustunchalar (egasining yo'l rasmidagidek). */
 .path{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s5) var(--ust);margin:var(--s8) 0 0;padding:0;list-style:none;font-family:var(--f-ui)}
 .path li{position:relative;min-height:76px;padding-left:34px}
-.path li::before{content:"";position:absolute;left:0;top:2px;width:14px;height:72px;border-radius:3px 3px 0 0;background:linear-gradient(var(--belgi) 12px,var(--asfalt) 0 28px,var(--belgi) 0)}
+.path li::before{content:"";position:absolute;left:0;top:0;width:15px;height:76px;clip-path:polygon(0 6px,100% 0,100% 100%,0 100%);background:linear-gradient(var(--belgi) 16px,var(--tuman) 0 32px,var(--belgi) 0)}
 .path time{display:block;font-family:var(--f-c);font-weight:800;font-size:1.5rem;line-height:1.15}
 .path span{display:block;margin-top:var(--s1);color:var(--ink-2);font-size:1.0625rem;line-height:1.45}
 
-/* ---------- Pastki qism: ufq chizig'i va tun ---------- */
-#loyiha>.wrap{padding-bottom:clamp(10rem,18vw,15rem)}
+/* ---------- Pastki qism: ufqda oxirgi yorug'lik (teraklar, don elevatori: egasining rasmlaridagi manzara), keyin tun ---------- */
+#loyiha>.wrap{padding-bottom:clamp(13rem,22vw,19rem)}
 .foot{position:relative;padding-block:var(--s7) var(--s8);background:var(--osmon-0);font-family:var(--f-ui);font-size:1rem;line-height:1.5}
-.foot::before{content:"";position:absolute;inset:auto 0 100%;height:clamp(8rem,15vw,13rem);pointer-events:none;
-  background:linear-gradient(90deg,var(--ufq-1),var(--ufq-2) 50%,var(--ufq-1)) 0 100%/100% 3px no-repeat,linear-gradient(to top,rgb(224 169 143/.3) 0,rgb(138 120 168/.24) 26%,transparent)}
-.foot p{max-width:80ch;margin:0 0 var(--s2);color:var(--ink-2)}
-.foot p:first-child{color:var(--ink)}
-.foot-h{margin:var(--s6) 0 var(--s2);font-family:var(--f-ui);font-size:1rem}
+.foot::before{content:"";position:absolute;inset:auto 0 100%;height:clamp(9.5rem,16vw,13.5rem);pointer-events:none;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1400' height='74' viewBox='0 0 1400 74'%3E%3Cpath fill='%230c1326' d='M0 74V66q88-3 175-1t175-1 175 1 175-2 175 2 175-1 175 1 175 1V74zM96 24c3.9 8.4 7 23.1 5.6 33.6q-1.4 5 -3.5 5.9V74h-4.2V63.5q-2.1 0 -3.5 -5.9c-1.4 -10.5 1.8 -25.2 5.6 -33.6zM110 32c3.3 6.8 6 18.7 4.8 27.2q-1.2 4.1 -3 4.8V74h-3.6V64q-1.8 0 -3 -4.8c-1.2 -8.5 1.5 -20.4 4.8 -27.2zM121 20c4.1 9.2 7.5 25.3 6 36.8q-1.5 5.5 -3.8 6.4V74h-4.5V63.2q-2.2 0 -3.8 -6.4c-1.5 -11.5 1.9 -27.6 6 -36.8zM140 74V66q1.7 -8 9.5 -7.6q6.8 -2.8 14.3 0q9.5 0 10.2 7.6V74zM172 74V66q1.3 -6 7.3 -5.7q5.2 -2.1 10.9 0q7.3 0 7.8 5.7V74zM24 74V66q2 -7 11.2 -6.6q8 -2.4 16.8 0q11.2 0 12 6.6V74zM330 74V30h11V74zM341 74V38h5V74zM350 74V51q5-5 10 0V74zM361 74V51q5-5 10 0V74zM372 74V51q5-5 10 0V74zM383 74V51q5-5 10 0V74zM396 74V66q1.5 -7 8.4 -6.6q6 -2.4 12.6 0q8.4 0 9 6.6V74zM520 74V28h2V74zM513 32h16v1.6h-16zM515 37h12v1.4h-12zM676 74V32h2V74zM669 36h16v1.6h-16zM671 41h12v1.4h-12zM812 74V36h2V74zM805 40h16v1.6h-16zM807 45h12v1.4h-12zM560 74V66q2.3 -8 12.9 -7.6q9.2 -2.8 19.3 0q12.9 0 13.8 7.6V74zM604 74V66q1.5 -6 8.4 -5.7q6 -2.1 12.6 0q8.4 0 9 5.7V74zM872 35c3 6.2 5.5 17.1 4.4 24.8q-1.1 3.7 -2.8 4.3V74h-3.3V64.1q-1.6 0 -2.8 -4.3c-1.1 -7.8 1.4 -18.6 4.4 -24.8zM884 29c3.6 7.4 6.5 20.4 5.2 29.6q-1.3 4.4 -3.2 5.2V74h-3.9V63.8q-1.9 0 -3.2 -5.2c-1.3 -9.2 1.6 -22.2 5.2 -29.6zM898 74V66q1.9 -8 10.6 -7.6q7.6 -2.8 16 0q10.6 0 11.4 7.6V74zM1010 74V46h74V74zM1016 74V42h6V74zM1092 74V51h46V74zM1140 74V66q2 -9 11.2 -8.5q8 -3.1 16.8 0q11.2 0 12 8.5V74zM1176 74V66q1.4 -7 7.8 -6.6q5.6 -2.4 11.8 0q7.8 0 8.4 6.6V74zM1262 20c4.1 9.2 7.5 25.3 6 36.8q-1.5 5.5 -3.8 6.4V74h-4.5V63.2q-2.2 0 -3.8 -6.4c-1.5 -11.5 1.9 -27.6 6 -36.8zM1276 29c3.6 7.4 6.5 20.4 5.2 29.6q-1.3 4.4 -3.2 5.2V74h-3.9V63.8q-1.9 0 -3.2 -5.2c-1.3 -9.2 1.6 -22.2 5.2 -29.6zM1287 24c3.9 8.4 7 23.1 5.6 33.6q-1.4 5 -3.5 5.9V74h-4.2V63.5q-2.1 0 -3.5 -5.9c-1.4 -10.5 1.8 -25.2 5.6 -33.6zM1306 35c3.3 6.2 6 17.1 4.8 24.8q-1.2 3.7 -3 4.3V74h-3.6V64.1q-1.8 0 -3 -4.3c-1.2 -7.8 1.5 -18.6 4.8 -24.8zM1320 74V66q1.7 -8 9.5 -7.6q6.8 -2.8 14.3 0q9.5 0 10.2 7.6V74z'/%3E%3C/svg%3E") 8% 100%/auto 62px repeat-x,linear-gradient(to top,var(--ufq-2),var(--ufq-1) 15%,#4a5488 38%,#27345a 66%,transparent)}
+.foot>.wrap{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:var(--s2) var(--ust)}
+.foot>.wrap>:nth-child(-n+3){grid-column:1}
+.foot>.wrap>:nth-child(n+4){grid-column:2}
+.foot>.wrap>:nth-child(3n+1){grid-row:1}
+.foot>.wrap>:nth-child(3n+2){grid-row:2}
+.foot>.wrap>:nth-child(3n){grid-row:3}
+.foot p{max-width:64ch;margin:0;color:var(--ink-2)}
+.foot p:first-child{color:var(--ink);font-weight:600}
+.foot-h{font-family:var(--f-ui);font-size:1rem;font-weight:600;line-height:1.5}
 
 /* ---------- Atamalar (tushuntirish belgisi) ---------- */
 .gl-wrap{position:relative}
@@ -391,10 +412,11 @@
   .lang .short{display:inline}
 }
 @media (max-width:980px){
-  :root{--hh:96px}
-  .top-in{display:grid;grid-template-columns:1fr auto;grid-template-rows:50px 1fr;gap:0 var(--s4)}
+  :root{--hh:94px}
+  .top-in{display:grid;grid-template-columns:1fr auto;grid-template-rows:1fr 44px;gap:0 var(--s4)}
   .brand{margin:0}
-  #nav{grid-column:1/-1;align-self:stretch;margin-inline:calc(-1*var(--pad));padding-inline:var(--pad);gap:var(--s5);overflow-x:auto;scrollbar-width:none}
+  .lang{grid-area:1/2}
+  #nav{grid-area:2/1/3/3;align-self:stretch;margin-inline:calc(-1*var(--pad));padding-inline:var(--pad);gap:var(--s5);overflow-x:auto;scrollbar-width:none}
   #nav::-webkit-scrollbar{display:none}
   #nav.more{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 48px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 48px),transparent)}
   #nav a{min-height:44px}
@@ -402,13 +424,14 @@
   #nav a:focus-visible{outline-offset:-4px}
 }
 @media (max-width:860px){
-  .spread,.how,.why,.term,.finding,.finding.solo>div,.news li,.dc-head,.tl-after,.about{grid-template-columns:minmax(0,1fr)}
+  .spread,.how,.why,.term,.finding,.finding.solo>div,.news li,.dc-head,.about{grid-template-columns:minmax(0,1fr)}
   .kf ul{grid-template-columns:minmax(0,1fr);gap:var(--s6)}
   .kf a{gap:var(--s3)}
   .kf-p{max-width:52ch}
   .dc-title{grid-row:auto}
   .dc-key{grid-column:auto}
-  .next-study a{grid-template-columns:auto minmax(0,1fr)}
+  .next-study a{grid-template-columns:minmax(0,1fr)}
+  .next-study .st-ic{display:none}
   .ns-img{grid-column:1/-1;padding:0}
   .ns-img img{width:calc((100% - 24px)/4)}
   .street img{aspect-ratio:3/2;object-position:62% 70%}
@@ -420,6 +443,15 @@
   #sources{columns:1}
   .path{grid-template-columns:minmax(0,1fr)}
   .tl-card{grid-template-columns:minmax(0,1fr)}
+  #mashina .status{width:auto}
+  /* Telefonda tartib: topilma, darrov uning chegaralari, keyin kim kodlagani. */
+  .tl-after{grid-template-columns:minmax(0,1fr)}
+  .tl-after>div{display:contents}
+  .tl-after .tl-who{order:1}
+  .tl-after .status{order:2}
+  .foot>.wrap{display:block}
+  .foot>.wrap>*+*{margin-top:var(--s2)}
+  .foot>.wrap>.foot-h{margin-top:var(--s6)}
 }
 @media (max-width:760px){
   .dc-list{grid-template-columns:minmax(0,1fr);gap:var(--s7)}
