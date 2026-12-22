@@ -423,17 +423,7 @@ async function speed(s, run) {
   const put = teller(run, "G9", s.id), rest = await settle(s); put("rest", rest.stuck, rest.stuck);
   const noise = await quiet(s, 2600); put("idle", noise.length, `at rest and untouched for 2.6 s the page still makes ${noise.join(", ")}`, "0 frames in 2.6 s at rest");
 
-  const frame = () => inPage(s, async () => {
-    const h = __qnStage.hero, live = !QN3D.manualClock; if (live) h.manual(true); h.tick(0); await 0;
-    const out = { info: h.info(), seen: __qa.drawn("hero").last }; if (live) h.manual(false); return out;
-  });
-  const views = [["", await frame()]]; await inPage(s, () => QN.setPay(1000000)); await settle(s); views.push([" at 1 000 000", await frame()]);
-  await inPage(s, () => QN.setPay(DATA.gdpPcMonthlyUZS)); await settle(s);
-  const most = (said, seen) => views.map(([n, f]) => ({ n, v: Math.max(Number(f.info[said]) || 0, f.seen ? Math.round(f.seen[seen]) : 0) })).sort((a, b) => b.v - a.v)[0], calls = most("calls", "draws"), tris = most("triangles", "tris"), one = views[0][1];
-  put("calls", !calls.v || calls.v > LIMIT.calls, `${calls.v} draw calls${calls.n}, ${LIMIT.calls} allowed`, `${calls.v} draw calls (limit ${LIMIT.calls})`);
-  put("triangles", !tris.v || tris.v > LIMIT.triangles, `${tris.v} triangles${tris.n}, ${LIMIT.triangles} allowed`, `${tris.v} triangles (limit ${LIMIT.triangles})`);
-  if (one.seen && Math.abs(one.seen.draws - one.info.calls) > Math.max(3, 0.1 * one.info.calls)) run.put("G9", "honest", "WARN", s.id, `info() reports ${one.info.calls} draw calls, the harness counted ${one.seen.draws} in the same frame`);
-
+  // Loading. Read now, before the harness changes the income: from the arrival of the 3D files until the scene rests nothing may move on the page.
   const t = await inPage(s, () => {
     const nav = performance.getEntriesByType("navigation")[0], paint = performance.getEntriesByName("first-contentful-paint")[0];
     return {
@@ -450,10 +440,23 @@ async function speed(s, run) {
   put("live", !t.live, "the stage never set the class is-live on #stage-hero");
   if (t.noShift) run.put("G9", "shift", "SKIP", s.id, "this browser does not report layout shifts");
   else if (t.live && big[0]) {
-    const own = t.shifts.filter((e) => !e.input), swap = own.filter((e) => e.t >= s.released && e.t <= t.live + 2500), total = (l) => l.reduce((a, e) => a + e.v, 0), who = (l) => list(uniq(l.flatMap((e) => e.who)), 3);
+    const own = t.shifts.filter((e) => !e.input), swap = own.filter((e) => e.t >= s.released), total = (l) => l.reduce((a, e) => a + e.v, 0), who = (l) => list(uniq(l.flatMap((e) => e.who)), 3);
     put("shift", total(swap) >= LIMIT.jump, `the page jumps by ${total(swap).toFixed(3)} when 3D replaces the poster (${who(swap)})`, `no jump at the swap (${total(own).toFixed(3)} in total)`);
     if (total(own) > 0.1) run.put("G9", "shift-total", "WARN", s.id, `total layout shift ${total(own).toFixed(3)}, 0.1 is the usual limit: ${who(own.sort((a, b) => b.v - a.v))}`);
   }
+
+  // Cost of one frame at rest, with a near and a far car.
+  const frame = () => inPage(s, async () => {
+    const h = __qnStage.hero, live = !QN3D.manualClock; if (live) h.manual(true); h.tick(0); await 0;
+    const out = { info: h.info(), seen: __qa.drawn("hero").last }; if (live) h.manual(false); return out;
+  });
+  const views = [["", await frame()]]; await inPage(s, () => QN.setPay(1000000)); await settle(s); views.push([" at 1 000 000", await frame()]);
+  await inPage(s, () => QN.setPay(DATA.gdpPcMonthlyUZS)); await settle(s);
+  const most = (said, seen) => views.map(([n, f]) => ({ n, v: Math.max(Number(f.info[said]) || 0, f.seen ? Math.round(f.seen[seen]) : 0) })).sort((a, b) => b.v - a.v)[0], calls = most("calls", "draws"), tris = most("triangles", "tris"), one = views[0][1];
+  put("calls", !calls.v || calls.v > LIMIT.calls, `${calls.v} draw calls${calls.n}, ${LIMIT.calls} allowed`, `${calls.v} draw calls (limit ${LIMIT.calls})`);
+  put("triangles", !tris.v || tris.v > LIMIT.triangles, `${tris.v} triangles${tris.n}, ${LIMIT.triangles} allowed`, `${tris.v} triangles (limit ${LIMIT.triangles})`);
+  if (one.seen && Math.abs(one.seen.draws - one.info.calls) > Math.max(3, 0.1 * one.info.calls)) run.put("G9", "honest", "WARN", s.id, `info() reports ${one.info.calls} draw calls, the harness counted ${one.seen.draws} in the same frame`);
+
   // Out of sight: no frames, even when the income changes. Back in sight: up to date.
   await goTo(s, 1e7); await inPageMs(s, 700); let off = [];
   for (const pay of [1500000, 10000000]) {   // twice, for the same reason as in quiet()
