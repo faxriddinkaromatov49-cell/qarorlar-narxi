@@ -65,7 +65,7 @@ function countryside(stage, soil, midZ) {
   const r = rng(7), plants = [];
   for (let i = -70, z = i * ROW; z < LAND; i++, z += ROW) {                                                  // the rows run from the road to the trees, so they open like a fan
     const reach = Math.sqrt(Math.max(0, (LAND - 3.5) ** 2 - z * z));
-    for (let x = 7.6 + r() * 0.4; x < reach; x += (0.46 + r() * 0.2) * (1 + (x - 8) * 0.016)) {
+    for (let x = 7.6 + r() * 0.4; x < reach; x += (0.64 + r() * 0.28) * (1 + (x - 8) * 0.026)) {
       const ripe = 0.20 + 0.40 * Math.sin(z * 0.15 + x * 0.5) * Math.sin(z * 0.043 + x * 0.21), k = r();      // some patches are open, some not yet
       plants.push([-x, midZ + z + (r() - 0.5) * 0.2, 0.74 + r() * 0.32 + (x - 8) * 0.0022, k < ripe * 0.4 ? 0 : k < ripe ? 2 : 1, (i % 2 ? 0.76 : 0.94) + r() * 0.18, 0]);
     }
