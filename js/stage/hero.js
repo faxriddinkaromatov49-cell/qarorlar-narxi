@@ -567,8 +567,9 @@ export async function mount({ el, QN, mode }) {
 
   /* ── input ── */
   const introKeys = ["pointerdown", "keydown", "wheel", "touchstart", "input", "scroll"];
-  let skipped = 0;
+  let skipped = 0, climbing = 0;
   const skipIntro = (e) => {      // any input ends the opening, except the two language buttons: words, stencils and plates change, the camera goes on
+    if (climbing && e && e.type !== "scroll") { window.clearInterval(climbing); climbing = 0; }
     if (view !== "intro" || e && e.target && e.target.closest && e.target.closest(".lang")) return;
     skipped = performance.now(); toRest();
   };
@@ -586,7 +587,6 @@ export async function mount({ el, QN, mode }) {
 
   /* the opening once more: the poster (its first frame) comes back softly, then the move starts */
   const canPlay = () => !stage.still && !S.bad && !S.over && carZ(targetM(S)) < sagaZ() - 11;      // the film needs the Cobalt well behind the Saga
-  let climbing = 0;
   function onAgain() {
     if (!canPlay() || view === "intro" || climbing) return;
     const start = () => {
@@ -596,7 +596,8 @@ export async function mount({ el, QN, mode }) {
     };
     if (window.scrollY < 8) { start(); return; }
     const t0 = performance.now(); window.scrollTo({ top: 0, behavior: "smooth" });      // on a phone the button lies below the road: go up first
-    climbing = window.setInterval(() => { if (window.scrollY < 2 || performance.now() - t0 > 1500) { window.clearInterval(climbing); window.setTimeout(start, 60); } }, 60);
+    let still = 0;
+    climbing = window.setInterval(() => { still = window.scrollY < 2 ? still + 1 : 0; if (still > 1) { window.clearInterval(climbing); start(); } else if (performance.now() - t0 > 2000) { window.clearInterval(climbing); climbing = 0; } }, 60);
   }
   if (again) again.addEventListener("click", onAgain);
 
@@ -612,7 +613,7 @@ export async function mount({ el, QN, mode }) {
     camera.position.copy(keep.p); camera.quaternion.copy(keep.q); camera.projectionMatrix.copy(keep.m); camera.projectionMatrixInverse.copy(keep.i); camera.updateMatrixWorld(true);
     if (!box) return;
     const car = el.getBoundingClientRect().top + y0 + box.t, field = pay.getBoundingClientRect().bottom + y0 + 14;
-    const want = Math.max(field - seen, Math.min(car - 10, car - room - 10 + Math.max(0, 0)));      // the field comes first; then the car, under the header
+    const want = Math.max(field - seen, car - room - 10);      // the field comes first; then the car, under the header
     if (Math.abs(want - y0) > 6 && want >= 0) window.scrollTo({ top: want, behavior: stage.still ? "auto" : "smooth" });
   }
   const onVv = () => { window.clearTimeout(vvTimer); vvTimer = window.setTimeout(keepInView, 120); };      // the keyboard is sliding in
