@@ -55,7 +55,7 @@ export const MATERIALS = {
   "tail-led":     { color: "#ff3a30", rough: 0.40, metal: 0.00, coat: 0.0, env: 0.00, glow: 2.6, glowColor: "#ff2a22" },
   "tail-clear":   { color: "#b9bec6", rough: 0.18, metal: 0.10, coat: 1.0, env: 1.10 },
   plate:          { color: "#f4f5f3", rough: 0.50, metal: 0.00, coat: 0.0, env: 0.90 },
-  glass:          { color: "#05080e", rough: 0.05, metal: 0.00, coat: 1.0, env: 2.20, alpha: 0.86 },
+  glass:          { color: "#05080e", rough: 0.05, metal: 0.00, coat: 1.0, env: 0.90, alpha: 0.86 },
   "lamp-cover":   { color: "#0b0e13", rough: 0.04, metal: 0.00, coat: 1.0, env: 2.00, alpha: 0.12 },   // dark on purpose: a pale cover turns milky in the low sun
   /* names used by the first Cobalt file */
   headlight:      { color: "#9aa7ba", rough: 0.14, metal: 0.65, coat: 1.0, env: 1.10, glow: 0.55, glowColor: "#ffe2b8" },
@@ -66,8 +66,8 @@ export const MATERIALS = {
 
 /* shine: strength of the reflections on the body paint (a dark colour shows them far more than white does) */
 const CARS = {
-  cobalt: { file: "3d/cobalt.glb", paint: MATERIALS.paint.color, shine: 1, wheelRadius: 0.317 },
-  saga:   { file: "3d/saga.glb", paint: "#7d0614", shine: 0.55, wheelRadius: 0.2915 }
+  cobalt: { file: "3d/cobalt.glb", paint: "#e6e8ea", shine: 1.6, wheelRadius: 0.317 },
+  saga:   { file: "3d/saga.glb", paint: "#85061a", shine: 0.34, wheelRadius: 0.2915 }
 };
 
 const lin = (css) => { const c = new THREE.Color(css); return [c.r, c.g, c.b]; };      // working (linear) values
@@ -101,6 +101,7 @@ function surfaceMaterial(transparent) {
         reflectedLight.indirectDiffuse *= qnAO;
         reflectedLight.indirectSpecular *= qnSpec;
         reflectedLight.directSpecular *= mix( 1.0, 0.3 * qnAO, smoothstep( 0.5, 0.9, vSurf.x ) );      // rubber and rough plastic: no brown veil from the low sun
+        if ( vBase.r < - 0.5 ) { reflectedLight.indirectSpecular *= 0.3; reflectedLight.directSpecular *= 0.3; }      // paint: the clear coat carries the reflections, the coat of colour below keeps its colour
         #ifdef USE_CLEARCOAT
           clearcoatSpecularIndirect *= qnSpec;
         #endif`)
