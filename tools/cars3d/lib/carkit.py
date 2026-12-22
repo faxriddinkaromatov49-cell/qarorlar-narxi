@@ -21,7 +21,8 @@ SEE_THROUGH = {"glass", "lamp-cover"}
 COLOURS = {"paint": (.80, .81, .80), "gloss-black": (.03, .03, .035), "trim": (.05, .055, .065), "gap": (.01, .01, .012), "interior": (.06, .065, .08),
            "rubber": (.04, .04, .045), "rim": (.62, .64, .67), "disc": (.35, .36, .38), "chrome": (.80, .82, .85), "lamp-bowl": (.65, .70, .77),
            "lamp-dark": (.05, .06, .07), "lamp-led": (1, .95, .85), "amber": (.80, .38, .05), "tail-red": (.40, .02, .03), "tail-led": (1, .2, .17),
-           "tail-clear": (.72, .74, .77), "plate": (.95, .95, .94), "glass": (.05, .08, .12), "lamp-cover": (.85, .90, .95)}
+           "tail-clear": (.72, .74, .77), "plate": (.95, .95, .94), "glass": (.05, .08, .12), "lamp-cover": (.05, .06, .08),
+           "lamp-lit": (.76, .79, .84), "tail-dark": (.23, .02, .03)}
 
 
 def corner_normals(V, F, angle=38.0):

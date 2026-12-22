@@ -56,7 +56,7 @@ export const MATERIALS = {
   "tail-clear":   { color: "#b9bec6", rough: 0.18, metal: 0.10, coat: 1.0, env: 1.10 },
   plate:          { color: "#f4f5f3", rough: 0.50, metal: 0.00, coat: 0.0, env: 0.90 },
   glass:          { color: "#05080e", rough: 0.05, metal: 0.00, coat: 1.0, env: 2.20, alpha: 0.86 },
-  "lamp-cover":   { color: "#dfe8f5", rough: 0.04, metal: 0.00, coat: 1.0, env: 2.00, alpha: 0.12 },
+  "lamp-cover":   { color: "#0b0e13", rough: 0.04, metal: 0.00, coat: 1.0, env: 2.00, alpha: 0.12 },   // dark on purpose: a pale cover turns milky in the low sun
   /* names used by the first Cobalt file */
   headlight:      { color: "#9aa7ba", rough: 0.14, metal: 0.65, coat: 1.0, env: 1.10, glow: 0.55, glowColor: "#ffe2b8" },
   lens:           { color: "#fff4dc", rough: 0.40, metal: 0.00, coat: 0.0, env: 0.00, glow: 3.2 },
@@ -100,6 +100,7 @@ function surfaceMaterial(transparent) {
         float qnAO = vBase.a, qnSpec = clamp( pow( qnAO + 0.12, 1.6 ), 0.0, 1.0 ) * vSurf.w * ( vBase.r < - 0.5 ? uShine : 1.0 );
         reflectedLight.indirectDiffuse *= qnAO;
         reflectedLight.indirectSpecular *= qnSpec;
+        reflectedLight.directSpecular *= mix( 1.0, 0.3 * qnAO, smoothstep( 0.5, 0.9, vSurf.x ) );      // rubber and rough plastic: no brown veil from the low sun
         #ifdef USE_CLEARCOAT
           clearcoatSpecularIndirect *= qnSpec;
         #endif`)
