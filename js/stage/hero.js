@@ -107,22 +107,22 @@ function farBand(stage, soil) {
       groupsOf(add, r, { from: 3, to: end, line: arc(side), gap: [9, 46], lit, houses: 5, poles: 0.10 });
       hedgeOf(add, r, { from: -4, to: end, line: arc(side, 0.985, 0.2), high: (p) => p.tall * 0.27, behind: -6 });
     }
-    for (let y = 150; y > 20.4; y -= 4.2) {                                                             // rows of cotton, evenly spaced in the picture
+    for (let y = 138; y > 20.4; y -= 3.9) {                                                             // rows of cotton, evenly spaced in the picture
       const d = 19357 / y - 43, w = 1.15 * 26.9 / 4, reach = d < 260 ? 62 : 24;
-      for (const side of [-1, 1]) for (let s = 7.0 + r() * 1.5; s < d * reach / 57.3; s += w * 0.96) {
+      for (const side of [-1, 1]) for (let s = 7.0 + r() * 0.5; s < d * reach / 57.3; s += w * 0.96) {
         const a = Math.asin(Math.min(s / d, 1)), k = Math.floor(r() * 4), q = d * (1 + (r() - 0.5) * 0.02);
         add("row", side * (q * Math.sin(a) + w / 2), -q * Math.cos(a), 1.15 * (0.9 + r() * 0.25), { part: [k / 4, (k + 1) / 4], tone: 0.62 + r() * 0.16 });
       }
     }
   } });
-  stage.scene.add(fieldGround([[-6.9, -1100, -20, -905], [6.9, 1100, -20, -905]], { air: LAND_AIR }), country.mesh);
+  stage.scene.add(fieldGround([[-6.9, -1100, -20, -905], [6.9, 1100, -20, -905], [-7.3, 7.3, -60, -905]], { air: LAND_AIR, dusk: [120, 420, 0.12, 900] }), country.mesh);
   /* the wide lens of the close views makes everything far away small: there the trees are a little taller than in the rest view */
   return { tall(on) { country.set({ grow: (lens) => (on ? 2.0 * lerp(1.0, 1.05, smooth(2.5, 6, lens)) : lerp(1.62, 1.12, smooth(4, 12, lens))) }); } };
 }
 const LAND_AIR = { near: 40, far: 520, most: 0.74, tall: 9, open: [240, 860, 5, 27] };
 
 /* Cotton: plants in rows along the road, near enough to be seen one by one. One draw call. */
-function cottonField(stage, soil, { x0 = 7.1, rows = 30, row = 1.34, from = 14, to = -135 } = {}) {
+function cottonField(stage, soil, { x0 = 7.1, rows = 30, row = 1.34, from = 14, to = -165 } = {}) {
   const r = rng(7), plants = [];
   for (let i = 0; i < rows; i++) for (const side of [-1, 1]) for (let z = from - r(); z > to;) {
     const x = x0 + i * row, d = Math.hypot(x, z - 10), thin = smooth(24, 150, d);

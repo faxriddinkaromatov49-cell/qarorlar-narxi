@@ -66,11 +66,11 @@ function countryside(stage, soil, midZ) {
   for (let x = 119; x > 7.5; x -= 0.98 * (1 + (x - 8) * 0.010)) {
     const step = 0.50 + (x - 8) * 0.0085, reach = Math.sqrt(Math.max(0, (LAND - 3.5) ** 2 - x * x));
     for (let z = -reach + r() * step; z < reach; z += step) {
-      const ripe = 0.50 + 0.34 * Math.sin(z * 0.19 + x * 0.7) * Math.sin(z * 0.043 + x * 0.21), k = r();      // some patches are open, some not yet
-      plants.push([-x + (r() - 0.5) * 0.3, midZ + z + (r() - 0.5) * step * 0.7, 0.74 + r() * 0.32 + (x - 8) * 0.0022, k < ripe * 0.5 ? 0 : k < ripe ? 2 : 1, 0.84 + r() * 0.28, 0]);
+      const ripe = 0.20 + 0.40 * Math.sin(z * 0.15 + x * 0.5) * Math.sin(z * 0.043 + x * 0.21), k = r();      // some patches are open, some not yet
+      plants.push([-x + (r() - 0.5) * 0.3, midZ + z + (r() - 0.5) * step * 0.7, 0.74 + r() * 0.32 + (x - 8) * 0.0022, k < ripe * 0.4 ? 0 : k < ripe ? 2 : 1, 0.80 + r() * 0.24, 0]);
     }
   }
-  const field = cotton(soil, plants, { air: LAND_AIR, near: 0.92, far: 0.80, quiet: [30, 110], tint: "#e4eaf2", order: 0.4 });
+  const field = cotton(soil, plants, { air: LAND_AIR, near: 0.76, far: 0.50, quiet: [34, 100], tint: "#dfe5f0", order: 0.4 });
   stage.scene.add(line.mesh, field.points);
   field.points.onBeforeRender = (rn) => field.setHeight(rn.domElement.height);      // the poster is drawn in its own size
   return () => {};                            // the land stands on both sides of the middle: nothing to turn for the other camera

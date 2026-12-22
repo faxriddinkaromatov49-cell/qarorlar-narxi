@@ -58,7 +58,7 @@ let picture = null;
 function loadPicture() {
   return picture || (picture = new Promise((ok) => {
     const im = new Image(); im.decoding = "async";
-    im.onload = () => (im.decode ? im.decode().catch(() => {}) : Promise.resolve()).then(() => ok(im));
+    im.onload = () => (im.decode ? im.decode().catch(() => {}) : Promise.resolve()).then(() => { document.documentElement.classList.add("land"); ok(im); });      // css/sections.css: from now on the footer shows its strip
     im.onerror = () => { picture = null; ok(null); };
     im.src = URL_;
   }));
@@ -67,7 +67,8 @@ loadPicture();                                 // this file is imported by scene
 export async function loadLand(stage) {
   const im = await loadPicture();
   const t = im ? new THREE.Texture(im) : new THREE.DataTexture(new Uint8Array(4), 1, 1);
-  t.flipY = false; t.premultiplyAlpha = !!im; t.colorSpace = THREE.NoColorSpace; t.needsUpdate = true;
+  t.flipY = false; t.wrapS = im ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping; t.premultiplyAlpha = !!im;      // the ready strip is as wide as the picture and repeats
+  t.colorSpace = THREE.NoColorSpace; t.needsUpdate = true;
   if (im) { t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = Math.min(4, stage.renderer.capabilities.getMaxAnisotropy()); }
   return { stage, texture: t, dispose() { t.dispose(); }, owns(material) { material.addEventListener("dispose", () => t.dispose()); return material; } };      // the texture goes when its scene goes
 }
@@ -140,22 +141,25 @@ export function treeLine(land, { place, seed = 1, eye = [0, 0], air = {}, field 
   return { mesh, count: n, set(o) { if (o.grow != null) grow = typeof o.grow === "function" ? o.grow : () => o.grow; } };
 }
 
-/* A plain dark field under the plants: the ground of the shared world melts into the glow, the land must not. Two triangles per box [x0, x1, z0, z1]. */
-export function fieldGround(boxes, { air = {}, dark = "#121a27", light = "#1c2935", row = 1.34, from = [30, 110], edge = 0.8, order = -96 } = {}) {
+/* A plain dark field under the plants: the ground of the shared world melts into the glow, the land must not. Two triangles per box [x0, x1, z0, z1]; x0 is
+   the edge at the road. A box that lies across the road gets no field, only dusk: [from, to, strength, metres where it is gone again]. */
+export function fieldGround(boxes, { air = {}, dark = "#121a27", light = "#1c2935", row = 1.34, from = [30, 110], edge = 0.8, dusk = null, order = -96 } = {}) {
   const P = [], I = [], B = [], A = Object.assign({}, AIR, air);
-  boxes.forEach(([x0, x1, z0, z1], i) => { P.push(x0, 0, z0, x1, 0, z0, x0, 0, z1, x1, 0, z1); for (let k = 0; k < 4; k++) B.push(k % 2 ? Math.abs(x1 - x0) : 0, x1 > x0 ? 1 : -1); I.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 2, i * 4 + 1, i * 4 + 3); });
+  boxes.forEach(([x0, x1, z0, z1], i) => { P.push(x0, 0, z0, x1, 0, z0, x0, 0, z1, x1, 0, z1); for (let k = 0; k < 4; k++) B.push(x0 * x1 < 0 ? -1 : k % 2 ? Math.abs(x1 - x0) : 0, 0); I.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 2, i * 4 + 1, i * 4 + 3); });
   const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); g.setAttribute("aIn", new THREE.Float32BufferAttribute(B, 2)); g.setIndex(I);
   const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, premultipliedAlpha: true, depthWrite: false, depthTest: true, fog: false, side: THREE.DoubleSide,
-    uniforms: Object.assign(airUniforms(A), { uDark: { value: col3(dark) }, uLight: { value: col3(light) }, uSet: { value: new THREE.Vector4(row, from[0], from[1], edge) } }),
+    uniforms: Object.assign(airUniforms(A), { uDark: { value: col3(dark) }, uLight: { value: col3(light) }, uSet: { value: new THREE.Vector4(row, from[0], from[1], edge) }, uDusk: { value: new THREE.Vector4(...(dusk || [1e8, 2e8, 0, 0])) } }),
     vertexShader: "attribute vec2 aIn; varying vec3 vP; varying float vIn; void main() { vP = position; vIn = aIn.x; gl_Position = projectionMatrix * viewMatrix * vec4( position, 1.0 ); }",
     fragmentShader: /* glsl */`
-      varying vec3 vP; varying float vIn; uniform vec3 uDark, uLight; uniform vec4 uSet;
+      varying vec3 vP; varying float vIn; uniform vec3 uDark, uLight; uniform vec4 uSet, uDusk;
       ${AIR_GLSL}
       void main() {
         vec2 v = vP.xz - cameraPosition.xz; float d = length( v ), q = vP.x / uSet.x, w = fwidth( q );
         vec3 c = mix( uDark, uLight, mix( 0.45, 0.5 + 0.5 * cos( 6.2832 * q ), 1.0 - smoothstep( 0.2, 0.6, w ) ) );
         float a = smoothstep( uSet.y, uSet.z, d ) * smoothstep( 0.0, uSet.w, vIn ) * landHere( d, vP.x );
-        gl_FragColor = vec4( mix( c, landMist( v ), landAir( d, 0.0 ) ) * a, a );
+        vec3 m = landMist( v ); c = mix( c, m, landAir( d, 0.0 ) );
+        if ( vIn < 0.0 ) { c = m; a = smoothstep( uDusk.x, uDusk.y, d ) * uDusk.z * ( 1.0 - smoothstep( 0.55, 1.0, d / uDusk.w ) ); }      /* over the road: a little evening in the light at its end */
+        gl_FragColor = vec4( c * a, a );
       }` }));
   m.frustumCulled = false; m.renderOrder = order; m.name = "field"; return m;
 }
@@ -209,7 +213,7 @@ export function groupsOf(add, r, { from, to, line, gap = [26, 60], lit = () => 1
     const here = line(t); let w = 6;
     if (here) {
       const T = here.tall, flip = lit(here.x, here.z) < 0, k = r(), put = (cell, dt, h, o) => { const p = line(t + dt); if (p) add(cell, p.x, p.z, h, Object.assign({ flip: r() < 0.25 ? !flip : flip, far, tone: 0.94 + r() * 0.12 }, o)); };
-      if (left > 0 && last !== "house" && k > 0.78) { put(CROWNS[Math.floor(r() * 3)], T * 0.95, T * (0.50 + r() * 0.1), { behind: 4, far: far + 0.12 }); put(left % 2 ? "house1" : "house2", 0, T * 0.40, { flip: false }); w = T * 1.5; left--; last = "house"; }
+      if (left > 0 && last !== "house" && k > 0.78) { put(CROWNS[Math.floor(r() * 3)], T * 0.95, T * (0.50 + r() * 0.1), { behind: 4, far: far + 0.12 }); put(left % 2 ? "house1" : "house2", 0, T * 0.50, { flip: false, behind: -9, far: -0.30 }); w = T * 1.5; left--; last = "house"; }
       else if (k < poles) { put("pole", 0, T * 0.66); w = T * 0.4; last = "pole"; }
       else if (k < 0.62) { const n = 1 + Math.floor(r() * 3.6); let s = 0; for (let i = 0; i < n; i++) { put(POPLARS[Math.floor(r() * 6)], s, T * lerp(size[0], size[1], r()), { behind: r() * 3 }); s += T * (0.15 + r() * 0.12); } w = s; last = "poplars"; }
       else { const n = 1 + Math.floor(r() * 2.2); let s = 0; for (let i = 0; i < n; i++) { put(CROWNS[Math.floor(r() * 3)], s, T * (0.44 + r() * 0.16), { behind: 2 + r() * 3 }); s += T * (0.46 + r() * 0.2); } w = s; last = "crowns"; }
