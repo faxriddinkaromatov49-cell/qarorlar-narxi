@@ -108,10 +108,7 @@ async function walk(s, run) {
   const height = await inPage(s, () => document.documentElement.scrollHeight);
   for (let y = 0; y < height; y += Math.round(spec.h * 0.8)) { await goTo(s, y); await sleep(45); }
 
-  if (on3d && run.stage.road && run.on("G3")) {
-    await inPage(s, () => { const r = document.querySelector("#stage-road"); if (r) r.scrollIntoView({ block: "center", behavior: "instant" }); });
-    const r = await waitStage(s, "road"); teller(run, "G3", s.id)("stage", r !== "ok", r);
-  }
+  if (on3d && run.stage.road && run.on("G3")) { const r = await toRoad(s); teller(run, "G3", s.id)("stage", r !== "ok", r); }
   await inPage(s, () => {   // open everything that opens
     document.querySelectorAll("details").forEach((d) => { d.open = true; });
     document.querySelectorAll(".tl-btn[aria-expanded='false']").forEach((b) => b.click());
@@ -213,14 +210,15 @@ async function layout(s, run, id) {
     if (!state) await covered(s, put, crop, state, vh, true); else if (state.startsWith("everything")) await covered(s, put, crop, state, vh, on3d);
   }
 }
-/* Text that lies under something else at every scroll position. With 3D only the first screens differ from the page without it. */
-async function covered(s, put, crop, state, vh, topOnly) {
+/* Text that lies under something else at every scroll position. nearStage = only the screens around the two 3D boxes: elsewhere the
+   page with 3D is the same as the page without it, which has its own pass. */
+async function covered(s, put, crop, state, vh, nearStage) {
   const seen = new Map(), look = () => inPage(s, () => __qa.inView({ light: true }));
-  const end = await inPage(s, (top) => {
-    __qa.probeHits(true); const h = document.querySelector(".hero");
-    return top && h ? h.getBoundingClientRect().bottom + scrollY + innerHeight / 2 : document.documentElement.scrollHeight;
-  }, topOnly);
-  for (let y = 0; y < end; y += Math.round(vh * 0.55)) {
+  const parts = await inPage(s, (near) => {
+    __qa.probeHits(true); const at = (q, up) => { const e = document.querySelector(q), r = e && e.getBoundingClientRect(); return r && r.height ? [[Math.max(0, r.top + scrollY - up), r.bottom + scrollY + innerHeight / 2]] : []; };
+    const road = document.querySelector("#stage-road"); return near ? [...at(".hero", 1e6), ...(road && road.offsetHeight ? at("#stage-road", innerHeight / 2) : [])] : [[0, document.documentElement.scrollHeight]];
+  }, nearStage);
+  for (const [from, to] of parts) for (let y = from; y < to; y += Math.round(vh * 0.55)) {
     await goTo(s, y); for (const l of await look()) if (!l.cut && (!seen.has(l.key) || (l.hit && !seen.get(l.key).hit))) seen.set(l.key, l);
   }
   const lost = [];
@@ -269,16 +267,26 @@ async function contrastPage(s, run, id) {   // the whole page, one screen at a t
   }
   await inPage(s, () => __qa.probeHits(false));
 }
-async function contrastStage(s, run) {   // the first screen with 3D behind it, in several states of the scene
-  const one = async (state) => {
-    await inPage(s, () => __qa.probeHits(true)); const { img, lines } = await screenOf(s, ".hero, #stage-hero"); await inPage(s, () => __qa.probeHits(false));
-    judge(run, `${s.id}, ${state}`, img, lines, new Set()); run.count("over3d", lines.filter((l) => l.on === "image").length);
-  };
+const HERO = ".hero, #stage-hero";
+async function contrastNow(s, run, state, within) {   // one screen, as it is
+  await inPage(s, () => __qa.probeHits(true)); const { img, lines } = await screenOf(s, within); await inPage(s, () => __qa.probeHits(false));
+  judge(run, state ? `${s.id}, ${state}` : s.id, img, lines, new Set()); run.count("over3d", lines.filter((l) => l.on === "image").length);
+}
+const contrastPoster = (s, run) => contrastNow(s, run, "", HERO);   // what a reader sees while 3D is still loading
+async function contrastStage(s, run) {   // the first screen with 3D behind it, in several states of the scene, and the time road
+  const one = (state) => contrastNow(s, run, state, HERO);
   await goTo(s, 0); if ((await inPage(s, () => __qnStage.hero.state().view)) === "intro") await one("first 3D frame");
   await settle(s); await one("at rest"); await run.save(s, `${s.id} at rest`);
   if (s.spec.w < 700) { await goTo(s, Math.round(s.spec.h * 0.7)); await sleep(80); await one("scrolled down"); await goTo(s, 0); }
   await inPage(s, () => QN.setPay(1000000)); await settle(s); await one("income 1 000 000");
   await inPage(s, () => QN.setPay(DATA.gdpPcMonthlyUZS)); await settle(s);
+  if (run.stage.road && (await toRoad(s)) === "ok") await contrastNow(s, run, "time road");
+  await goTo(s, 0);
+}
+/* Scrolls to the time road and waits until its scene is up. */
+async function toRoad(s) {
+  const y = await inPage(s, () => { const e = document.querySelector("#stage-road"); return e ? e.getBoundingClientRect().top + scrollY : -1; }); if (y < 0) return "there is no #stage-road on the page";
+  await goTo(s, Math.max(0, y - 80)); const r = await waitStage(s, "road"); if (r === "ok" && s.spec.manual) await inPage(s, () => __qnStage.road.tick(4000)); return r;
 }
 function contrastVerdict(run) {
   const weak = (p) => p.c < p.need - 0.005, best = new Map();
@@ -405,7 +413,7 @@ async function stageBox(s) {   // the part of the 3D box that is on the screen
 /* ================= G9: cost and loading of the hero ================= */
 /* What was rendered between two counts. The harness counts WebGL calls itself; info().frames is only a second witness. */
 function drawn(a, b) {
-  const frames = Math.max(b.hero.frames - a.hero.frames, (b.said || 0) - (a.said || 0)), draws = b.hero.draws - a.hero.draws;
+  const more = (k) => b.hero[k] - a.hero[k] + b.road[k] - a.road[k], frames = Math.max(more("frames"), (b.said || 0) - (a.said || 0)), draws = more("draws");
   return [frames && `${frames} frames`, draws && `${draws} draw calls`].filter(Boolean);
 }
 /* What the page does while nobody touches it. A last frame that comes late on a busy machine is not a loop, so noise counts
@@ -466,6 +474,11 @@ async function speed(s, run) {
   await goTo(s, 0); await sleep(150); const back = await settle(s), want = await expected(s, null);
   put("catchup", back.stuck || !same(back.months, want.months), `back in sight the stage is at ${back.months} months, the page at ${want.months}${back.stuck ? "; " + back.stuck : ""}`);
   await inPage(s, () => QN.setPay(DATA.gdpPcMonthlyUZS)); await settle(s);
+  if (run.stage.road && (await toRoad(s)) === "ok") { await inPageMs(s, 2500); await roadQuiet(s, put, "idle"); } await goTo(s, 0);
+}
+/* The time road at rest: nobody touches it, so nothing may be drawn. */
+async function roadQuiet(s, put, name) {
+  const noise = await quiet(s, 2000); put(name, noise.length, `the time road at rest still makes ${noise.join(", ")}`, "the time road is quiet too");
 }
 async function sharpness(s, run) {   // a screen with many pixels must not cost more than the cap
   const cap = s.spec.w < 700 ? LIMIT.dprPhone : LIMIT.dprDesk;
@@ -486,6 +499,7 @@ async function stillness(s, run, short) {
   const n = b.hero.frames - a.hero.frames, between = zs.filter((z) => Math.abs(z - z0) > 1e-3 && Math.abs(z - zs.at(-1)) > 1e-3).length;
   put("cut", n < 1 || n > 3 || between, n < 1 ? "the picture does not follow the income" : `a new income plays ${n} frames${between ? ` and moves the car through ${between} places on the way` : ""} instead of one cut`, `a new income is one cut (${n} frame${n > 1 ? "s" : ""})`);
   const after = await quiet(s, 1500); put("still", after.length, `after a new income with reduced motion: ${after.join(", ")}`);
+  if (run.stage.road && (await toRoad(s)) === "ok") { await inPageMs(s, 600); await roadQuiet(s, put, "still"); }
 }
 function offNoThree(run) {
   for (const s of run.lab.sessions.filter((s) => s.spec.three === "off")) {
@@ -493,4 +507,4 @@ function offNoThree(run) {
   }
 }
 
-module.exports = { facts, delay, anonymity, walk, logs, layout, contrastPage, contrastStage, contrastVerdict, keyboard, calculator, speed, sharpness, stillness, offNoThree };
+module.exports = { facts, delay, anonymity, walk, logs, layout, contrastPage, contrastPoster, contrastStage, contrastVerdict, keyboard, calculator, speed, sharpness, stillness, offNoThree };

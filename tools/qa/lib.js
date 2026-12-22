@@ -72,6 +72,7 @@ class Lab {
   /* spec: { id, w, h, lang, three: "off"|"force", manual, still, motionOff, dsf, touch, hold, clock }
      hold = keep the 3D files back until the page has painted and its fonts are in (at most 8 s). So "the first paint does not
      wait for 3D" is tested as cause and effect, and late fonts cannot be mistaken for a jump caused by 3D.
+     hold: "for good" = never let them through: the page stays as it is while 3D is loading, with the poster.
      clock = Playwright's replacement clock, so that film.js can stop and move the page's timers. */
   async open(spec) {
     const b = await this.browser(spec.three === "force");
@@ -81,12 +82,14 @@ class Lab {
     await ctx.addInitScript((lang) => { try { localStorage.setItem("qn-lang", lang); } catch (e) {} }, spec.lang || "uz");
     await ctx.route(FONTS, (route) => { const hit = this.fonts.get(route.request().url()); return hit ? route.fulfill(hit) : route.continue(); });
     const page = await ctx.newPage(), s = { spec, id: spec.id, ctx, page, closing: false, console: [], errors: [], failed: [], bad: [], cancelled: [], urls: [], waiting: new Set(), ok: 0 };
-    const painted = async () => {
-      const ready = () => page.evaluate(() => performance.getEntriesByName("first-contentful-paint").length > 0 && document.fonts.status === "loaded").catch(() => false);
-      for (const end = Date.now() + 8000; Date.now() < end && !(s.painted = await ready());) await sleep(50);
+    const release = async () => {
+      for (const end = Date.now() + 8000; Date.now() < end; await sleep(50)) {
+        const [paint, fonts] = await page.evaluate(() => [performance.getEntriesByName("first-contentful-paint").length > 0, document.fonts.status === "loaded"]).catch(() => [false, false]);
+        s.painted = paint; if (paint && fonts) break;
+      }
       s.released = await page.evaluate(() => performance.now()).catch(() => 0);
     };
-    let held; if (spec.hold) await ctx.route(ONLY_3D, async (route) => { await (held = held || painted()); await route.continue().catch(() => {}); });
+    let held; if (spec.hold) await ctx.route(ONLY_3D, async (route) => { if (spec.hold === "for good") return; await (held = held || release()); await route.continue().catch(() => {}); });
     page.on("console", (m) => s.console.push({ type: m.type(), text: m.text(), url: m.location().url || "" }));
     page.on("pageerror", (e) => s.errors.push(String((e && e.message) || e)));
     page.on("crash", () => s.errors.push("the page crashed"));

@@ -68,6 +68,7 @@ const MANY = {
   G3c: ["G3,G9", "the hero stage throws while it starts", (c) => c.stage("hero", { before: 'throw new Error("selftest");' }), [["start", /fell back to 2D.*selftest/], ["with-3d", /fell back to 2D/]]],
   G3d: ["G3", "the time-road stage throws while it starts", (c) => c.stage("road", { before: 'throw new Error("selftest");' }), [["stage", /fell back to 2D.*selftest/]]],
   G3e: ["G3,G8,G9,G10", "js/stage/hero.js does not exist: this must be SKIP, not PASS and not a crash", (c) => c.remove("js/stage/hero.js"), [["with-3d", /missing \(HTTP 404\)/, "SKIP"]]],
+  G3f: ["G3,G8", "js/stage/road.js does not exist yet: SKIP for the time road, the hero is still checked", (c) => c.remove("js/stage/road.js"), [["road", /HTTP 404/, "SKIP"]]],
   G4b: ["G4", "alt text \"null\", one plate empty, one plate invisible, \"NaN\" painted on the road", (c) => {
     c.main('<img src="img/saga-480.webp" alt="null" width="40" height="40">'); c.css("#res-uz .pv{opacity:0!important}"); c.script('const e = () => { document.querySelector("#res-my .pv").textContent = ""; }; e(); document.addEventListener("qn:calc", e); document.addEventListener("qn:lang", e);');
     c.stage("hero", { before: 'const word = window.QN.yearLabel; window.QN.yearLabel = () => "NaN yil";', after: "window.QN.yearLabel = word;" });
@@ -78,6 +79,10 @@ const MANY = {
       + `<div style="${box}"><p style="margin:0">selftest covered</p><div style="position:absolute;inset:0;background:#123;pointer-events:none"></div></div>`); c.css("#pay{width:70px!important;min-width:0!important}");
   }, [["scroll", /320x640.*330 px/], ["outside", /selftest outside/], ["cut", /selftest cut/], ["cut", /does not fit its field/], ["overlap", /selftest first.*selftest second|selftest second.*selftest first/], ["covered", /selftest covered/]]],
   G6b: ["G6", "the headline is dark over the 3D picture; the bars of a chart are nearly invisible", (c) => c.css("#h1,#h1 *{color:#2b3350!important}#chart-export .bar-fill{background:#2a3358!important}"), [["image", /#h1/], ["marks", /bar-fill/]]],
+  G6c: ["G6", "dark headline only while 3D is loading (over the poster); dark words over the time road", (c) => {
+    c.css(".try3d:not(.up) #h1{color:#2b3350!important}"); c.stage("hero", { after: 'document.documentElement.classList.add("up");' });
+    c.stage("road", { after: 'o.el.insertAdjacentHTML("afterend", \'<p style="position:absolute;z-index:9;left:24px;top:24px;margin:0;color:#20263c">selftest road</p>\');' });
+  }, [["image", /#h1.*while loading/], ["image", /selftest road.*time road/]]],
   G7b: ["G7", "a button left out of the Tab order; language buttons, income field and fold-outs deaf to the keyboard", (c) => c.script(`document.querySelector("#chips button").tabIndex = -1;
     addEventListener("keydown", (e) => { if (e.target.closest(".lang button, summary") && /^(Enter| )$/.test(e.key)) e.preventDefault(); }, true); addEventListener("input", (e) => e.stopImmediatePropagation(), true);`),
     [["reach", /#chips/], ["language", /do not work/], ["calculator", /does not follow/], ["details", /does not open/]]],
@@ -93,6 +98,7 @@ const MANY = {
       after: 'document.documentElement.classList.add("up"); setTimeout(() => { document.body.style.paddingTop = "90px"; }, 300); hero.info = () => ({ ...info(), dpr: 3, triangles: 90000 }); const set = QN.setPay; QN.setPay = (v) => { set(v); gl.drawArrays(0, 0, 0); };' });
   }, [["paint", /stayed blank/], ["late", /asked for before/], ["poster", /no picture/], ["plates", /cannot be seen/], ["shift", /jumps by/], ["calls", /allowed/], ["triangles", /90000/], ["honest", /reports/, "WARN"], ["dpr", /3\.00 pixels/], ["offscreen", /still renders/], ["catchup", /back in sight/]]],
   G9c: ["G9", "the stage never says that it is live", (c) => c.stage("hero", { before: "o.el.classList.add = () => {};" }), [["live", /never set/]]],
+  G9d: ["G9,G10", "the time road keeps drawing at rest", (c) => c.stage("road", { after: LOOP }), [["idle", /time road at rest/], ["still", /time road at rest/]]],
   G10b: ["G10", "the wish for less motion is ignored; 3D files are loaded with ?3d=off", (c) => { c.swap("index.html", 'still ? "static" : "live"', '"live"'); c.head('<link rel="modulepreload" href="js/stage/hero.js">'); }, [["mode", /not "static"/], ["cut", /instead of one cut/], ["off", /js\/stage\/hero\.js/]]]
 };
 

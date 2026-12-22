@@ -61,6 +61,7 @@ function plan(run, opt) {
   main(["G8"], PHONE, "en", { manual: true });
   main(["G7", "G5"], DESK, "en", { manual: true });
   main(["G5"], PHONE, "uz", { manual: true });
+  for (const size of [DESK, PHONE]) add(["G6"], size, "uz", "force", { hold: "for good", tag: "while loading" }, check.contrastPoster);
   add(["G9"], DESK, "uz", "force", { manual: true, dsf: 3, tag: "3x screen" }, check.sharpness);
   add(["G9", "G10"], PHONE, "uz", "force", { motionOff: true, dsf: 3, touch: true, tag: "motion=off, 3x screen" }, async (s, run) => {
     if (run.on("G9")) await check.sharpness(s, run);
@@ -104,7 +105,7 @@ async function main() {
   };
 
   const started = async (s, job, mine) => {   // with 3D: is the stage up?
-    if (job.spec.three !== "force") return true;
+    if (job.spec.three !== "force" || job.spec.hold === "for good") return true;
     const r = await waitStage(s); if (r === "ok") { if (job.gates.includes("G3")) mine.put("G3", "start", "PASS", s.id); return true; }
     for (const g of job.gates) mine.put(g, g === "G3" ? "start" : "with-3d", /no WebGL2/.test(r) ? "SKIP" : "FAIL", s.id, r);
     return false;
