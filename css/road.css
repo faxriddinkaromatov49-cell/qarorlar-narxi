@@ -20,7 +20,7 @@ html.try3d:not(.no3d-road) #qarorlar>.wrap{padding-top:var(--s8)}
 
 /* Belgilar yonidagi so'zlar (ustunlardagi yil bilan bir xil ma'noda) */
 .tr-words{position:absolute;inset:auto 0 auto;top:calc(var(--bosh) - 1.5rem);height:var(--sahna);overflow:hidden;pointer-events:none;font-family:var(--f-ui)}
-.tr-w{position:absolute;left:0;top:0;width:max-content;max-width:12rem;padding:.3em .6em .34em;border-radius:4px;background:rgb(12 19 38/.8);color:var(--ink);font-weight:600;font-size:clamp(.9375rem,1.05vw,1.25rem);line-height:1.2;text-wrap:balance}
+.tr-w{position:absolute;left:0;top:0;transition:none;width:max-content;max-width:12rem;padding:.3em .6em .34em;border-radius:4px;background:rgb(12 19 38/.8);color:var(--ink);font-weight:600;font-size:clamp(.9375rem,1.05vw,1.25rem);line-height:1.2;text-wrap:balance}
 .tr-g{padding:.2em .55em .26em;color:var(--chiziq);font-size:clamp(.875rem,.9vw,1.0625rem)}      /* sariq chiziqning o'z so'zi: kichik va sokin */
 
 /* Izoh: nom, raqam belgisi, kartaga havola */
