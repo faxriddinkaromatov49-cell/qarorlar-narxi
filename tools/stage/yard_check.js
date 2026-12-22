@@ -9,7 +9,7 @@
  *         from the pixels: every car is drawn once in its own flat colour, then the colours beyond the line are counted.
  * plates  the number plates are empty while everybody is at home, a plate gets its text only when the last car of its country has left the line
  *         behind it, there is never any other text on it, "play again" empties all three
- * fold    3D on: the bars are in a closed table under the scene, the source line stands open above it, the key opens it, the page keeps its height
+ * fold    3D on: the bars are in a closed table under the scene, a source line stands open above it, the key opens it (the bars have their own source line, which also explains their midpoint), the page keeps its height
  *         when the scene takes over; a scene that fails gives the bars back, open
  * paper   in print the bars are open and the scene is gone; for screen readers the three numbers are there from the start
  * street  only the picture that is shown is loaded: the queue with 3D on, the owner's illustration without
@@ -123,12 +123,12 @@ function contrast() {
 
     if (want("fold")) for (const [w, h] of [[1280, 800], [390, 844]]) {
       const page = await open("?3d=force&clock=manual", w, h, 1, false); await page.evaluate(() => document.fonts.ready);
-      const look = () => page.evaluate(() => { const vis = (n) => !!n && n.getClientRects().length > 0 && getComputedStyle(n).visibility !== "hidden", d = document.querySelector(".yard-table"), src = [...document.querySelectorAll('[data-i18n="c1_src"]')].filter(vis), stage = document.querySelector("#stage-yard").getBoundingClientRect();
+      const look = () => page.evaluate(() => { const vis = (n) => !!n && n.checkVisibility({ contentVisibilityAuto: true, visibilityProperty: true }), d = document.querySelector(".yard-table"), src = [...document.querySelectorAll('#yard-src, [data-i18n="c1_src"]')].filter(vis), stage = document.querySelector("#stage-yard").getBoundingClientRect();
         return { open: d.open, bars: document.querySelector("#chart-export .bar-fill").checkVisibility ? document.querySelector("#chart-export .bar-fill").checkVisibility({ contentVisibilityAuto: true }) : vis(document.querySelector("#chart-export .bar-fill")), src: src.length, gap: src[0] ? Math.round(src[0].getBoundingClientRect().top - stage.bottom) : null, inside: src[0] ? !!src[0].closest("details") : null, label: d.querySelector("summary").textContent, height: document.querySelector(".export").offsetHeight }; });
       const before = await look(); await page.evaluate(() => document.querySelector(".yard").scrollIntoView({ block: "start", behavior: "instant" })); await page.waitForFunction(() => window.__qnStage && window.__qnStage.yard && window.__qnStage.yard.show, null, { timeout: 90000 }); await page.evaluate(() => window.__qnStage.yard.ready);
       const live = await look(); await page.focus(".yard-table > summary"); await page.keyboard.press("Enter"); await page.waitForTimeout(400); const opened = await look();
       await page.click('.lang button[data-lang="en"]'); const kept = (await look()).open; await page.evaluate(() => window.QN.fail("yard", new Error("test"))); await page.waitForTimeout(300); const failed = await look();
-      say(!before.open && !live.open && before.src === 1 && !before.inside && before.gap >= 0 && before.gap < 260 && opened.open && opened.bars && opened.src === 1 && kept, `fold ${w} px`, `closed "${before.label}", source line ${before.gap} px under the scene, opens with the Enter key, stays open when the language changes`);
+      say(!before.open && !live.open && before.src === 1 && !before.inside && before.gap >= 0 && before.gap < 260 && opened.open && opened.bars && opened.src === 2 && kept, `fold ${w} px`, `closed "${before.label}", source line ${before.gap} px under the scene, opens with the Enter key, stays open when the language changes`);
       say(Math.abs(live.height - before.height) <= 1, `fold ${w} px: no jump`, `height of the finding before and after the scene takes over: ${before.height} and ${live.height} px`);
       say(failed.open && failed.bars && failed.src === 1 && failed.inside, `fold ${w} px: scene fails`, "bars stand open, with their source line"); await shut(page);
     }
