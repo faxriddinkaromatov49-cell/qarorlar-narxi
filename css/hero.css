@@ -9,7 +9,7 @@ main > section.hero {
   --under: 8.5rem;                 /* rasm belgilar tagida yana shuncha davom etadi va so'nadi */
   --pl: 2.25rem;                   /* raqam belgisi harfi */
   --poster: p; --poster-x: 50%; --poster-y: 58%;
-  --horizon: .15;                  /* ufq: .safe balandligining shu ulushida (tepadan) */
+  --horizon: .07;                  /* ufq: .safe balandligining shu ulushida (tepadan) */
   --dolly-wide: 20; --dolly-tall: 34; --vanish: .5;   /* kamera: js/stage/hero.js, restPose */
   position: relative; isolation: isolate; display: grid; margin: 0; padding: 0 0 var(--s7); max-width: none;
   grid-template-columns: [full-start] minmax(var(--pad), 1fr) [content-start copy-start road-start] minmax(0, var(--max)) [content-end copy-end road-end] minmax(var(--pad), 1fr) [full-end];

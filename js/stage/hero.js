@@ -17,7 +17,7 @@
  * A click on a car (visit) goes to its beauty shot and back. Nothing here writes to the page.
  */
 import {
-  THREE, createStage, createDuskWorld, createSlabLane, createGroundLabels,
+  THREE, createStage, createDuskWorld, createSlabLane, createGroundLabels, createGroundDecal,
   fitPose, lookPose, applyPose, ease, clamp, lerp, smooth, token
 } from "./core.js";
 import { loadCar } from "./cars.js";
@@ -35,7 +35,7 @@ const LABEL = { w: 1.45, l: 3.6, gap: 0.2 };
 /* The Cobalt's beauty shot is also the poster. Reference frames (px) and cameras, relative to the parked car. */
 export const POSTER = {
   l: { w: 1920, h: 1010, fov: 30, eye: [3.6, 1.0, 8.6], look: [-3.2, 0.62, -2.6] },
-  p: { w: 900, h: 1700, fov: 42, eye: [5.4, 1.3, 9.4], look: [0.0, 1.75, 0.0] }
+  p: { w: 900, h: 1700, fov: 44, eye: [5.0, 1.25, 10.4], look: [-0.15, 1.95, 0.0] }
 };
 /* The Saga's own beauty shot (on a click), same frames. */
 const SAGA_SHOT = {
@@ -45,14 +45,14 @@ const SAGA_SHOT = {
 /* The intro between the two ends. t: share of the move. eye and aim in metres: x on the road, z from the Saga's middle.
    fov: of the visible picture height. pace: how much speed is kept while passing this key. */
 const FILM = {
-  hold: 0.30, dur: 3.35,     // seconds
+  hold: 0.28, dur: 3.40,     // seconds
   l: [
-    { t: 0.27, eye: [-0.45, 1.05, -0.4], aim: [-0.9, 0.75, -13], fov: 34, pace: 1 },
-    { t: 0.52, eye: [-0.75, 1.20, 9.6], aim: [-0.35, 0.95, -4], fov: 31, pace: 0.62 }
+    { t: 0.30, eye: [-0.55, 1.05, 0.2], aim: [0.10, 0.78, -13], fov: 40, pace: 1 },
+    { t: 0.52, eye: [-0.95, 1.18, 9.4], aim: [0.95, 0.80, -4], fov: 33, pace: 0.5 }
   ],
   p: [
-    { t: 0.27, eye: [-0.50, 1.15, -0.4], aim: [-0.9, 0.95, -13], fov: 46, pace: 1 },
-    { t: 0.54, eye: [-0.95, 1.45, 10.4], aim: [0.55, 1.1, -2], fov: 40, pace: 0.62 }
+    { t: 0.30, eye: [-0.70, 1.20, 0.2], aim: [-0.20, 0.70, -13], fov: 56, pace: 1 },
+    { t: 0.52, eye: [-1.05, 1.45, 9.6], aim: [1.05, 0.55, -4], fov: 54, pace: 0.5 }
   ]
 };
 const VISIT_S = 1.25;
@@ -62,14 +62,14 @@ const VISIT_S = 1.25;
 function rng(seed) { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
 /* Posts on both shoulders, one every `step` metres: they give the eye a measure of the distance. One draw call. */
-function markerPosts({ x = 5.5, from = -5, to = -330, step = 11 } = {}) {
-  const parts = [[0, 0.66, "#e9ecf2"], [0.66, 0.84, "#0d1017"], [0.84, 1.02, "#e9ecf2"]], w = 0.075, d = 0.055, pos = [], nor = [], col = [], c = new THREE.Color();
-  const quad = (a, b, e, f, n, k) => { [a, b, e, a, e, f].forEach((v) => { pos.push(...v); nor.push(...n); col.push(k.r, k.g, k.b); }); };
+function markerPosts({ x = 5.5, from = -16, to = -346, step = 11 } = {}) {
+  const parts = [[0, 0.3, "#e9ecf2"], [0.3, 0.66, "#e9ecf2"], [0.66, 0.84, "#0d1017"], [0.84, 1.02, "#e9ecf2"]], w = 0.075, d = 0.055, pos = [], nor = [], col = [], c = new THREE.Color();
+  const quad = (a, b, e, f, n, k) => { [a, b, e, a, e, f].forEach((v) => { const foot = 0.42 + 0.58 * smooth(-0.05, 0.42, v[1]); pos.push(...v); nor.push(...n); col.push(k.r * foot, k.g * foot, k.b * foot); }); };
   parts.forEach(([y0, y1, css], i) => {
-    const k = c.set(css), t = i === 2 ? 0.05 : 0;       // the top is cut at a slant, like the real ones
+    const k = c.set(css), t = i === 3 ? 0.05 : 0;       // the top is cut at a slant, like the real ones
     quad([-w, y0, d], [w, y0, d], [w, y1 - t, d], [-w, y1 - t, d], [0, 0, 1], k); quad([w, y0, -d], [-w, y0, -d], [-w, y1, -d], [w, y1, -d], [0, 0, -1], k);
     quad([w, y0, d], [w, y0, -d], [w, y1, -d], [w, y1 - t, d], [1, 0, 0], k); quad([-w, y0, -d], [-w, y0, d], [-w, y1 - t, d], [-w, y1, -d], [-1, 0, 0], k);
-    if (i === 2) quad([-w, y1 - t, d], [w, y1 - t, d], [w, y1, -d], [-w, y1, -d], [0, 0.9, 0.42], k);
+    if (i === 3) quad([-w, y1 - t, d], [w, y1 - t, d], [w, y1, -d], [-w, y1, -d], [0, 0.9, 0.42], k);
   });
   const geo = new THREE.BufferGeometry();
   geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3)); geo.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
@@ -83,8 +83,24 @@ function markerPosts({ x = 5.5, from = -5, to = -330, step = 11 } = {}) {
   return mesh;
 }
 
+/* The light the headlamps throw on the road: two soft wedges that open and fade, no visible rim. */
+function headBeam(car) {
+  const W = 128, H = 256, w = 8.8, l = 15, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+  const g = cv.getContext("2d"), im = g.createImageData(W, H), xl = car.lamps.head.x;
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+    const u = (i + 0.5) / W * 2 - 1, v = (j + 0.5) / H, d = v * l, X = u * w / 2; let L = 0;
+    for (const s of [-1, 1]) { const sig = 0.34 + 0.15 * d; L += Math.exp(-Math.pow(X - s * xl * (1 + 0.05 * d), 2) / (2 * sig * sig)); }
+    L *= smooth(0.0, 2.6, d) * Math.exp(-d / 5.2) * 0.62 * (1 - smooth(0.62, 1, Math.abs(u))) * (1 - smooth(0.55, 1, v));
+    const k = (j * W + i) * 4; im.data[k] = 255; im.data[k + 1] = 229; im.data[k + 2] = 194; im.data[k + 3] = Math.round(255 * clamp(L));
+  }
+  g.putImageData(im, 0, 0);
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
+  const m = createGroundDecal(t, w, l, { additive: true, opacity: 0.8, order: 4 }); m.position.set(0, 0.006, car.size.length / 2 + l / 2 - 0.25);
+  car.group.add(m); return m;
+}
+
 /* Cotton: plants in rows along the road, drawn as upright sprites from far to near. One draw call. */
-function cottonField(stage, { x0 = 6.72, rows = 17, row = 0.96, from = 16, to = -92 } = {}) {
+function cottonField(stage, { x0 = 6.72, rows = 40, row = 0.96, from = 14, to = -250 } = {}) {
   const S = 160, V = 4, cv = document.createElement("canvas"); cv.width = S * V; cv.height = S;
   const g = cv.getContext("2d"), r = rng(7);
   for (let v = 0; v < V; v++) {
@@ -101,7 +117,13 @@ function cottonField(stage, { x0 = 6.72, rows = 17, row = 0.96, from = 16, to = 
   }
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.NoColorSpace; tex.anisotropy = 4;
   const plants = [];
-  for (let i = 0; i < rows; i++) for (const side of [-1, 1]) for (let z = from - r(); z > to; z -= 0.52 + r() * 0.34) plants.push([side * (x0 + i * row + (r() - 0.5) * 0.3), z, 0.66 + r() * 0.34, Math.floor(r() * V), 0.72 + r() * 0.4]);
+  for (let i = 0; i < rows; i++) for (const side of [-1, 1]) {
+    const x = x0 + i * row;
+    for (let z = from - r(), far = 0; z > to; z -= (0.50 + r() * 0.34) * (1 + 2.6 * far)) {      // farther away one plant stands for a few
+      far = smooth(20, 150, Math.hypot(x, z));
+      plants.push([side * (x + (r() - 0.5) * 0.3), z, (0.64 + r() * 0.34) * (1 + 0.25 * far), Math.floor(r() * V), 0.70 + r() * 0.36]);
+    }
+  }
   plants.sort((a, b) => a[1] - b[1]);
   const pos = new Float32Array(plants.length * 3), inf = new Float32Array(plants.length * 3);
   plants.forEach(([x, z, h, v, b], i) => { pos.set([x, h * 0.47, z], i * 3); inf.set([h, v, b], i * 3); });
@@ -109,7 +131,7 @@ function cottonField(stage, { x0 = 6.72, rows = 17, row = 0.96, from = 16, to = 
   geo.setAttribute("position", new THREE.BufferAttribute(pos, 3)); geo.setAttribute("aInfo", new THREE.BufferAttribute(inf, 3));
   const mat = new THREE.ShaderMaterial({
     transparent: true, premultipliedAlpha: true, depthWrite: false, fog: true,
-    uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uMap: { value: null }, uH: { value: 1 }, uEnd: { value: new THREE.Vector2(to + 34, to) } }]),
+    uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uMap: { value: null }, uH: { value: 1 }, uEnd: { value: new THREE.Vector2(to + 90, to) } }]),
     vertexShader: /* glsl */`
       attribute vec3 aInfo; uniform float uH; uniform vec2 uEnd; varying vec3 vInfo;
       #include <fog_pars_vertex>
@@ -126,7 +148,7 @@ function cottonField(stage, { x0 = 6.72, rows = 17, row = 0.96, from = 16, to = 
       void main() {
         vec4 t = texture2D( uMap, vec2( ( floor( vInfo.x + 0.5 ) + clamp( gl_PointCoord.x, 0.02, 0.98 ) ) / ${V.toFixed(1)}, 1.0 - gl_PointCoord.y ) );
         vec3 c = t.a > 0.0 ? t.rgb / max( t.a, 1e-3 ) : vec3( 0.0 );
-        c *= vInfo.y * vec3( 0.80, 0.84, 0.94 );
+        c *= vInfo.y * vec3( 0.74, 0.78, 0.88 ) * mix( 1.0, 0.56, smoothstep( 12.0, 52.0, vFogDepth ) );      /* quiet in the distance: the lanes lead */
         float f = qnFog( vFogDepth, fogNear, fogFar ), a = t.a * vInfo.z;
         gl_FragColor = vec4( mix( c, qnHorizon( normalize( vQnDir ) ), f ) * a, a );
       }`
@@ -175,7 +197,9 @@ export async function mount({ el, QN, mode }) {
 
   /* ── scene ── */
   const world = createDuskWorld(stage, { fogNear: 18, fogFar: 400, road: { start: { z: 0, w: 0.30, half: 4.3 }, dash: { len: 3, gap: 4.5, w: 0.12, x: 0, to: -1.4 } } });
-  const cobalt = makeCobalt(), saga = makeSaga({ beam: false });      // the Saga stands close: its light pool would bleach its own slabs
+  const cobalt = makeCobalt({ beam: false }), saga = makeSaga({ beam: false });
+  headBeam(cobalt);         // the Saga has none: it stands close, its light would bleach its own slabs
+  scene.children.forEach((o) => { if (o.renderOrder === -150 || o.renderOrder === -149) o.rotation.y = 162 * Math.PI / 180; });   // the far band turned so that poplars and lamp posts, not low buildings, stand at the end of the road
   const cotton = cottonField(stage);
   scene.add(cobalt.group, saga.group, markerPosts(), cotton.points); cobHalf = cobalt.size.length / 2; sagaHalf = saga.size.length / 2;
   const laneOpts = { z0: -Z0, pitch: PITCH, gap: GAP, width: SLAB_W, max: cap, yearEvery: 12 };
