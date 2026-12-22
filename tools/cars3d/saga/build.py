@@ -149,11 +149,11 @@ blackr = Polygon(np.concatenate([smooth(REAR.flat(bl), .0012), [[.70, -.6], [0, 
 recess = rounded(Polygon(REAR.flat(np.array([[-.296, .885, -2.10], [.296, .885, -2.10], [.284, .742, -2.12], [-.284, .742, -2.12]]))), .016)
 boot_rows = levels(REAR, np.r_[np.arange(.660, .900, .014), np.arange(.905, 1.040, .0055)], np.r_[np.arange(.004, .070, .0036), np.arange(.075, .28, .009)])
 bumper_rows = levels(REAR, np.r_[np.arange(.30, .42, .016), np.arange(.424, .60, .008), np.arange(.612, .90, .018)])
-skin(REAR, finset(boot.difference(tail.buffer(.0005)).difference(recess)), "paint", "boot", err=.0008, ang=.026, grid=(.018, .006), rows=boot_rows, lipped=dict(one=True))
+skin(REAR, finset(boot.difference(tail.buffer(.0005)).difference(recess)), "paint", "boot", err=.0008, ang=lambda P: np.where(P[:, 1] < .83, .014, .028), grid=(.018, .006), rows=boot_rows, lipped=dict(one=True))
 skin(REAR, recess.buffer(.003).intersection(fhalf), "paint", "recess", lipped=None, off=-.0095, err=.0008, nw=.01)
 slit = outline(*Rf([[.713, .592, -1.985], [.732, .555, -1.960], [.746, .510, -1.935], [.752, .455, -1.905], [.750, .408, -1.890]], [[.750, .408, -1.890], [.740, .405, -1.905]], [[.740, .405, -1.905], [.739, .455, -1.922], [.732, .510, -1.950], [.713, .592, -1.985]]), s=.0008)
 skin(REAR, slit.buffer(.012), "gap", "slitback", lipped=None, off=-.013, err=.002)
-skin(REAR, finset(rbump.difference(blackr).difference(slit)), "paint", "rearbumper", err=.0008, ang=.022, grid=(.018, .006), rows=bumper_rows, lipped=dict(one=True, tol=.0008)); vents = outline(*Rf([[.405, .455, -2.145], [.480, .457, -2.128], [.560, .448, -2.095], [.600, .425, -2.066], [.628, .392, -2.030]], [[.628, .392, -2.030], [.520, .392, -2.09], [.420, .392, -2.13], [.385, .398, -2.14]], [[.385, .398, -2.14], [.390, .440, -2.145], [.405, .455, -2.145]]), r=.006, s=.001)
+skin(REAR, finset(rbump.difference(blackr).difference(slit)), "paint", "rearbumper", err=.0008, ang=lambda P: np.where(P[:, 1] > .575, .012, .028), grid=(.018, .006), rows=bumper_rows, lipped=dict(one=True, tol=.0008)); vents = outline(*Rf([[.405, .455, -2.145], [.480, .457, -2.128], [.560, .448, -2.095], [.600, .425, -2.066], [.628, .392, -2.030]], [[.628, .392, -2.030], [.520, .392, -2.09], [.420, .392, -2.13], [.385, .398, -2.14]], [[.385, .398, -2.14], [.390, .440, -2.145], [.405, .455, -2.145]]), r=.006, s=.001)
 skin(REAR, vents.buffer(.004), "gap", "ventback", lipped=None, off=-.018, err=.003)
 skin(REAR, finset(blackr.difference(vents), .0005), "trim", "rearblack", off=.001, err=.0010, nw=.004, lipped=dict(r=.004, depth=.02, one=True, tol=.0015))
 # tail lamp, traced in the photo (curves.py, tl...): a dark frame flush with the body, 30 mm behind it a floor, on it a smooth red panel round the indicator window,

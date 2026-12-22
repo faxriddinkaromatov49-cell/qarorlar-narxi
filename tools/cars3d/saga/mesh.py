@@ -72,7 +72,7 @@ JOBS = []                                                # every panel waits her
 class Skin:
     """A panel: poly in a chart, moved by `off` metres along the normal (a number, or a function of flat points and their distance to the border)."""
     def __init__(self, chart, poly, material, name, off=0., grid=(.012, .012), err=.0005, nw=.010, rows=None, edge=.007, f=shape.body, flip=False, ang=None, keep=False):
-        """rows(u) -> v of every row at station u: keeps the vertices in lines along a crease; ang: hard limit for the angle of the normals (radians); keep: the grid is final, for patches whose shade changes inside"""
+        """rows(u) -> v of every row at station u: keeps the vertices in lines along a crease; ang: hard limit for the angle of the normals (radians, or a function of the points); keep: the grid is final, for patches whose shade changes inside"""
         self.name, self.material, self.err, self.nw, self.ang = name, material, err, nw, ang
         poly = poly.segmentize(edge); B = np.concatenate([np.array(r.coords)[:-1] for r in [poly.exterior, *poly.interiors]])
         B = B[np.unique(np.round(B * 2e4), axis=0, return_index=True)[1]]
@@ -113,7 +113,7 @@ class Skin:
         o = np.cross(m, N); o[mid, 0] = 0; o /= np.linalg.norm(o, axis=1, keepdims=True) + 1e-12; c = np.clip((m * t).sum(1), .5, 1); return P, N, np.where((on & np.roll(on, 1))[:, None], [[1., 0, 0]], o / np.where(on, 1, c)[:, None]), on
 
 def reduce_all():
-    for j in [j for j in JOBS if getattr(j, "ang", None)]: JOBS.remove(j); j.V, j.N, j.F = tight.reduce(j.V, j.N, j.F, j.loops(), j.err, j.ang, j.err)
+    for j in [j for j in JOBS if getattr(j, "ang", None)]: JOBS.remove(j); j.V, j.N, j.F = tight.reduce(j.V, j.N, j.F, j.loops(), j.err, j.ang(j.V) if callable(j.ang) else j.ang, j.err)
     if not JOBS: return
     buf = [struct.pack("<i", len(JOBS))]
     for j in JOBS: buf += [struct.pack("<iiff", len(j.V), j.F.size, j.err, j.nw), j.V.astype("<f4").tobytes(), j.N.astype("<f4").tobytes(), j.F.astype("<u4").tobytes()]
