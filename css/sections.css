@@ -498,6 +498,9 @@
   .studies .st-ic{grid-row:auto}
   .st-ic.car i{width:6px;height:13px}
   .studies .st-ic.dec{width:28px}
+  .st-how{font-size:.78125rem;clip-path:inset(-10px -10px -10px -4px)}
+  .st-how>span::after{word-spacing:.9em}
+  .st-how>*+*::before{left:calc(-.58em - 1.5px)}
   .tl{--in:10px;padding-inline:var(--s4)}
   .tl-more>summary{padding-inline:var(--s4)}
   .tl-axis{margin-inline:0}
