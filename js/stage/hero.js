@@ -87,14 +87,23 @@ function markerPosts({ x = 5.5, from = -20, to = -350, step = 11 } = {}) {
 }
 
 /* The far band of core.js, seen here through a long lens: turned so that poplars and lamp posts, not low buildings, stand
-   at the end of the road, and drawn as one flat paper-cut layer (nearest shapes first, each pixel once), as in the illustration. */
+   at the end of the road, and drawn as one flat paper-cut layer (nearest shapes first, each pixel once), as in the illustration.
+   One shape is a fan of triangles around its middle point: 9 = poplar, 10 = round tree (its trunk, 4, follows), 4 = box. The round
+   trees and the feet of the lamp posts are left out: enlarged like this they read as odd cut-outs. */
 function farBand(scene) {
   scene.children.forEach((o) => {
     if (o.renderOrder !== -150 && o.renderOrder !== -149) return;
     o.rotation.y = 162 * Math.PI / 180;
     if (!o.isMesh) return;
-    const n = o.geometry.attributes.position.count, idx = new Uint32Array(n); for (let i = 0; i < n; i++) idx[i] = n - 1 - i;
-    o.geometry.setIndex(new THREE.BufferAttribute(idx, 1));
+    const P = o.geometry.attributes.position, idx = [], same = (a, b) => P.getX(a) === P.getX(b) && P.getY(a) === P.getY(b) && P.getZ(a) === P.getZ(b);
+    for (let i = 0, round = false; i < P.count;) {
+      let j = i + 3, top = 0; while (j < P.count && same(i, j)) j += 3;
+      for (let k = i; k < j; k++) top = Math.max(top, P.getY(k));
+      const n = (j - i) / 3;
+      if (!(n === 10 || (n === 4 && (round || top < 1)))) for (let k = i; k < j; k++) idx.push(k);
+      round = n === 10; i = j;
+    }
+    o.geometry.setIndex(idx.reverse());
     Object.assign(o.material, { depthWrite: true, depthTest: true, depthFunc: THREE.LessDepth });
     o.material.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace("#include <project_vertex>", "#include <project_vertex>\n gl_Position.z = gl_Position.w * 0.99999; vColor.a *= smoothstep( 0.8, 5.0, position.y );"); };
   });
@@ -216,7 +225,7 @@ export async function mount({ el, QN, mode }) {
   /* ── scene ── */
   const world = createDuskWorld(stage, { fogNear: 18, fogFar: 400, road: { start: { z: 0, w: 0.30, half: 4.3 }, dash: { len: 3, gap: 4.5, w: 0.12, x: 0, to: -1.4 } } });
   const cobalt = makeCobalt({ beam: false }), saga = makeSaga({ beam: false });
-  headBeam(cobalt); headBeam(saga);
+  [cobalt, saga].forEach((c) => { headBeam(c); c.group.children.forEach((o) => { if (o.isSprite && o.position.z < 0) o.visible = false; }); });      // seen from the front only: the glare of the tail lamps would show through the glass
   farBand(scene);
   const cotton = cottonField(stage);
   scene.add(cobalt.group, saga.group, markerPosts(), cotton.points); cobHalf = cobalt.size.length / 2; sagaHalf = saga.size.length / 2;
