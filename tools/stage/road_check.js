@@ -78,7 +78,7 @@ const toRoad = async (page) => {
       const angle = () => { car.wheels.getMatrixAt(0, m); return Math.atan2(m.elements[6], m.elements[5]); };      // where the wheel's own "up" points now
       last = angle();
       for (let i = 0; i < 900 && S.state().moving; i++) {
-        S.tick(5); const a = angle(); let d = a - last; d = Math.atan2(Math.sin(d), Math.cos(d)); last = a;
+        S.tick(20); S.dev.stage.renderer.getContext().finish(); /* the software renderer must not pile up frames */ const a = angle(); let d = a - last; d = Math.atan2(Math.sin(d), Math.cos(d)); last = a;
         const dz = Math.abs(car.group.position.z - z); z = car.group.position.z; turned += Math.abs(d);
         const nose = (z - car.size.length / 2) / -0.7 + QN.tl.from, s = S.state();
         slip = Math.max(slip, Math.abs(Math.abs(d) - dz / 0.316)); out.push(Math.abs(nose - s.lit[1]));
