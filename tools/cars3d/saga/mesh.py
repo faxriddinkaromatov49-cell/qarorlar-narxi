@@ -134,7 +134,7 @@ def lip(skin, r=.0024, depth=.010, tol=.0006, one=False):
     """Rolled edge along every border of a panel, except along the middle line where the other half follows."""
     out = []
     for L in skin.loops():
-        P, N, o, on = skin.edge(L); ends = on | np.roll(on, 1); use = thin(P, tol, ends); P, N, o, on = P[use], N[use], o[use], on[use]; u = o / np.linalg.norm(o, axis=1, keepdims=True); e = P + o * r - N * r; rings = [(P, N), (e - N * (depth - r), u)] if one else [(P, N), (e, u), (e - N * (depth - r), u)]      # one: a single quad, enough inside a shut line
+        P, N, o, on = skin.edge(L); ends = on | np.roll(on, 1); use = thin(P, tol, ends); P, N, o, on = P[use], N[use], o[use], on[use]; u = o / np.linalg.norm(o, axis=1, keepdims=True); e = P + o * r - N * r; dp = depth(P)[:, None] if callable(depth) else depth; rings = [(P, N), (e - N * (dp - r), u)] if one else [(P, N), (e, u), (e - N * (dp - r), u)]      # one: a single quad, enough inside a shut line
         if not on.any(): out.append(strip(rings)); continue
         k = int(np.nonzero(on)[0][0]) + 1; o_ = np.roll(on, -k); i = np.roll(np.arange(len(P)), -k); start = 0                       # open chains between the edges on the middle line
         for j in range(len(P)):

@@ -53,7 +53,7 @@ def rows(u, base=False):                                       # rows of vertice
     if base: return c[:, 0]
     fa, fc = np.array([[-.02, -.011, -.006, -.002, .002, .006, .011, .02]]), np.array([[-.032, -.021, -.0135, -.008, -.0045, -.0015, .0015, .0045, .008, .0135, .021, .032]])
     return np.concatenate([s + (a - .034 - s) * n(8), a + fa, a + .034 + (c - .046 - a - .034) * n(16), c + fc, c + .046 + (t - c - .046) * n(5), t + .014 + .70 * n(50)], 1)
-skin(SIDE, shapely.MultiPolygon(panel), "paint", "side", grid=(.014, .006), err=.0007, nw=.0095, rows=rows, edge=.005, lipped=dict(one=True, tol=.0008))
+skin(SIDE, shapely.MultiPolygon(panel), "paint", "side", grid=(.014, .006), err=.0007, nw=.0095, rows=rows, edge=.005, lipped=dict(one=True, tol=.0011, depth=lambda P: np.where(P[:, 1] > 1.0, .031, np.where((P[:, 1] < .66) & (np.minimum(np.hypot(P[:, 1] - YW, P[:, 2] - ZF), np.hypot(P[:, 1] - YW, P[:, 2] - ZR)) < .36), .014, .010))))
 skin(SIDE, unary_union([l.buffer(.008) for l in lines]).union(LineString(front_cut).buffer(.009)).union(LineString(back_cut).buffer(.009)).difference(dlo.buffer(.002)).difference(hole), "gap", "gapside", lipped=None, off=-.0088, err=.004, nw=.001)
 
 for c in cups: skin(SIDE, c.buffer(.0035), "paint", "cup", lipped=None, off=lambda q, d: -.0025 - .013 * shape.step(d / .020), err=.0014, nw=.003, grid=(.007, .006))
@@ -65,8 +65,8 @@ panes = unary_union([rounded(g, .006) for g in polys(dlo.buffer(-.013).differenc
 skin(SIDE, dlo.buffer(-.001).difference(panes.buffer(.0005)), "rubber", "frame", lipped=dict(r=.0012, depth=.029, one=True, tol=.0014), off=-.0025, err=.0010, nw=.004)
 skin(SIDE, panes.buffer(.001), "glass", "sideglass", lipped=None, off=-.0060, err=.0008, nw=.02, f=shape.side_glass)
 
-inz = np.linspace(-1.62, 1.12, 40); inner = Polygon(np.concatenate([SIDE.flat(np.stack([0 * inz + .78, 0 * inz + .80, inz], 1)), [[1.2, 1.3], [-1.7, 1.3]]]))
-skin(SIDE, inner.intersection(region.union(dlo).buffer(.004)).difference(panes.buffer(-.002)), "interior", "lining", lipped=None, off=-.028, err=.004, nw=.001, flip=True, grid=(.02, .02), edge=.012)
+inz = np.linspace(-1.62, 1.12, 40); inner = Polygon(np.concatenate([SIDE.flat(np.stack([0 * inz + .78, 0 * inz + .70, inz], 1)), [[1.2, 1.3], [-1.7, 1.3]]]))
+skin(SIDE, inner.intersection(region.union(dlo).buffer(.004)).difference(panes.buffer(.002)), "interior", "lining", lipped=None, off=-.028, err=.006, nw=.001, flip=True, grid=(.02, .02), edge=.012)
 
 # ───────── bonnet, windscreen, roof, rear window (top view) ─────────
 half = box(0, -3, 1, 3)
@@ -79,10 +79,10 @@ screen = Polygon(np.concatenate([topline(curve_top(ws_low, .646)), smooth(toplin
 back = Polygon(np.concatenate([topline(curve_top(rw_low, .572)), smooth(topline(rw_side)), rev(topline(curve_top(rw_top, .520)))])).buffer(0)
 for p, n, w in ((screen, "screen", (.030, .022)), (back, "rear", (.034, .030))):
     pane = rounded(inset(p, w[0]), .02) if False else inset(p, w[0]); pane = inset(rounded(unary_union([pane, shapely.affinity.scale(pane, -1, 1, origin=(0, 0))]).buffer(.0005), .035).intersection(half), 0)
-    skin(TOP, p.difference(pane.buffer(.011)), "interior", n + "inside", lipped=None, off=-.012, err=.003, nw=.001, f=shape.screen_glass, flip=True, grid=(.02, .02), edge=.015)
+    skin(TOP, p.difference(pane.buffer(.002)), "interior", n + "inside", lipped=None, off=-.0055, err=.003, nw=.001, f=shape.screen_glass, flip=True, grid=(.02, .02), edge=.015)
     skin(TOP, inset(p, .003).difference(pane.buffer(.0004)), "gloss-black", n + "edge", lipped=None, off=-.0028, err=.0008, nw=.01, f=shape.screen_glass); skin(TOP, pane, "glass", n, lipped=None, off=-.0030, err=.0008, nw=.02, f=shape.screen_glass)
 roof = Polygon(np.concatenate([topline(curve_top(ws_top, .523)), topline(gutter), rev(topline(curve_top(rw_top, .520)))])).buffer(0); skin(TOP, inset(roof), "paint", "roof", err=.0008, nw=.008, lipped=dict(one=True, depth=.027, tol=.001))
-skin(TOP, roof.buffer(.012).intersection(half), "interior", "headliner", lipped=None, off=-.026, err=.004, nw=.001, flip=True, grid=(.03, .03), edge=.02)
+skin(TOP, roof.buffer(.001).intersection(half), "interior", "headliner", lipped=None, off=-.026, err=.004, nw=.001, flip=True, grid=(.03, .03), edge=.02)
 skin(TOP, unary_union([LineString(topline(P)).buffer(.009) for P in (hood_side, C["lampTop"], C["grilleTop"], smooth(ws_side), gutter, smooth(rw_side), curve_top(ws_top, .523), curve_top(rw_top, .52), curve_top(rw_low, .572))]).intersection(half), "gap", "gaptop", lipped=None, off=-.0088, err=.002)
 cowl = Polygon(np.concatenate([topline(curve_top(lambda x: ws_low(x) - .01, .646)), rev(topline(curve_top(lambda x: hood_back(x) + .012, .640)))])); skin(TOP, cowl, "trim", "cowl", lipped=None, off=-.010, err=.001)
 
@@ -106,7 +106,7 @@ black = outline(*fl(FRONT, lipU, lipL), s=.0008)
 pocket = outline(*fl(FRONT, [[.487, .440, 2.095], [.53, .452, 2.075], [.60, .463, 2.03], [.67, .467, 1.967], [.742, .457, 1.865]], [[.742, .457, 1.865], [.738, .437, 1.868]], [[.738, .437, 1.868], [.690, .412, 1.93], [.640, .392, 1.98], [.600, .378, 2.01]], [[.600, .378, 2.01], [.578, .405, 2.03], [.560, .428, 2.05]], [[.560, .428, 2.05], [.53, .436, 2.07], [.487, .440, 2.095]]), r=.003, s=.0008)
 slot = outline(*fl(FRONT, [[.592, .327, 2.01], [.630, .334, 1.98], [.672, .358, 1.94], [.712, .392, 1.90], [.735, .418, 1.87]], [[.735, .418, 1.87], [.722, .380, 1.885], [.700, .345, 1.90], [.672, .314, 1.925], [.645, .300, 1.95]], [[.645, .300, 1.95], [.618, .310, 1.98], [.592, .327, 2.01]]), r=.004, s=.0008)
 grille_open = Polygon(np.concatenate([smooth(np.concatenate([FRONT.flat(C["grilleTop"])[::-1]])), [FRONT.flat(C["lampIn"])[3]], rev(chrome_top[chrome_top[:, 0] < .40]), [[0, chrome_top[0, 1]]]])).buffer(0)
-skin(FRONT, finset(bump.difference(unary_union([intake, black, pocket, slot]).buffer(.0005))), "paint", "bumper", err=.0006, nw=.013, lipped=dict(r=.003, depth=.014, tol=.0010))
+skin(FRONT, finset(bump.difference(unary_union([intake, black, pocket, slot]).buffer(.0005))), "paint", "bumper", err=.0006, nw=.013, lipped=dict(r=.003, depth=.014, tol=.0010, one=True))
 black = black.difference(intake.buffer(.0005))
 skin(FRONT, finset(black, .001), "trim", "blacklip", off=.0015, err=.0008, nw=.006, lipped=dict(r=.003, depth=.02, one=True, tol=.001))
 
@@ -148,7 +148,9 @@ skin(REAR, finset(boot.difference(tail.buffer(.0005)).difference(recess)), "pain
 skin(REAR, recess.buffer(.003).intersection(fhalf), "paint", "recess", lipped=None, off=-.0095, err=.0008, nw=.01)
 slit = outline(*Rf([[.713, .592, -1.985], [.732, .555, -1.960], [.746, .510, -1.935], [.752, .455, -1.905], [.750, .408, -1.890]], [[.750, .408, -1.890], [.740, .405, -1.905]], [[.740, .405, -1.905], [.739, .455, -1.922], [.732, .510, -1.950], [.713, .592, -1.985]]), s=.0008)
 skin(REAR, slit.buffer(.012), "gap", "slitback", lipped=None, off=-.013, err=.002)
-skin(REAR, finset(rbump.difference(blackr).difference(slit)), "paint", "rearbumper", err=.0006, nw=.013, lipped=dict(one=True, tol=.0008)); skin(REAR, finset(blackr, .0005), "trim", "rearblack", off=.001, err=.0010, nw=.004, lipped=dict(r=.004, depth=.02, one=True, tol=.001))
+skin(REAR, finset(rbump.difference(blackr).difference(slit)), "paint", "rearbumper", err=.0006, nw=.013, lipped=dict(one=True, tol=.0008)); vents = outline(*Rf([[.405, .455, -2.145], [.480, .457, -2.128], [.560, .448, -2.095], [.600, .425, -2.066], [.628, .392, -2.030]], [[.628, .392, -2.030], [.520, .392, -2.09], [.420, .392, -2.13], [.385, .398, -2.14]], [[.385, .398, -2.14], [.390, .440, -2.145], [.405, .455, -2.145]]), r=.006, s=.001)
+skin(REAR, vents.buffer(.004), "gap", "ventback", lipped=None, off=-.018, err=.003)
+skin(REAR, finset(blackr.difference(vents), .0005), "trim", "rearblack", off=.001, err=.0010, nw=.004, lipped=dict(r=.004, depth=.02, one=True, tol=.001))
 split = LineString(smooth(Rf(C["bootSide"][4:7])[0])).buffer(.0028)
 clear_ = [rounded(Polygon(REAR.flat(np.array(p))), .003) for p in ([[.392, .930, -2.08], [.503, .9345, -2.06], [.492, .897, -2.065], [.424, .8945, -2.08]], [[.530, .933, -2.05], [.604, .934, -2.03], [.590, .903, -2.04], [.517, .895, -2.06]])]
 lens = tail.buffer(-.002).difference(split); glow = LineString(tail.buffer(-.030).exterior.coords); ribs = [LineString([(-1, v), (2, v)]) for v in np.arange(-.2, .3, .013)]
@@ -194,6 +196,7 @@ def inlamp(u, v, off): return on(FRONT, np.array([[wx0 + (wx1 - wx0) * u, wy0 + 
 ball("bulb", "lamp-led", inlamp(.68, .46, -.044), .013, 0); ball("bulb", "lamp-led", inlamp(.24, .42, -.046), .009, 0); ball("bulb", "amber", inlamp(.30, .62, -.040), .010, 0)
 q = np.array([[xm + .017, wy1 - .012], [xm + .003, (wy0 + wy1) / 2], [xm - .011, wy0 + .008]]); bar("lampdivider", "chrome", FRONT, q, -.022, .0032, .010, 0, prof=[(1, -1), (.5, 1), (-.5, 1), (-1, -1)])
 q = REAR.flat(np.array([[x, .908 + .010 * (x / .36) ** 2, -2.10] for x in (0, .10, .20, .29, .345, .362)])); q[0, 0] = 0; sc = np.array([1, 1, 1, 1, .85, .45]); bar("garnish", "paint", REAR, q, .0005, .0215, .0085, 0, prof=[(1, -1), (1, -.1), (.86, .62), (-.70, 1), (-.95, .82), (-1, .4), (-1, -1)], scale=np.stack([sc, sc], 1))
+for k in range(4): q = REAR.flat(np.array([[.385 + .005 * k, .404 + .013 * k, -2.14], [.50, .404 + .0135 * k, -2.11], [.625 - .012 * k, .404 + .012 * k, -2.04]])); bar(f"vent{k}", "trim", REAR, q, -.008, .0022, .006, 0, prof=[(1, -1), (0, 1), (-1, -1)], caps=False)
 # light guide and ribs of the tail lamp
 def cut(line, zone, n):
     g = line.intersection(zone); g = max(g.geoms, key=lambda a: a.length) if hasattr(g, "geoms") and len(g.geoms) else g
@@ -243,8 +246,8 @@ def blob(c, h, e=2.6, n=14, m=9, bend=None):
     if bend: V = bend(V)
     i, j = np.meshgrid(np.arange(n), np.arange(m - 1), indexing="ij"); a, b = (i * m + j).ravel(), (((i + 1) % n) * m + j).ravel(); return V + c, np.concatenate([np.stack([a, a + 1, b + 1], 1), np.stack([a, b + 1, b], 1)])
 def taper(V): V = V.copy(); k = V[:, 0] / .085; V[:, 1] *= 1 - .10 * k; V[:, 2] -= .022 * (k + 1) + .010 * k * k; V[:, 1] += .004 * k; return V
-V, F = blob([.832, .990, .790], [.085, .058, .050], 3.6, 16, 8, taper); car.add("mirror", "trim", V, F, mirror=True, angle=60)
-V, F = sweep(np.array([[.700, .925, .800], [.745, .930, .790], [.790, .950, .780]]), [0, 0, 1], rr(.016, .030, .008, 2)); car.add("mirrorfoot", "trim", V, F, mirror=True, angle=50)
+V, F = blob([.806, .990, .712], [.090, .060, .050], 3.6, 16, 8, taper); car.add("mirror", "trim", V, F, mirror=True, angle=60)
+V, F = sweep(np.array([[.690, .925, .745], [.735, .930, .730], [.775, .950, .715]]), [0, 0, 1], rr(.016, .030, .008, 2)); car.add("mirrorfoot", "trim", V, F, mirror=True, angle=50)
 for n, z, y in (("handf", -.005, .832), ("handr", -1.066, .897)):
     q = SIDE.flat(np.array([[.80, y, z + d] for d in (.092, .070, .035, 0, -.035, -.070, -.092)])); P, N = on(SIDE, q, [.006, .0135, .0175, .0185, .0175, .0135, .006]); V, F = sweep(P, N, rr(.0125, .0070, .006, 2), scale=np.array([.75, .95, 1, 1, 1, .95, .75])); car.add(n, "trim", V, F, mirror=True, angle=50)
 q = np.array([[-.02, 1.052], [-.20, 1.005], [-.40, .925]]); 
@@ -257,7 +260,7 @@ for sx in (1, -1):
     for (c, h, r) in (([.36 * sx, .72, .02], [.23, .05, .24], .04), ([.36 * sx, .93, -.24], [.22, .25, .055], .05), ([.36 * sx, 1.235, -.285], [.125, .075, .045], .04)): V, F = rbox(c, h, r); car.add("seat", "interior", V, F)
 V, F = rbox([0, .94, -.98], [.60, .20, .06], .05); car.add("bench", "interior", V, F); V, F = rbox([0, .72, -.75], [.60, .06, .25], .04); car.add("bench2", "interior", V, F)
 for x in (-.36, .36): V, F = rbox([x, 1.17, -1.02], [.12, .06, .04], .035); car.add("rest", "interior", V, F)
-V, F = rbox([0, .89, .82], [.66, .07, .22], .05); car.add("dash", "interior", V, F); V, F = rbox([-.36, .955, .72], [.18, .03, .10], .03); car.add("binnacle", "interior", V, F)
+V, F = rbox([0, .875, .70], [.62, .07, .22], .05); car.add("dash", "interior", V, F); V, F = rbox([-.36, .950, .64], [.18, .03, .10], .03); car.add("binnacle", "interior", V, F)
 t = np.linspace(0, 2 * np.pi, 16, endpoint=False); V, F = sweep(np.stack([-.36 + .18 * np.cos(t), .95 + .165 * np.sin(t), .50 + .075 * np.sin(t)], 1), [0, -.4, -.9], np.array([(.012, 0), (0, .012), (-.012, 0), (0, -.012)]), closed=True); car.add("steering", "interior", V, F)
 V = np.array([[-.64, .95, -1.12], [.64, .95, -1.12], [.60, 1.075, -1.70], [-.60, 1.075, -1.70], [-.64, .80, -1.12], [.64, .80, -1.12]]); car.add("shelf", "interior", V, np.array([[0, 1, 2], [0, 2, 3], [0, 4, 5], [0, 5, 1]]))
 
