@@ -24,6 +24,8 @@
    shuning uchun <html> klassi qo'yilishi bilan to'g'ri preload shu yerda qo'shiladi. */
 (function () {
   var d = document.documentElement;
+  /* Tanlangan til ham birinchi chizishdan oldin: css/hero.css sarlavha qatorlari uchun joyni shunga qarab band qiladi. */
+  try { if (localStorage.getItem("qn-lang") === "en") d.lang = "en"; } catch (e) {}
   if (!window.MutationObserver) return;
   new MutationObserver(function (m, o) {
     var on = d.classList.contains("try3d");

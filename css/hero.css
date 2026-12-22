@@ -72,6 +72,7 @@ html:not(.try3d) .hero .lede { min-height: 8em; }
   .hero > .calc { min-height: 12.9rem; }
   html.try3d .hero > .cars { min-height: 12.9rem; }
   html:not(.try3d) .hero h1 { min-height: calc(2.76em + var(--s3)); }
+  html:not(.try3d):lang(en) .hero h1 { min-height: calc(3.68em + var(--s3)); }
   html:not(.try3d):lang(uz) .hero .lede { min-height: 9.6em; }
 }
 @media (min-width: 70rem) and (max-width: 84rem) { html:not(.try3d) .hero .lede { min-height: 9.6em; } html:not(.try3d):lang(uz) .hero .lede { min-height: 11.2em; } }
