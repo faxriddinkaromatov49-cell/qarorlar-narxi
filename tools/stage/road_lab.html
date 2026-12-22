@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<!-- The time road alone, full window, for look-dev and for tools/stage/road_posters.js. Not linked from the site. -->
+<html lang="uz" class="try3d"><head><meta charset="utf-8"><title>road lab</title>
+<link href="https://fonts.googleapis.com/css2?family=Sofia+Sans:wght@400;600;800&family=Sofia+Sans+Condensed:wght@800&family=Sofia+Sans+Extra+Condensed:wght@800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../css/base.css"><link rel="stylesheet" href="../../css/road.css">
+<style>html,body{height:100%;margin:0;overflow:hidden}#stage-road{position:absolute;inset:0}#stage-road canvas{width:100%;height:100%;position:absolute;inset:0}</style></head>
+<body><div class="road"><div class="stage" id="stage-road"></div></div>
+<div id="hidden" hidden></div>
+<script>
+/* window.QN from the real app.js needs the whole page: take the data from it inside a hidden frame */
+window.QN3D = { mode: "static", forced: true, manualClock: true };
+window.lab = async (j = {}) => {
+  const f = document.createElement("iframe"); f.src = "../../index.html?3d=off"; f.style.cssText = "position:absolute;width:1280px;height:800px;left:-5000px";
+  document.body.append(f); await new Promise((r) => { f.onload = r; });
+  window.QN = f.contentWindow.QN;
+  const m = await import("../../js/stage/road.js");
+  const el = document.getElementById("stage-road");
+  if (j.kind) el.style.setProperty("--poster", j.kind);
+  if (j.py != null) el.style.setProperty("--poster-y", j.py);
+  if (j.P) Object.assign(m.POSTER[j.kind || "l"], j.P);
+  await m.mount({ el, QN: window.QN, mode: "static", first: false });
+  await document.fonts.ready;
+  if (j.id) window.__qnStage.road.dev.select(j.id);
+  if (j.js) await (new Function("dev", j.js))(window.__qnStage.road.dev);
+  window.__qnStage.road.tick(0); await new Promise((r) => setTimeout(r, 300)); window.__qnStage.road.tick(0);
+};
+</script></body></html>

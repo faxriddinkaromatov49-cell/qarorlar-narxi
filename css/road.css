@@ -1,0 +1,66 @@
+/* Qarorlar narxi · css/road.css · vaqt yo'li ("10 ta qaror" bo'limining bosh rasmi).
+   html.try3d: yo'l yonidan ko'rinadi, bo'lim sarlavhasi osmon ustida, tanlangan qaror nomi va raqam belgisi yo'l oldidagi qorong'i
+   yerda, tagida o'nta tugma. Tugma va izohni js/stage/road.js yasaydi; joyi shu yerda oldindan band qilingan, sahifa siljimaydi.
+   3D bo'lmasa yoki sahna ishlamasa (html.no3d, html.no3d-road): egasining yo'l rasmi va uning izohi. */
+.road{--poster:p;--poster-x:50%;--poster-y:60%;--sahna:clamp(27rem,68vh,34rem);--izoh:5.75rem;position:relative}
+@supports (height:1svh){.road{--sahna:clamp(27rem,68svh,34rem)}}
+.road>.stage{position:relative;height:var(--sahna);overflow:hidden;pointer-events:none;
+  background:url(../img/poster/road-p.webp) var(--poster-x) var(--poster-y)/cover no-repeat,linear-gradient(180deg,#162039 0,#27345a 14%,#4a5488 24%,var(--ufq-1) 31%,#1a2032 40%,var(--asfalt) 62%);
+  -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 7rem,#000 calc(100% - 7rem),transparent);mask-image:linear-gradient(180deg,transparent 0,#000 7rem,#000 calc(100% - 7rem),transparent)}
+.road>.stage canvas{position:absolute;inset:0;width:100%;height:100%;max-width:none;opacity:0;transition:opacity .4s linear}
+.road>.stage.is-live canvas{opacity:1}
+html.try3d:not(.no3d-road) :is(.road>picture,.road-credit){display:none}
+:is(html.no3d,html.no3d-road,html:not(.try3d)) :is(.road>.stage,.road-ui,.road-foot){display:none}
+
+/* Sarlavha osmon ustida. Oqimdan chiqadi, shuning uchun sahna balandligi unga bog'liq emas. */
+html.try3d:not(.no3d-road) #qarorlar{position:relative}
+html.try3d:not(.no3d-road) #delay-h{position:absolute;z-index:2;top:var(--s6);left:var(--gut);right:var(--gut);margin:0;text-shadow:0 0 1.2em rgb(12 19 38/.55)}
+html.try3d:not(.no3d-road) #qarorlar>.wrap{padding-top:var(--s8)}
+
+/* Belgilar yonidagi so'zlar (ustunlardagi yil bilan bir xil ma'noda) */
+.tr-words{position:absolute;inset:0 0 auto;height:var(--sahna);overflow:hidden;pointer-events:none;font-family:var(--f-ui)}
+.tr-w{position:absolute;left:0;top:0;width:max-content;max-width:8.5rem;color:var(--ink);font-weight:600;font-size:.9375rem;line-height:1.2;text-wrap:balance}
+.tr-w.left{text-align:right}
+
+/* Izoh: nom, raqam belgisi, kartaga havola */
+.road-ui{position:relative;margin-top:calc(-1*var(--izoh));min-height:calc(var(--izoh) + 9rem);padding-inline:var(--gut);font-family:var(--f-ui)}
+.tr-cap{display:flex;flex-wrap:wrap;gap:var(--s2) var(--s5);align-items:center;align-content:end;min-height:var(--izoh);padding-bottom:var(--s4)}
+.tr-live{display:contents}
+.tr-name{margin:0;font-family:var(--f-c);font-weight:800;font-size:clamp(1.375rem,2.1vw,1.75rem);line-height:1.1}
+.tr-n{width:max-content;max-width:100%;margin:0;padding:.42em .7em .3em;border-radius:var(--r-plate);background:var(--belgi);color:var(--asfalt);box-shadow:inset 0 0 0 2px var(--belgi),inset 0 0 0 3.5px var(--asfalt);
+  font-family:var(--f-xc);font-weight:800;font-size:1.25rem;line-height:1;text-transform:uppercase;letter-spacing:.02em;font-variant-numeric:lining-nums}
+.tr-n b{margin-inline:.06em;font-size:2.1em;line-height:.8}
+.tr-n.soft{padding-block:.6em .5em;background:none;color:var(--belgi);box-shadow:inset 0 0 0 1.5px var(--belgi)}
+.tr-more{display:inline-flex;align-items:center;min-height:44px;font-weight:600;font-size:1rem}
+
+/* O'nta tugma */
+.tr-pick{display:flex;gap:var(--s2);margin-inline:calc(-1*var(--gut));padding:4px var(--gut) var(--s2);overflow-x:auto;scroll-padding-inline:var(--gut);scroll-snap-type:x proximity;scrollbar-width:thin;scrollbar-color:var(--tuman) transparent}
+.tr-pick button{flex:0 0 7.25rem;display:flex;flex-direction:column;gap:6px;min-width:0;padding:5px 5px 9px;scroll-snap-align:start;border:var(--bw) solid var(--osmon-4);border-radius:var(--r-input);background:var(--osmon-2);color:var(--ink-2);
+  font-weight:600;font-size:.875rem;line-height:1.2;text-align:left;cursor:pointer}
+.tr-pick img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:4px;opacity:.72}
+.tr-pick span{padding-inline:3px;overflow-wrap:anywhere}
+.tr-pick button:hover{border-color:var(--ink-2);color:var(--ink)}
+.tr-pick button[aria-pressed="true"]{border-color:var(--ink);background:var(--osmon-3);color:var(--ink);box-shadow:inset 0 -3px 0 var(--chiziq)}
+.tr-pick button:is(:hover,[aria-pressed="true"]) img{opacity:1}
+.tr-pick button:focus-visible{outline-offset:1px;border-radius:var(--r-input)}
+
+.road-foot{display:grid;gap:var(--s1);margin-top:var(--s3);padding-inline:var(--gut);font-family:var(--f-ui)}
+.road-key{margin:0;max-width:none;font-size:1rem;line-height:1.45;color:var(--ink)}
+.road-foot .credit{margin:0;font-size:.875rem;line-height:1.4;color:var(--ink-3)}
+
+@media (min-width:44rem){
+  .road{--poster:l;--poster-y:64%;--sahna:clamp(27rem,68vh,34rem)}
+  .road>.stage{background-image:url(../img/poster/road-l.webp),linear-gradient(180deg,#162039 0,#27345a 14%,#4a5488 24%,var(--ufq-1) 31%,#1a2032 40%,var(--asfalt) 62%)}
+}
+@media (min-width:62rem){
+  .road{--sahna:clamp(30rem,70vh,40rem)}
+  @supports (height:1svh){.road{--sahna:clamp(30rem,70svh,40rem)}}
+  .tr-pick{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));overflow:visible}
+  .tr-pick button{min-width:0}
+}
+
+/* ---------- 3D bo'lmaganda: egasining rasmi ---------- */
+.road>picture{display:block;-webkit-mask-image:linear-gradient(#000 80%,transparent);mask-image:linear-gradient(#000 80%,transparent)}
+.road>picture img{width:100%;max-height:640px;object-fit:cover;object-position:50% 60%}
+.road-credit{max-width:none;margin:0;padding:var(--s2) var(--gut) 0;font-family:var(--f-ui);font-size:.875rem;line-height:1.4;color:var(--ink-3)}
+@media (prefers-reduced-motion:reduce){.road>.stage canvas{transition:none}}
