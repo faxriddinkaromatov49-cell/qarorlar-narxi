@@ -124,7 +124,9 @@ wx0, wy0, wx1, wy1 = well.bounds; xm = wx0 + (wx1 - wx0) * .44; bowls = [rounded
 skin(FRONT, well.buffer(.004).difference(unary_union(bowls)), "gap", "lampmask", lipped=None, off=-.034, err=.0022, nw=.001)
 for i, g in enumerate(bowls):
     core = rounded(g.buffer(-.0100), .012).simplify(.0007); dish = lambda q, d=0, g=g: -.030 - .050 * (1 - np.exp(-(shapely.distance(g.exterior, shapely.points(q)) / .024) ** 1.3))
-    skin(FRONT, g.buffer(.001).difference(core), "gap", "bowlrim", lipped=None, off=dish, err=.0018, nw=.002); skin(FRONT, core, "lamp-lit" if g.centroid.x > xm else "lamp-bowl", "bowl1" if g.centroid.x > xm else "bowl0", lipped=None, off=dish, keep=True, grid=(.0180, .0160), edge=.0120)      # outer one lit by the main bulb, inner one plain silver
+    skin(FRONT, g.buffer(.001).difference(core), "gap", "bowlrim", lipped=None, off=dish, err=.0018, nw=.002)
+    if g.centroid.x > xm: skin(FRONT, core, "lamp-lit", "bowl1", lipped=None, off=dish, keep=True, grid=(.0180, .0160), edge=.0120)      # the outer one is lit by the main bulb
+    else: skin(FRONT, core, "lamp-bowl", "bowl0", lipped=None, off=dish, err=.0014, nw=.003)                                             # the inner one is plain silver
 
 # grille: satin frame, dark back, two rows of S links
 wv = outline(*fl(FRONT, [[0, .683, 2.083], *rev(C["weave"])[1:]], C["weaveSide"], [*C["weaveLow"], [0, .587, 2.133]], [[0, .587, 2.133], [0, .683, 2.083]]), s=.0006)
