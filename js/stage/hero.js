@@ -95,18 +95,24 @@ function markerPosts({ x = 5.5, from = -20, to = -350, step = 11 } = {}) {
 /* The far band of core.js, seen here through a long lens: turned so that poplars and lamp posts, not low buildings, stand
    at the end of the road, and drawn as one flat paper-cut layer (nearest shapes first, each pixel once), as in the illustration. */
 function farBand(scene) {
+  const sink = { value: 0 };         // metres by which the faded foot of every shape reaches down into the haze
   scene.children.forEach((o) => {
     if (o.renderOrder !== -150 && o.renderOrder !== -149) return;
     o.rotation.y = 162 * Math.PI / 180;
     if (!o.isMesh) return;
     o.geometry.setIndex(Array.from({ length: o.geometry.attributes.position.count }, (_, i) => i).reverse());
     Object.assign(o.material, { depthWrite: true, depthTest: true, depthFunc: THREE.LessDepth });
-    o.material.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace("#include <project_vertex>", "#include <project_vertex>\n gl_Position.z = gl_Position.w * 0.99999; vColor.a *= smoothstep( 0.8, 5.0, position.y );"); };
+    o.material.onBeforeCompile = (s) => {
+      s.uniforms.uSink = sink;
+      s.vertexShader = "uniform float uSink;\n" + s.vertexShader.replace("#include <project_vertex>", "transformed.y -= uSink * step( position.y, 0.5 );\n#include <project_vertex>\n gl_Position.z = gl_Position.w * 0.99999; vColor.a *= smoothstep( 0.8, 5.0, position.y );");
+    };
   });
+  return { tall(on) { sink.value = on ? 9 : 0; } };
 }
 
-/* Cotton: plants in rows along the road, drawn as upright sprites from far to near. One draw call. */
-function cottonField(stage, { x0 = 6.9, rows = 30, row = 1.34, from = 14, to = -250 } = {}) {
+/* Cotton: plants in rows along the road, drawn as upright sprites from far to near. One draw call.
+   In a tall frame (phones) the camera stands higher and sees farther: there the field runs on, thinning out, until the haze takes it below the trees. */
+function cottonField(stage, { x0 = 6.9, rows = 30, row = 1.34, from = 14, to = -250, deep = -600 } = {}) {
   const S = 160, V = 4, cv = document.createElement("canvas"); cv.width = S * V; cv.height = S;
   const g = cv.getContext("2d"), r = rng(7);
   for (let v = 0; v < V; v++) {
@@ -130,6 +136,11 @@ function cottonField(stage, { x0 = 6.9, rows = 30, row = 1.34, from = 14, to = -
       plants.push([side * (x + (r() - 0.5) * 0.16), z, (0.66 + r() * 0.26) * (1 + 0.2 * far), Math.floor(r() * V), 0.78 + r() * 0.24]);
     }
   }
+  /* the last stretch: one sprite stands for a clump of plants, the rows spread out with the distance so that they fill the picture */
+  for (let z = to + 95; z > deep; z -= 3.4 + r() * 1.6 - z * 0.004) for (const side of [-1, 1]) {
+    const wide = 15 - z * 0.19, n = 15;
+    for (let i = 0; i < n; i++) { const x = x0 + 0.4 + (i + r() * 0.9) / n * wide; plants.push([side * x, z - r() * 4, 1.05 + r() * 0.5 - z * 0.0016, V + Math.floor(r() * V), 0.72 + r() * 0.2]); }      // V and up: tall frame only
+  }
   plants.sort((a, b) => a[1] - b[1]);
   const pos = new Float32Array(plants.length * 3), inf = new Float32Array(plants.length * 3);
   plants.forEach(([x, z, h, v, b], i) => { pos.set([x, h * 0.47, z], i * 3); inf.set([h, v, b], i * 3); });
@@ -137,15 +148,16 @@ function cottonField(stage, { x0 = 6.9, rows = 30, row = 1.34, from = 14, to = -
   geo.setAttribute("position", new THREE.BufferAttribute(pos, 3)); geo.setAttribute("aInfo", new THREE.BufferAttribute(inf, 3));
   const mat = new THREE.ShaderMaterial({
     transparent: true, premultipliedAlpha: true, depthWrite: false, fog: true,
-    uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uMap: { value: null }, uH: { value: 1 }, uEnd: { value: new THREE.Vector2(to + 90, to) } }]),
+    uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uMap: { value: null }, uH: { value: 1 }, uTall: { value: 0 }, uEnd: { value: new THREE.Vector2(to + 90, to) } }]),
     vertexShader: /* glsl */`
-      attribute vec3 aInfo; uniform float uH; uniform vec2 uEnd; varying vec3 vInfo;
+      attribute vec3 aInfo; uniform float uH, uTall; uniform vec2 uEnd; varying vec3 vInfo;
       #include <fog_pars_vertex>
       void main() {
         vec4 mvPosition = modelViewMatrix * vec4( position, 1.0 );
         gl_Position = projectionMatrix * mvPosition;
-        gl_PointSize = aInfo.x * projectionMatrix[ 1 ][ 1 ] * uH * 0.5 / max( - mvPosition.z, 0.1 );
-        vInfo = vec3( aInfo.y, aInfo.z, smoothstep( uEnd.y, uEnd.x, position.z ) );
+        float last = step( ${(V - 0.5).toFixed(1)}, aInfo.y ), on = mix( 1.0, uTall, last );
+        gl_PointSize = on * aInfo.x * projectionMatrix[ 1 ][ 1 ] * uH * 0.5 / max( - mvPosition.z, 0.1 );
+        vInfo = vec3( aInfo.y - ${V.toFixed(1)} * last, aInfo.z, on * smoothstep( uEnd.y, uEnd.x, position.z ) );
         #include <fog_vertex>
       }`,
     fragmentShader: /* glsl */`
@@ -163,7 +175,8 @@ function cottonField(stage, { x0 = 6.9, rows = 30, row = 1.34, from = 14, to = -
   const points = new THREE.Points(geo, mat); points.frustumCulled = false; points.renderOrder = -90; points.name = "cotton";
   const fit = () => { mat.uniforms.uH.value = stage.size.h * stage.size.dpr; };
   fit(); stage.onResize(fit);
-  return { points, setHeight(px) { mat.uniforms.uH.value = px; }, fit };
+  const tall = (on) => { mat.uniforms.uTall.value = on ? 1 : 0; mat.uniforms.uEnd.value.set(on ? deep + 330 : to + 90, on ? deep : to); };
+  return { points, setHeight(px) { mat.uniforms.uH.value = px; }, fit, tall };
 }
 
 export async function mount({ el, QN, mode }) {
@@ -205,8 +218,7 @@ export async function mount({ el, QN, mode }) {
   const world = createDuskWorld(stage, { fogNear: 18, fogFar: 400, road: { start: { z: 0, w: 0.30, half: 4.3 }, dash: { len: 3, gap: 4.5, w: 0.12, x: 0, to: -1.4 } } });
   const cobalt = makeCobalt(), saga = makeSaga();
   [cobalt, saga].forEach((c) => c.group.children.forEach((o) => { if (o.isSprite && o.position.z < 0) o.visible = false; }));      // the cars are seen from the front only: the glare of the tail lamps is not needed here
-  farBand(scene);
-  const cotton = cottonField(stage);
+  const band = farBand(scene), cotton = cottonField(stage), land = (kind) => [band, cotton].forEach((o) => o.tall(kind === "p"));
   scene.add(cobalt.group, saga.group, markerPosts(), cotton.points); cobHalf = cobalt.size.length / 2; sagaHalf = saga.size.length / 2;
   const laneOpts = { z0: -Z0, pitch: PITCH, gap: GAP, width: SLAB_W, max: cap, yearEvery: 12 };
   const uz = createSlabLane(Object.assign({ x: -LANE_X, color: token("--uz", "#4d97ee"), markLeft: LABEL.w + LABEL.gap + 0.12, markRight: 0.12 }, laneOpts));
@@ -232,6 +244,7 @@ export async function mount({ el, QN, mode }) {
   const css = () => getComputedStyle(el);
   const num = (name, d) => { const v = parseFloat(css().getPropertyValue(name)); return isFinite(v) ? v : d; };
   const kindOf = () => (css().getPropertyValue("--poster").trim() === "l" ? "l" : "p");
+  land(kindOf()); stage.onResize(() => land(kindOf()));
   function safeRect() {            // in stage pixels
     const { w, h } = stage.size;
     if (safeEl) {
@@ -463,9 +476,9 @@ export async function mount({ el, QN, mode }) {
     const P = POSTER[kind], r = stage.renderer, keep = { view, film, litU, litM, visit, visitK };
     stage.finishTweens(); view = "intro"; film = 0; litU = 0; litM = 0; carM = targetM(S); sync();
     applyPose(camera, refPose(kind, P, -LANE_X, carZ(carM)));
-    r.setPixelRatio(1); r.setSize(P.w, P.h, false); cotton.setHeight(P.h); r.render(scene, camera);
+    r.setPixelRatio(1); r.setSize(P.w, P.h, false); land(kind); cotton.setHeight(P.h); r.render(scene, camera);
     const url = stage.canvas.toDataURL(type, quality);
-    r.setPixelRatio(stage.size.dpr); r.setSize(stage.size.w, stage.size.h, false); cotton.fit();
+    r.setPixelRatio(stage.size.dpr); r.setSize(stage.size.w, stage.size.h, false); land(kindOf()); cotton.fit();
     ({ view, film, litU, litM, visit, visitK } = keep); stage.tick(0);
     return url;
   };
