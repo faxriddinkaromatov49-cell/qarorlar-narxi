@@ -919,10 +919,12 @@ function studies() {
     // K-4: "qanday qilingan" birinchi ekranda. Faqat mavjud how / steps matnlari (how[0], steps[1][0], how[2]) va nav_method.
     `<p class="st-how">${[t().how[0], t().steps[1][0], t().how[2]].map((x) => `<span>${x.replace(/\.$/, "")}</span>`).join("")}<a href="#usul">${t().nav_method}</a></p>`;
 }
-/* Mashina qismi o'rtasida ikkinchi tadqiqotga yo'l ko'rsatkichi (sovuq o'quvchi 17 Dec: kartalarga yetmay to'xtagan). Faqat mavjud matnlar. */
+/* Mashina qismining oxirida ikkinchi tadqiqotga burilish belgisi: bitta havola, to'rtta kichik rasm. Faqat mavjud matnlar. */
 function nextStudy() {
   const n = $("#next-study"); n.setAttribute("aria-label", t().studies_h);
-  n.innerHTML = `<a href="#qarorlar"><span class="st-ic dec" aria-hidden="true"></span><span><small>${t().studies_h}</small><b>${t().nav_delay}</b><span class="ns-p">${t().delay_h2}</span></span><span class="ns-img" aria-hidden="true">${["P5", "P6", "P8", "H1"].map((id) => `<img src="img/qarorlar/${id}-480.jpg" width="480" height="320" loading="lazy" decoding="async" alt="">`).join("")}</span></a>`;
+  n.innerHTML = `<a href="#qarorlar"><svg class="ns-fork" viewBox="0 0 56 84" width="56" height="84" aria-hidden="true"><path class="main" d="M16 84V0"/><path d="M16 84V62C16 40 28 34 56 34"/></svg>` +
+    `<span class="ns-t"><b>${t().nav_delay}</b> <span class="ns-p">${t().delay_h2}</span></span>` +
+    `<span class="ns-img" aria-hidden="true">${["P5", "P6", "P8", "H1"].map((id) => `<img src="img/qarorlar/${id}-480.webp" width="480" height="320" loading="lazy" decoding="async" alt="">`).join("")}</span></a>`;
 }
 /* Qaror rasmlari: img/qarorlar/{id}-480|960.webp (+ .jpg): qatorda kichik, ochilgan qatorda katta. Rasm kelganda id shu yerga qo'shiladi (tools/add_card_images.py chiqaradi). */
 const DC_IMG = new Set(["P1", "P2", "P4", "P5", "P6", "P8", "P10", "H1", "H2", "H6"]);
