@@ -385,7 +385,7 @@ export async function mount({ el, QN, mode, first = true }) {
         }
         void main() {
           float v = ( vN.y - uH ) / ( 1.0 - uH ), x = vN.x * uAspect, y = vN.y - uH, h = uTree * ( 1.0 - uH );
-          vec3 c = qnSkyAt( max( v - 0.12, 0.0 ) * ${kind === "l" ? "13.0" : "16.6"}, vN.x * 34.0 );      /* the glow begins at the top of the hedge and is low: the name of the first lot, written higher up, needs a dark sky */
+          vec3 c = qnSkyAt( max( v - 0.11, 0.0 ) * ${kind === "l" ? "14.6" : "16.4"}, vN.x * 34.0 );      /* the glow begins at the top of the hedge and is low: the name of the first lot, written higher up, needs a dark sky */
           float cl = yNoise( vec2( x * 1.3 + 4.0, v * 7.0 ) ) * 0.65 + yNoise( vec2( x * 3.4, v * 17.0 + 7.0 ) ) * 0.35;
           c = mix( c, mix( QN_S3, QN_MAUVE, 0.55 ), smoothstep( 0.55, 0.8, cl ) * smoothstep( 0.25, 0.6, v ) * 0.28 );
           vec3 mist = mix( vec3( 0.275, 0.292, 0.462 ), vec3( 0.415, 0.352, 0.505 ), exp( - vN.x * vN.x * 2.2 ) );
