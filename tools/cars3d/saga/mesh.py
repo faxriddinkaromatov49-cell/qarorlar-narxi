@@ -57,15 +57,17 @@ def polys(p): return [g for g in (p.geoms if hasattr(p, "geoms") else [p]) if g.
 JOBS = []                                                # every panel waits here, one meshoptimizer run reduces them all
 class Skin:
     """A panel: poly in a chart, moved by `off` metres along the normal (a number, or a function of flat points and their distance to the border)."""
-    def __init__(self, chart, poly, material, name, off=0., grid=(.012, .012), err=.0005, nw=.010, lip=None, lift=None, flip=False):
-        self.name, self.material, self.lip, self.err, self.nw, self.flip = name, material, lip, err, nw, flip
-        poly = poly.segmentize(.007); B = np.concatenate([np.array(r.coords)[:-1] for r in [poly.exterior, *poly.interiors]])
+    def __init__(self, chart, poly, material, name, off=0., grid=(.012, .012), err=.0005, nw=.010, rows=None, edge=.007):
+        """rows(u) -> v of every row at station u: keeps the vertices in lines along a crease"""
+        self.name, self.material, self.err, self.nw = name, material, err, nw
+        poly = poly.segmentize(edge); B = np.concatenate([np.array(r.coords)[:-1] for r in [poly.exterior, *poly.interiors]])
         B = B[np.unique(np.round(B * 2e4), axis=0, return_index=True)[1]]
         x0, y0, x1, y1 = poly.bounds; gx, gy = np.meshgrid(np.arange(x0 + grid[0] / 2, x1, grid[0]), np.arange(y0 + grid[1] / 2, y1, grid[1])); gx[1::2] += grid[0] / 2; G = np.stack([gx.ravel(), gy.ravel()], 1)
-        core = poly.buffer(-.0042); G = G[shapely.contains_xy(core, G[:, 0], G[:, 1])] if not core.is_empty else G[:0]
-        q = np.concatenate([B, G]); T = Delaunay(q).simplices; c = q[T].mean(1); T = T[shapely.contains_xy(poly, c[:, 0], c[:, 1])]
+        if rows is not None: uu = np.arange(x0 + grid[0] / 2, x1, grid[0]); vv = rows(uu); G = np.stack([np.repeat(uu, vv.shape[1]), vv.ravel()], 1)
+        core = poly.buffer(-.6 * edge); G = G[shapely.contains_xy(core, G[:, 0], G[:, 1])] if not core.is_empty else G[:0]
+        q = np.concatenate([B, G]); T = Delaunay(q if rows is None else np.stack([q[:, 0], q[:, 1] - rows(q[:, 0], True)], 1)).simplices; c = q[T].mean(1); T = T[shapely.contains_xy(poly, c[:, 0], c[:, 1])]
         a = q[T]; ar = (a[:, 1, 0] - a[:, 0, 0]) * (a[:, 2, 1] - a[:, 0, 1]) - (a[:, 1, 1] - a[:, 0, 1]) * (a[:, 2, 0] - a[:, 0, 0]); T = T[np.abs(ar) > 1e-9]
-        P = (lift or chart.lift)(q); N = shape.normal(P); bare = np.isscalar(off) and off == 0
+        P = chart.lift(q); N = shape.normal(P)
         if not np.isscalar(off): off = np.asarray(off(q, shapely.distance(poly.boundary, shapely.points(q))))[:, None]
         P = P + N * off; fn = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]); back = (fn * N[T].mean(1)).sum(1) < 0; T[back] = T[back][:, ::-1]
         if not np.isscalar(off):                         # a dish has its own normals
@@ -91,9 +93,10 @@ class Skin:
         return out
 
     def edge(self, L):
-        """points, normals and outward directions (in the surface) along a border loop"""
-        P, N = self.V[L], self.N[L]; t = np.roll(P, -1, 0) - P; ln = np.linalg.norm(t, axis=1, keepdims=True) + 1e-12; t /= ln; a = np.roll(t, 1, 0); m = t + a; m /= np.linalg.norm(m, axis=1, keepdims=True) + 1e-9
-        o = np.cross(m, N); o /= np.linalg.norm(o, axis=1, keepdims=True) + 1e-12; c = np.clip((m * t).sum(1), .5, 1); return P, N, o / c[:, None]
+        """points, normals, outward directions (in the surface) along a border loop, and which edges lie on the middle line"""
+        P, N = self.V[L], self.N[L]; mid = np.abs(P[:, 0]) < 1e-4; on = mid & np.roll(mid, -1)
+        t = np.roll(P, -1, 0) - P; t /= np.linalg.norm(t, axis=1, keepdims=True) + 1e-12; a = np.roll(t, 1, 0); m = t + a; m = np.where(on[:, None], a, np.where(np.roll(on, 1)[:, None], t, m)); m /= np.linalg.norm(m, axis=1, keepdims=True) + 1e-9
+        o = np.cross(m, N); o[mid, 0] = 0; o /= np.linalg.norm(o, axis=1, keepdims=True) + 1e-12; c = np.clip((m * t).sum(1), .5, 1); return P, N, np.where((on & np.roll(on, 1))[:, None], [[1., 0, 0]], o / np.where(on, 1, c)[:, None]), on
 
 def reduce_all():
     if not JOBS: return
@@ -115,12 +118,29 @@ def strip(rings, closed=True, cap=False):
     for k in range(len(rings) - 1): a, b = k * n, (k + 1) * n; F += [np.stack([a + i, b + i, b + j], 1), np.stack([a + i, b + j, a + j], 1)]
     return V, N, np.concatenate(F)
 
-def lip(skin, r=.0024, depth=.010, turn=None, sel=None):
-    """Rolled edge along every border of a panel. turn(P, N, o) can bend the wall."""
+def thin(P, tol, keep):
+    """Which points of a closed line are needed so that it moves by less than tol."""
+    n = len(P); use = keep.copy()
+    if use.sum() < 2: use[0] = True; use[np.argmax(np.linalg.norm(P - P[0], axis=1))] = True
+    todo = list(zip(np.nonzero(use)[0], np.r_[np.nonzero(use)[0][1:], np.nonzero(use)[0][0] + n]))
+    while todo:
+        a, b = todo.pop()
+        if b - a < 2: continue
+        k = np.arange(a + 1, b); d = P[b % n] - P[a % n]; q = P[k % n] - P[a % n]; h = np.linalg.norm(q - np.outer(np.clip(q @ d / (d @ d + 1e-18), 0, 1), d), axis=1); m = h.argmax()
+        if h[m] > tol: use[k[m] % n] = True; todo += [(a, k[m]), (k[m], b)]
+    return use
+
+def lip(skin, r=.0024, depth=.010, tol=.0006, one=False):
+    """Rolled edge along every border of a panel, except along the middle line where the other half follows."""
     out = []
     for L in skin.loops():
-        P, N, o = skin.edge(L); w = o if turn is None else turn(P, N, o); e = P + o * r - N * r
-        out.append(strip([(P, N), (e, o), (e - N * (depth - r) if turn is None else e + w * depth, o if turn is None else -np.cross(np.roll(P, -1, 0) - np.roll(P, 1, 0), w))]))
+        P, N, o, on = skin.edge(L); ends = on | np.roll(on, 1); use = thin(P, tol, ends); P, N, o, on = P[use], N[use], o[use], on[use]; u = o / np.linalg.norm(o, axis=1, keepdims=True); e = P + o * r - N * r; rings = [(P, N), (e - N * (depth - r), u)] if one else [(P, N), (e, u), (e - N * (depth - r), u)]      # one: a single quad, enough inside a shut line
+        if not on.any(): out.append(strip(rings)); continue
+        k = int(np.nonzero(on)[0][0]) + 1; o_ = np.roll(on, -k); i = np.roll(np.arange(len(P)), -k); start = 0                       # open chains between the edges on the middle line
+        for j in range(len(P)):
+            if o_[j]:
+                c = i[start:j + 1]; start = j + 1
+                if len(c) > 1: out.append(strip([(a[c], b[c]) for a, b in rings], closed=False))
     return out
 
 def sweep(C, up, prof, closed=False, caps=True, scale=None):
@@ -137,9 +157,9 @@ def sweep(C, up, prof, closed=False, caps=True, scale=None):
 def lathe(prof, n=32, axis="x"):
     """Turn (along, radius) points around the X axis."""
     a = np.arange(n) * 2 * np.pi / n; p = np.asarray(prof, float); m = len(p); V = np.stack([np.repeat(p[None, :, 0], n, 0), p[None, :, 1] * np.cos(a)[:, None], p[None, :, 1] * np.sin(a)[:, None]], -1).reshape(-1, 3)
-    i, j = np.meshgrid(np.arange(n), np.arange(m - 1), indexing="ij"); A = (i * m + j).ravel(); B = A + 1; C = (((i + 1) % n) * m + j).ravel(); D = C + 1; return V, np.concatenate([np.stack([A, B, D], 1), np.stack([A, D, C], 1)])
+    i, j = np.meshgrid(np.arange(n), np.arange(m - 1), indexing="ij"); A = (i * m + j).ravel(); B = A + 1; C = (((i + 1) % n) * m + j).ravel(); D = C + 1; return V, np.concatenate([np.stack([A, D, B], 1), np.stack([A, C, D], 1)])
 
-def rbox(c, h, r=.004, n=2):
+def rbox(c, h, r=.004, n=1):
     """Box with rounded edges: centre, half sizes, radius."""
     import trimesh; c, h = np.asarray(c, float), np.asarray(h, float); r = min(r, h.min() * .98); s = trimesh.creation.icosphere(1 if n < 3 else 2, 1).vertices if False else None
     a = np.linspace(0, np.pi / 2, n + 1); pts = []
