@@ -695,8 +695,8 @@ function line() {
       tip.textContent = c.getAttribute("aria-label"); tip.hidden = false;
       const half = tip.offsetWidth / 2 + 4;
       tip.style.left = Math.min(Math.max(b.left + b.width / 2 - w.left, half), w.width - half) + "px"; tip.style.top = (b.top - w.top + 10) + "px"; };
-    c.addEventListener("mouseenter", show); c.addEventListener("focus", show);
-    c.addEventListener("mouseleave", hide); c.addEventListener("blur", hide);
+    c.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") show(); }); c.addEventListener("focus", show);
+    c.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") hide(); }); c.addEventListener("blur", hide);
     c.addEventListener("pointerdown", (e) => { if (e.pointerType !== "mouse") { e.stopPropagation(); show(); } });
   });
   let rows = "";
@@ -977,9 +977,11 @@ function render() {
   document.documentElement.lang = lang; document.title = t().title;
   document.querySelector('meta[name="description"]').setAttribute("content", t().meta_desc);
   $("#nav").setAttribute("aria-label", t().nav_label);
-  document.querySelectorAll("[data-i18n]").forEach((el) => { el.innerHTML = t()[el.dataset.i18n]; });
+  /* Mingliklar orasidagi bo'sh joy satr oxirida uzilmaydi: matn o'zgarmaydi, faqat yozilayotganda bo'sh joy turi almashadi. */
+  const nb = (x) => x.replace(/(\d) (?=\d{3}(?!\d))/g, "$1\u00a0");
+  document.querySelectorAll("[data-i18n]").forEach((el) => { el.innerHTML = nb(t()[el.dataset.i18n]); });
   // calc_note oxirgi gapi (maxfiylik) kiritish maydoni ostida alohida turadi, shuning uchun bu yerda takrorlanmaydi.
-  $("#calc-note").innerHTML = t().calc_note.replace(" " + t().privacy, "");
+  $("#calc-note").innerHTML = nb(t().calc_note.replace(" " + t().privacy, ""));
   document.querySelectorAll(".lang button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
   $("#chips").setAttribute("aria-label", t().chips_label);
   $("#chips").innerHTML = `<span class="chipintro">${t().chips_intro}</span>` + [1, 2, 3].map((i) => `<button type="button" data-v="${CHIPS[i - 1]}">${t()["chip" + i]}<small>${t()["chip" + i + "s"]}</small></button>`).join("");
@@ -1045,6 +1047,7 @@ function headerInit() {
     top.classList.toggle("hid", narrow.matches && d > 0 && y > 200 && !top.querySelector(":focus-visible")); lastY = y; }, { passive: true });
   top.addEventListener("focusin", () => top.classList.remove("hid"));
   const ids = links.map((a) => a.getAttribute("href").slice(1));
+  let last = null;
   const setActive = () => {
     const line = innerHeight * 0.3; let cur = null, best = -Infinity;
     ids.forEach((id) => { const s = document.getElementById(id), top = s ? s.getBoundingClientRect().top : Infinity; if (top <= line && top > best) { best = top; cur = id; } });
@@ -1054,6 +1057,8 @@ function headerInit() {
         if (nav.scrollWidth > nav.clientWidth) nav.scrollTo({ left: a.offsetLeft - (nav.clientWidth - a.offsetWidth) / 2, behavior: RM.matches ? "auto" : "smooth" }); } }
       else a.removeAttribute("aria-current");
     });
+    if (!cur && last && nav.scrollLeft > 0) nav.scrollTo({ left: 0, behavior: RM.matches ? "auto" : "smooth" });
+    last = cur;
   };
   addEventListener("scroll", () => requestAnimationFrame(setActive), { passive: true }); setActive();
   const fade = () => nav.classList.toggle("more", nav.scrollLeft + nav.clientWidth < nav.scrollWidth - 4);
