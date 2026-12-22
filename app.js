@@ -183,6 +183,7 @@ uz: {
   alt_ill_cobalt: "Kumushrang Chevrolet Cobalt rasmi, o'ngga qaragan.",
   alt_ill_saga: "To'q qizil Proton Saga rasmi, chapga qaragan.",
   alt_ill_kocha: "Toshkentdagi Chorsu bozoriga o'xshash naqshli gumbaz oldida qator turgan oq sedanlar rasmi.",
+  alt_navbat: "3D modeldan olingan rasm: kechki yo'lda navbatda turgan bir xil oq Cobalt mashinalari",
   gl: {   // matn_audit.md G bo'limi ta'riflari
     boj: "Boj: chet eldan kelgan molga davlat qo'shadigan to'lov. Mahalliy mashina uni to'lamaydi.",
     yaim: "Jon boshiga YaIM (yalpi ichki mahsulot): mamlakat bir yilda ishlab chiqargan hamma narsaning qiymati, aholi soniga bo'lingan. Bu maosh emas: davlatlarni bir xil o'lchov bilan solishtirish uchun ishlatiladi.",
@@ -379,6 +380,7 @@ en: {
   alt_ill_cobalt: "Drawing of a silver Chevrolet Cobalt, facing right.",
   alt_ill_saga: "Drawing of a maroon Proton Saga, facing left.",
   alt_ill_kocha: "Drawing of white sedans parked in a row in front of a tiled dome like that of Chorsu bazaar in Tashkent.",
+  alt_navbat: "Picture made from the 3D model: identical white Cobalts waiting in a queue on a road at dusk",
   gl: {   // matn_audit.md section G definitions
     boj: "Import duty: a tax the state adds to goods from abroad. A locally built car does not pay it.",
     yaim: "GDP per capita: the value of everything a country produces in a year, divided by its population. It is not a wage: it is used to compare countries on the same measure.",

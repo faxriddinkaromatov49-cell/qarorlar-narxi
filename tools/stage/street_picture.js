@@ -27,7 +27,7 @@ const samples = +arg("samples", draft ? 1 : 14), scale = +arg("scale", draft ? 0
    stands, degrees to the right of the road's far end */
 const SHOT = {
   l: { w: 1600, h: 696, eye: [-10.6, 2.45, 17.0], look: [1.42, 1.02, -4.0], fov: 14.3, fog: [25, 80], lens: 0.035, sun: 19, post: 1 },
-  p: { w: 900, h: 1125, eye: [-8.6, 2.75, 15.2], look: [0.9, 1.25, -5.4], fov: 23, fog: [25, 84], lens: 0.03, sun: 16, post: 1 }
+  p: { w: 900, h: 1125, eye: [-9.2, 2.7, 15.0], look: [0.25, 1.42, -5.4], fov: 22.4, fog: [25, 84], lens: 0.03, sun: 16, post: 1 }
 };
 const FILES = { l: [["navbat-1600.webp", 1600], ["navbat-960.webp", 960], ["navbat-480.webp", 480], ["navbat-960.jpg", 960]], p: [["navbat-p-900.webp", 900]] };
 const extra = JSON.parse(arg("set", "{}")); for (const k in extra) if (SHOT[k]) Object.assign(SHOT[k], extra[k]);

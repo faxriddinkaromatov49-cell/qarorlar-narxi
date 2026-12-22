@@ -192,11 +192,17 @@
 
 <section id="mashina" aria-labelledby="car-h">
   <figure class="street">
-    <picture>
+    <!-- 3D bo'lsa: saytning o'z dunyosidan olingan rasm (tools/stage/street_picture.js); 3D bo'lmasa: egasining illyustratsiyasi. Faqat ko'ringani yuklanadi. -->
+    <picture class="street-3d">
+      <source media="(max-width: 640px)" type="image/webp" srcset="img/navbat-p-900.webp" width="900" height="1125">
+      <source type="image/webp" srcset="img/navbat-480.webp 480w, img/navbat-960.webp 960w, img/navbat-1600.webp 1600w" sizes="100vw">
+      <img data-alt="alt_navbat" src="img/navbat-960.jpg" width="960" height="418" loading="lazy" decoding="async" alt="">
+    </picture>
+    <picture class="street-ill">
       <source type="image/webp" srcset="img/kocha-480.webp 480w, img/kocha-960.webp 960w, img/kocha-1600.webp 1600w" sizes="100vw">
       <img data-alt="alt_ill_kocha" src="img/kocha-960.jpg" srcset="img/kocha-480.jpg 480w, img/kocha-960.jpg 960w, img/kocha-1600.jpg 1600w" sizes="100vw" width="960" height="417" loading="lazy" decoding="async" alt="">
     </picture>
-    <figcaption><span class="credit" data-i18n="ill_credit"></span></figcaption>
+    <figcaption><span class="credit street-3d"><span data-i18n="model_credit"></span> · <span data-i18n="model_note"></span></span><span class="credit street-ill" data-i18n="ill_credit"></span></figcaption>
   </figure>
   <div class="wrap">
     <header class="spread">
