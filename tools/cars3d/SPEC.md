@@ -41,9 +41,8 @@ Where the real grille has a socket for the badge, a plain dark disc is allowed. 
 - One wheel mesh node (or a few, one per material) under a node named `wheel`: axle along X, outer face toward +X, centre at
   the origin. `cars.js` instances it four times and turns it.
 - Smooth normals on smooth surfaces, split normals at real edges. No textures.
-- Budget per car: **24 000 to 32 000 triangles**, file **at most 260 KB** after packing. Pack with
-  `npx gltfpack -i raw.glb -o out.glb -cc -kn -km -ke -vp 14 -vn 10 -vc 8` (gltfpack is installed in `/tmp/L/v`; check that
-  names, extras and `COLOR_0` survive).
+- Budget per car: **24 000 to 32 000 triangles**, file **at most 260 KB** after packing. `tools/cars3d/lib/carkit.py`
+  writes, shades (`bake`) and packs the file (`pack`, gltfpack with meshopt compression; the site's loader can read it).
 
 ## 3. Parts list (both cars have every line)
 
@@ -67,7 +66,7 @@ Where the real grille has a socket for the badge, a plain dark disc is allowed. 
 
 ## 4. Look checks (do them in this order, with your own eyes)
 
-`tools/cars3d/look.html?car=saga` (or `cobalt`, `both`) shows the cars in the site's own light from fixed cameras.
+`tools/cars3d/lib/carkit.py` has a ray-cast preview, a camera solver for photos and reflection stripes. `tools/cars3d/look.html?car=saga` (or `cobalt`, `both`) shows the cars in the site's own light from fixed cameras.
 `node tools/cars3d/look.cjs <base url> <car> <out prefix> [views] [WxH]` writes the pictures; views: `front34, front34l, side,
 rear34, front, rear, top, high, lamp, grille, wheel, tail, glass, beauty`.
 
@@ -80,9 +79,9 @@ rear34, front, rear, top, high, lamp, grille, wheel, tail, glass, beauty`.
 
 ## 5. Automatic checks
 
-`node tools/cars3d/check.mjs 3d/<car>.glb` must print PASS on every line: valid glTF, dimensions within 5 mm, wheelbase and track
-within 3 mm, triangle and byte budget, known material names, COLOR_0 on every body mesh, no holes when seen from outside,
-left-right symmetry within 1 mm, tyres touch y = 0 within 2 mm, extras present.
+`python tools/cars3d/lib/check.py 3d/<car>.glb` must end with ALL PASS: valid glTF, dimensions, wheelbase and track, triangle and byte
+budget, known material names, baked shade on the paint, no holes when seen from outside, left equals right, tyres on the ground,
+extras present. Width and height are measured on the paint (mirrors and aerial do not count).
 
 ## 6. Reproducible
 
