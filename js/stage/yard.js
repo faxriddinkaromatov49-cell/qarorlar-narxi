@@ -160,6 +160,7 @@ export async function mount({ el, QN, mode, first = true }) {
     /* ── cars ── */
     const matrix = [], move = [], look = [], tint = [], halfL = lite.size.length / 2;
     const longest = lots.map(() => 0), earned = lots.map(() => 0);      // seconds: the last car stands, the last car has left the line behind it
+    const under = [[Infinity, -Infinity], [Infinity, -Infinity]];              // seconds: cars of the last lot are in the strip beyond the line, before it (on phones the two side labels stand there)
     const pace = (k) => k * k * k * (k * (6 * k - 15) + 10), after = (share) => { let a = 0, b = 1; for (let i = 0; i < 22; i++) { const k = (a + b) / 2; if (pace(k) < share) a = k; else b = k; } return b; };
     const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), P = new THREE.Vector3(), ONE = new THREE.Vector3(1, 1, 1);
     lots.forEach((lot, li) => {
@@ -174,6 +175,7 @@ export async function mount({ el, QN, mode, first = true }) {
           const to = deep[c] - 1 - r, metres = z + jz - zAway(to) + (rnd(seed + 4) - 0.5) * 0.2;       // the front car goes farthest
           const start = PACE.hold + r * S.wave + Math.abs(c + 0.5 - S.cols / 2) / S.cols * PACE.col + rnd(seed + 5) * 0.05, dur = PACE.base + metres / S.speed;
           longest[li] = Math.max(longest[li], start + dur + 0.5); earned[li] = Math.max(earned[li], start + dur * after((z + jz + halfL) / metres));
+          if (li === lots.length - 1) [[0, -sAway], [sHome, 0]].forEach(([a, b], k) => { under[k] = [Math.min(under[k][0], start + dur * after((z + jz - halfL - a) / metres)), Math.max(under[k][1], start + dur * after((z + jz + halfL - b) / metres))]; });
           const car = lot.cars[to * S.cols + c];
           move.push(metres, start, dur, li); look.push(car.maybe > 1e-9 ? CUT.at : 1, 0, 0.94 + 0.12 * rnd(seed + 6), 1);
         } else { move.push(0, 0, 1, li); look.push(1, 0, 0.94 + 0.12 * rnd(seed + 6), 0); }
@@ -236,7 +238,7 @@ export async function mount({ el, QN, mode, first = true }) {
     const cars = crowd(seenFaces(geo.clone(), S), carMat, all, 5); cars.userData.clock = { uClock: U.uClock };
 
     /* ── the empty half of such a car: an outline in the country's colour, closed at the cut. A wider copy of the car, drawn over the
-       ground but two and a half metres deeper than the car itself, so that nothing of it shows except the rim ── */
+       ground but some metres deeper than the car itself (0.008 of the depth buffer), so that nothing of it shows except the rim ── */
     const unsure = movers.filter((i) => look[i * 4] < 0.999);
     let outline = null;
     if (unsure.length) {
@@ -290,7 +292,7 @@ export async function mount({ el, QN, mode, first = true }) {
           vec3 col = mix( vec3( 0.054, 0.066, 0.104 ), vec3( 0.096, 0.113, 0.170 ), 0.18 + 0.44 * broad + 0.26 * mid + 0.12 * fine );
           /* bays: a ledger of cells, one per car */
           float free = p.y > 0.0 ? uStrip.y : uStrip.x, k = clamp( floor( p.x / uLot.y + 0.5 ), - uRow.z, uRow.z ), u = p.x - k * uLot.y, z = abs( p.y ) - free, rows = p.y > 0.0 ? uRow.x : uRow.y, deep = p.y > 0.0 ? uLot.w : uRow.w;
-          float all = rows * deep, inX = yLine( u, uLot.x + 0.085, w.x ) , inZ = yLine( z - 0.5 * all, 0.5 * all + 0.085, w.y );
+          float all = rows * deep, inX = yLine( u, uLot.x + 0.085, w.x ), inZ = yLine( z - 0.5 * all, 0.5 * all + 0.085, w.y );
           float du = ( fract( ( u + uLot.x ) / uLot.z + 0.5 ) - 0.5 ) * uLot.z, dz = ( fract( z / deep + 0.5 ) - 0.5 ) * deep;
           float five = ( fract( ( u + uLot.x ) / ( uLot.z * 5.0 ) + 0.5 ) - 0.5 ) * uLot.z * 5.0, fifth = ( fract( z / ( deep * 5.0 ) + 0.5 ) - 0.5 ) * deep * 5.0;      /* every fifth line is stronger: the eye counts in fives */
           float along = max( yLine( du, 0.05, w.x ) * 0.42, yLine( five, 0.085, w.x ) * 0.86 ) * step( abs( u ), uLot.x + 0.5 ) * inZ, across = max( yLine( dz, 0.05, w.y ) * 0.30, yLine( fifth, 0.085, w.y ) * 0.62 ) * step( abs( z - 0.5 * all ), 0.5 * all + 0.5 ) * inX;
@@ -356,7 +358,7 @@ export async function mount({ el, QN, mode, first = true }) {
     /* ── the evening behind the yard ── */
     const sky = backdrop(group, kind);
 
-    return { kind, S, group, cars, shadow, glare, beam, wake, outline, ground, sky, carMat, lotW, stepX, cx, zNear, zFar, zEnd, halfAll, zAway, longest, earned, homeRows, awayRows, uLamp, N, movers, length: lite.size.length };
+    return { kind, S, group, cars, shadow, glare, beam, wake, outline, ground, sky, carMat, lotW, stepX, cx, zNear, zFar, zEnd, halfAll, zAway, longest, earned, under, homeRows, awayRows, uLamp, N, movers, length: lite.size.length };
   }
 
   /* The evening behind the yard, drawn on the picture plane above the line where the land dissolves (uH, NDC): the sky, and the ready strip of
@@ -380,7 +382,7 @@ export async function mount({ el, QN, mode, first = true }) {
         }
         void main() {
           float v = ( vN.y - uH ) / ( 1.0 - uH ), x = vN.x * uAspect, y = vN.y - uH, h = uTree * ( 1.0 - uH );
-          vec3 c = qnSkyAt( max( v, 0.0 ) * 6.5, vN.x * 34.0 );
+          vec3 c = qnSkyAt( max( v, 0.0 ) * ${kind === "l" ? "7.8" : "9.0"}, vN.x * 34.0 );      /* degrees of sky above the trees: fewer show more glow, but the name of the first lot is written on it */
           float cl = yNoise( vec2( x * 1.3 + 4.0, v * 7.0 ) ) * 0.65 + yNoise( vec2( x * 3.4, v * 17.0 + 7.0 ) ) * 0.35;
           c = mix( c, mix( QN_S3, QN_MAUVE, 0.55 ), smoothstep( 0.55, 0.8, cl ) * smoothstep( 0.25, 0.6, v ) * 0.28 );
           vec3 mist = mix( vec3( 0.275, 0.292, 0.462 ), vec3( 0.415, 0.352, 0.505 ), exp( - vN.x * vN.x * 2.2 ) );
@@ -422,7 +424,11 @@ export async function mount({ el, QN, mode, first = true }) {
     lots.forEach((_, i) => hand(i)); placeLabels();
   }
   /* a plate is empty until its number has been earned */
-  function hand(i) { if (tags[i]) tags[i].classList.toggle("is-on", clock.getComponent(i) >= (built ? built.earned[i] : 0) + 0.1); }
+  function hand(i) {
+    const t = clock.getComponent(i); if (tags[i]) tags[i].classList.toggle("is-on", t >= (built ? built.earned[i] : 0) + 0.1);
+    /* on phones the cars of the last lot drive through the side labels: a word steps back while they pass */
+    if (built && i === lots.length - 1) sides.forEach((n, k) => n.classList.toggle("is-under", built.kind === "p" && t > built.under[k][0] && t < built.under[k][1]));
+  }
   function placeLabels() {
     if (!built || !sides.length) return;
     const b = built, at = (n, p) => { n.style.left = (p[0] * 100).toFixed(3) + "%"; n.style.top = (p[1] * 100).toFixed(3) + "%"; };

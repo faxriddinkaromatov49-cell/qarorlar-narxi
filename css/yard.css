@@ -80,7 +80,8 @@
 @media (max-width: 640px) {
   .yard .stage { --yard: p; --oxirgi: var(--oxirgi-p); --rasm: url(../img/poster/yard-p.webp); --eng: 27.5rem; aspect-ratio: 780 / 1320; }
   .yard-side { white-space: nowrap; font-size: clamp(.8125rem, 3.8cqi, 1rem); }
-  .yard-side { translate: -100% calc(-100% - 1px); } .yard-side.home { translate: -100% 3px; }      /* so'z chiziqqa yaqin, mashinalarga tegmaydi */
+  .yard-side { translate: -100% calc(-100% - 1px); transition: opacity .16s linear; } .yard-side.home { translate: -100% 3px; }      /* so'z chiziqqa yaqin, mashinalarga tegmaydi */
+  .yard-side.is-under { opacity: .12; }      /* mashinalar shu so'z turgan joydan o'tayotganda */
   .yard-tag { gap: 5px; }
   .yard-who { display: grid; justify-items: center; font-size: clamp(.8125rem, 3.85cqi, 1rem); line-height: 1.15; }
   .yard-who small { margin: 0; font-size: max(13px, .9em); }
