@@ -7,6 +7,8 @@ import carkit, surface as S, lines as L
 from panels import *
 from solids import *
 from reduce import reduce
+from scipy.interpolate import PchipInterpolator
+carkit.COLOURS.update({"lamp-lit": (.76, .79, .84), "tail-dark": (.23, .02, .03)})          # two lamp materials of js/stage/cars.js that the shared kit does not list yet
 T0 = time.time(); say = lambda *a: print("%5.1f s" % (time.time() - T0), *a, flush=True)
 car = carkit.Car("cobalt"); GAP, LIP = .0021, .0030; CUT = GAP + LIP
 WHEEL_F, WHEEL_R = (S.TRACK_F / 2, S.TYRE, S.AXLE_F), (S.TRACK_R / 2, S.TYRE, S.AXLE_R)
@@ -110,8 +112,8 @@ def paint_panels(ps, only=0, material="paint", kind=EDGE):
 say("skin triangles (half)", paint_panels(panels), "left side", paint_panels(thin([main]), 1), "right side with flap", paint_panels([with_flap(*thin([main])[0])] + thin(flap), -1))
 exec(open(HERE + "/parts.py").read())
 # ───────────────────────── finish ─────────────────────────
-glare = lambda c, out: [round(float(v), 4) for v in c + np.asarray(out) * out_by]; out_by = .085      # the site puts a flat glow here: a little in front of the lamp, so that the bumper does not cut it
-extras = dict(lampHead=glare(head_c, face), lampTail=glare(tail_c, S.normal(tail_c[None])[0]), wheelRadius=S.TYRE, wheels=[[s * w[0], w[1], w[2]] for w in (WHEEL_F, WHEEL_R) for s in (1, -1)])
+place = lambda c: [round(float(v), 4) for v in c]                                # the glare stands in the middle of the lens surface
+extras = dict(lampHead=place(head_g), lampTail=place(tail_c), wheelRadius=S.TYRE, wheels=[[s * w[0], w[1], w[2]] for w in (WHEEL_F, WHEEL_R) for s in (1, -1)])
 if __name__ == "__main__":
     out = sys.argv[1] if len(sys.argv) > 1 else HERE + "/../../../3d/cobalt.glb"; car.wheel_places = extras["wheels"]
     if "--quick" not in sys.argv: car.bake(); say("baked")

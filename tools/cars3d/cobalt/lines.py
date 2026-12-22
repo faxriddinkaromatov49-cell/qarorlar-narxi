@@ -17,7 +17,7 @@ HEAD_GLASS = seen("T", LAMP_CROP([(103, 128, "c"), (300, 190), (500, 250), (640,
 i_front = int(np.argmin(np.linalg.norm(HEAD - photo.on_body("T", [(754.5, 546)])[0], axis=1))); i_wing = int(np.argmin(np.linalg.norm(HEAD - photo.on_body("T", [(648, 611)])[0], axis=1)))   # where bonnet line and wing line start
 HEAD_TOP, HEAD_IN, HEAD_OUT = HEAD[:i_front + 1], HEAD[i_front:i_wing + 1], np.vstack([HEAD[i_wing:], HEAD[:1]])
 # ── tail lamp, from the upper inner corner outward and down (photo W)
-TAIL_L = seen("W", [(853, 611, "c"), (828, 616), (810, 623), (800, 637, "c"), (815, 658), (832, 678), (848, 686), (866, 680), (885, 669, "c"), (878, 645), (867, 625)], True)
+TAIL_L = seen("W", [(853, 611, "c"), (828, 616), (809, 624.5), (802.5, 634), (803.5, 643), (815, 659), (832, 678), (848, 686), (866, 680), (885, 669, "c"), (878, 645), (867, 625)], True)
 j_low = int(np.argmin(np.linalg.norm(TAIL_L - photo.on_body("W", [(838, 682)])[0], axis=1))); j_in = int(np.argmin(np.linalg.norm(TAIL_L - photo.on_body("W", [(885, 669)])[0], axis=1)))
 TAIL_OUT, TAIL_LOW, TAIL_IN = TAIL_L[:j_low + 1], TAIL_L[j_low:j_in + 1], np.vstack([TAIL_L[j_in:], TAIL_L[:1]])
 # ── seen from above (z, x)
