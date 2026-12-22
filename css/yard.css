@@ -6,7 +6,7 @@
 /* ───────── ko'cha rasmi (figure.street): 3D bilan bir xil oq Cobalt'lar navbati, 3D bo'lmasa egasining illyustratsiyasi ───────── */
 .street picture.street-3d, .try3d .street picture.street-ill { display: none; }      /* ko'rinmagan rasm yuklanmaydi (loading="lazy") */
 .try3d .street picture.street-3d { display: block; --chet: linear-gradient(180deg, rgb(0 0 0 / .1), #000 15%, #000 74%, transparent 99.5%); -webkit-mask-image: var(--chet); mask-image: var(--chet); }
-.street .credit { display: block; } .street .credit.street-3d, .try3d .street .credit.street-ill { display: none; } .try3d .street .credit.street-3d { display: block; }
+.street .credit.street-3d, .try3d .street .credit.street-ill { display: none; } .try3d .street .credit.street-3d { display: block; }
 .street .street-3d::after { display: none; }      /* bu rasm o'zi oqshom, ustiga rang ko'paytirilmaydi */
 .street .street-3d img { aspect-ratio: 1600 / 696; max-height: 44rem; object-position: 50% 46%; filter: none; }
 @media (max-width: 640px) { .street .street-3d img { aspect-ratio: 900 / 1020; object-position: 50% 0; } }
