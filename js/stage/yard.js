@@ -241,7 +241,7 @@ export async function mount({ el, QN, mode, first = true }) {
     const cars = crowd(seenFaces(geo.clone(), S), carMat, all, 5); cars.userData.clock = { uClock: U.uClock };
 
     /* ── the empty half of such a car: an outline in the country's colour, closed at the cut. A wider copy of the car, drawn over the
-       ground but some metres deeper than the car itself (0.008 of the depth buffer), so that nothing of it shows except the rim ── */
+       ground but about 2.6 m deeper than the car itself (0.008 between near and far, which are 650 m and 2 apart), so that nothing of it shows except the rim ── */
     const unsure = movers.filter((i) => look[i * 4] < 0.999);
     let outline = null;
     if (unsure.length) {
