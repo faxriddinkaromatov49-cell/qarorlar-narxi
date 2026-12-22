@@ -36,7 +36,7 @@ const ROAD = { half: 5.75, edgeX: 5.35, edgeW: 0.16, shoulder: 6.7, dash: { len:
    evening glow reaches round the horizon (1 = as in the wide picture). */
 export const POSTER = {
   l: { w: 1920, h: 1180, fov: 38, eye: [28.6, 5.5, 5.9], look: [0, 4.1, -0.4], fog: [34, 330], sign: 1.05, at: 27, text: [1.62, 0.40], level: false, az: 1 },
-  p: { w: 900, h: 1443, fov: 75.7, rise: -0.30, eye: [9.54, 8.80, -15.26], look: [-0.94, 2.67, -1.98], fog: [42, 340], sign: 1.4, at: 18, text: [1.7, 0.62], level: true, track: { rest: 12, open: 9, start: 10.5 }, az: 0.42 }
+  p: { w: 900, h: 1443, fov: 75.7, rise: -0.30, eye: [9.54, 8.80, -15.26], look: [-0.94, 2.67, -1.98], fog: [42, 340], sign: 1.4, at: 18, text: [1.7, 0.62], level: true, track: { rest: 12, open: 9, start: 7.2 }, az: 0.42 }
 };
 
 /* Seen from the side the glow at the far end of the road lies outside the frame. Here the same glow is wider, so that its
@@ -268,11 +268,12 @@ export async function mount({ el, QN, mode, first = true }) {
       const t = g.measureText(text), fit = 186 / t.width; g.save(); g.translate(128, 128); g.scale(fit, fit); g.fillText(text, 0, 37); g.restore();
       tex.needsUpdate = true;
     }
-    return { group, plate, turn(k) { plate.rotation.y = (1 - k) * 1.45; }, light(k) { m.material.color.setScalar(k); }, set(year, x, hollow = false, y = SIGN.y) {
+    return { group, plate, face(pose) {                                      // toward the camera, and the same size in the picture wherever the sign stands
+      const { x, z } = group.position, P = POSTER[kind], depth = new THREE.Vector3(x, plate.position.y, z).sub(pose.p).dot(new THREE.Vector3(0, 0, -1).applyQuaternion(pose.q)), k = P.sign * Math.max(depth, 1) / P.at;
+      group.rotation.y = Math.atan2(pose.p.x - x, pose.p.z - z); plate.scale.setScalar(k); group.userData.r = SIGN.r * k;
+    }, turn(k) { plate.rotation.y = (1 - k) * 1.45; }, light(k) { m.material.color.setScalar(k); }, set(year, x, hollow = false, y = SIGN.y) {
       plate.position.y = y; post.scale.y = y / SIGN.y;
-      const z = zOf(year), P = POSTER[kind], pose = refPose(kind, restYear(row())), depth = new THREE.Vector3(x, y, z).sub(pose.p).dot(new THREE.Vector3(0, 0, -1).applyQuaternion(pose.q));
-      const k = P.sign * depth / P.at;                                   // the same size in the picture wherever the sign stands
-      group.position.set(x, 0, z); group.rotation.y = Math.atan2(pose.p.x - x, pose.p.z - z); plate.scale.setScalar(k); group.userData.r = SIGN.r * k;
+      group.position.set(x, 0, zOf(year)); this.face(refPose(kind, restYear(row())));
       const key = year + "|" + hollow; if (key === shown) return; shown = key; paint(String(year), hollow);
       fontsReady([SIGN_FONT]).then(() => { if (!dead && key === shown) { paint(String(year), hollow); stage.invalidate(); } });
     } };
@@ -333,16 +334,19 @@ export async function mount({ el, QN, mode, first = true }) {
     signE.light(0.92 + 0.08 * near(signE)); signR.light(0.92 + 0.08 * near(signR));
     if (built && (!settled || drawn !== stage.size.w + "x" + stage.size.h)) {
       if (drawn && drawn.split("x")[0] !== String(stage.size.w)) steady();
-      drawn = stage.size.w + "x" + stage.size.h; applyPose(camera, cropPose(restYear(r))); stencils(restYear(r)); arrange();      // signs and words are arranged for the picture at rest
+      drawn = stage.size.w + "x" + stage.size.h; applyPose(camera, cropPose(restYear(r))); stencils(restYear(r)); [signE, signR].forEach((q) => q.face(refPose(kind, restYear(r)))); arrange();      // signs and words are arranged for the picture at rest
     }
     applyPose(camera, cropPose()); stencils();
+    if (POSTER[kind].track) [signE, signR].forEach((q) => q.face(refPose(kind)));
   }
-  /* The travelling camera: the painted years stay upright in the picture, and one that would be cut by its edge fades out. */
+  const ground = () => { const v = css().getPropertyValue("--tag-1"); return stage.size.h - (parseFloat(v) || 0) * (/rem/.test(v) ? parseFloat(getComputedStyle(document.documentElement).fontSize) : 1); };      // below this line the picture fades into the caption
+  /* The travelling camera: the painted years stay upright in the picture, and one that would be cut by the edge or by the caption fades out. */
   function stencils(year = camYear) {
     if (!built || !POSTER[kind].track) return;
     const keep = camYear; camYear = year; standUp(decades, decadeYears); standUp(guide, [tl.guide]); camYear = keep;
-    const p = decades.mesh.geometry.attributes.position, w = stage.size.w;
-    decadeYears.forEach((_, i) => { const b = boxOf([0, 1, 2, 3].map((j) => px(p.getX(i * 4 + j), 0, p.getZ(i * 4 + j)))); decades.setAlpha(i, 0.78 * (shownYears[i] === false ? 0 : 1) * smooth(-6, 6, Math.min(b.x0, w - b.x1))); });
+    const w = stage.size.w, low = ground(), seen = (labels, i) => { const p = labels.mesh.geometry.attributes.position, b = boxOf([0, 1, 2, 3].map((j) => px(p.getX(i * 4 + j), 0, p.getZ(i * 4 + j)))); return smooth(-6, 6, Math.min(b.x0, w - b.x1)) * smooth(6, -4, b.y1 - low); };
+    const tick = marks.mesh.geometry.attributes.color;                    // the short mark beside a year comes and goes with it
+    decadeYears.forEach((_, i) => { const k = (shownYears[i] === false ? 0 : 1) * seen(decades, i); decades.setAlpha(i, 0.78 * k); for (let j = 0; j < 4; j++) tick.setW(i * 4 + j, 0.7 * k); }); tick.needsUpdate = true; guide.setAlpha(0, 0.95 * seen(guide, 0));
   }
   stage.onUpdate(sync);
   stage.onResize(() => { if (built) sync(); });      // the words are part of the page: they move at once, also while the picture is out of sight
@@ -390,7 +394,7 @@ export async function mount({ el, QN, mode, first = true }) {
     const carBox = boxOf(corners);
     /* the first sign stands beside the years; if it would hide the parked car it grows taller or moves to the far side of the road */
     const sites = [[SIGN.x, SIGN.y, 0], [SIGN.x, SIGN.y + 1.3, 0.10], [SIGN.far, SIGN.y, 0.16]].map(([x, y, base]) => {
-      signE.set(r.E, x, false, y); const q = discBox(signE), inside = hit(q, { x0: 6, x1: w - 6, y0: 6, y1: h - 6 }) / area(q);
+      signE.set(r.E, x, false, y); const q = discBox(signE), rim = kind === "p" ? 12 : 6, inside = hit(q, { x0: rim, x1: w - rim, y0: rim, y1: h - rim }) / area(q);
       return { x, y, cost: base + hit(q, carBox) / area(q) * 1.4 + (1 - inside) * 6 };
     }).sort((p, q) => p.cost - q.cost)[0];
     signE.set(r.E, sites.x, false, sites.y);
@@ -405,16 +409,17 @@ export async function mount({ el, QN, mode, first = true }) {
     });
     const lit = []; for (let y = r.E; y < r.end; y++) for (const x of [-1, 0, 1]) lit.push(px(SLAB.x + x * SLAB.w / 2.1, 0, zOf(y + 0.5)));
     const end = px(SLAB.x - SLAB.w / 2, 0.5, zOf(tl.to + 1.5)), taken = [];      // end: just above the arrows of an open decision
+    const foot = px(SIGN.x, 0, zOf(r.end)), on = px(SLAB.x + SLAB.w / 2, 0, zOf(tl.to + 3.4)), tight = kind === "p";
     const place = (node, q, order) => {
       const m = 9, cx = (q.x0 + q.x1) / 2, cy = (q.y0 + q.y1) / 2, text = document.createRange(), pad = 2 * parseFloat(getComputedStyle(node).paddingLeft); text.selectNodeContents(node);
       let best = null;
-      ["12rem", "6.4rem"].forEach((wide, narrow) => {                    // as one line if there is room, else in two lines; the box is as wide as the longer line
+      (tight ? ["12rem", "8.6rem", "6.4rem"] : ["12rem", "6.4rem"]).forEach((wide, narrow) => {                    // as one line if there is room, else in two lines; the box is as wide as the longer line
         node.style.maxWidth = wide; node.style.width = ""; node.style.width = Math.ceil(text.getBoundingClientRect().width + pad + 0.5) + "px";
         const bw = node.offsetWidth, bh = node.offsetHeight;
-        const spots = { right: [q.x1 + m, cy - bh / 2], left: [q.x0 - m - bw, cy - bh / 2], above: [cx - bw / 2, q.y0 - m - bh], below: [cx - bw / 2, q.y1 + m], higher: [cx - bw / 2, Math.min(q.y0, carBox.y0) - m - bh] };
+        const spots = { right: [q.x1 + m, cy - bh / 2], left: [q.x0 - m - bw, cy - bh / 2], above: [cx - bw / 2, q.y0 - m - bh], below: [cx - bw / 2, q.y1 + m], higher: [cx - bw / 2, Math.min(q.y0, carBox.y0) - m - bh], foot: [foot[0] + 12, foot[1] - 5] };
         order.forEach((k, i) => {
           const x = clamp(spots[k][0], 8, Math.max(8, w - bw - 8)), y = clamp(spots[k][1], 8, h - bh - 8), t = { x0: x, x1: x + bw, y0: y, y1: y + bh };
-          const cost = i * 40 + narrow * 60 + hit(t, carBox) * 1.5 + [...discs, ...taken].reduce((s, o) => s + (hit(t, o) > 0 ? 400 : 0) + hit(t, o) * 4, 0) + busy.reduce((s, o) => s + hit(t, o) * 2, 0)
+          const cost = i * 40 + narrow * (tight ? 25 : 60) + (tight ? Math.max(0, Math.abs(x - spots[k][0]) - 4) * 6 + Math.max(0, y + bh - ground() - 14) * 8 : 0) + hit(t, carBox) * 1.5 + [...discs, ...taken].reduce((s, o) => s + (hit(t, o) > 0 ? 400 : 0) + hit(t, o) * 4, 0) + busy.reduce((s, o) => s + hit(t, o) * 2, 0)
             + lit.filter((p) => p[0] > x - 2 && p[0] < x + bw + 2 && p[1] > y - 2 && p[1] < y + bh + 2).length * 160;
           if (!best || cost < best.cost) best = { cost, t, wide, width: node.style.width };
         });
@@ -423,7 +428,8 @@ export async function mount({ el, QN, mode, first = true }) {
       taken.push(best.t); node.style.transform = `translate(${best.t.x0.toFixed(1)}px, ${best.t.y0.toFixed(1)}px)`;
     };
     place(wordE, d, n(r.E) > total * 0.6 ? ["left", "right", "above", "below"] : ["right", "left", "above", "below"]);
-    if (r.open) place(wordR, { x0: end[0], x1: end[0], y0: end[1], y1: end[1] }, ["above", "right", "higher", "left"]); else place(wordR, discs[1], ["right", "above", "left", "below", "higher"]);
+    if (r.open) { const q = tight ? on : end; place(wordR, { x0: q[0], x1: q[0], y0: q[1], y1: q[1] }, tight ? ["left", "above", "right"] : ["above", "right", "higher", "left"]); }
+    else place(wordR, discs[1], tight ? ["foot", "right", "below", "above", "left"] : ["right", "above", "left", "below", "higher"]);
   }
 
   /* ── the choice: caption and ten buttons ── */
