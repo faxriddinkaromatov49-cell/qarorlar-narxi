@@ -35,11 +35,12 @@ const ROAD = { half: 5.75, edgeX: 5.35, edgeW: 0.16, shoulder: 6.7, dash: { len:
    fan: how far the lines across the road turn toward "straight up in the picture" (0: square to the road, 1: fully). A year is read from its slab straight up,
    so its slab, the stop of the car and its sign have to stand above one another; without this they drift apart to the left and right of the lens.
    sign, text: size of the signs and stencils; text = [width, height] as they appear, in metres at their distance; textX: their lane, on the near edge of
-   the asphalt; level: the letters stand level in the picture. verge: the lane of the signs. track: how many years after the camera's year the car's nose stands, at rest and
+   the asphalt; level: the letters stand level in the picture. verge: the lane of the signs. arrow: where the first one
+   ends (metres after the last year), its length and thickness along the road in half widths. track: how many years after the camera's year the car's nose stands, at rest and
    before the drive. az: how far the evening glow reaches round the horizon (the smaller, the wider). */
 export const POSTER = {
-  l: { w: 1920, h: 1180, fov: 35.2, slide: [0.664, 0.311], eye: [30, 6.5, -13.9], look: [0.11, 6.5, -11.28], fan: 0.85, fog: [34, 330], sign: 1.05, at: 27, text: [1.62, 0.40], textX: 4.28, level: false, verge: -6.35, az: 0.6 },
-  p: { w: 900, h: 1443, fov: 93.5, rise: -0.464, eye: [7.33, 8.05, -12.35], look: [-2.86, 2.54, 0.1], fan: 0, fog: [42, 340], sign: 1.4, at: 14.6, text: [1.7, 0.62], textX: 4.12, level: true, verge: -5.85, track: { rest: 9, start: 7.2 }, az: 0.42 }
+  l: { w: 1920, h: 1180, fov: 35.2, slide: [0.664, 0.311], eye: [30, 6.5, -13.9], look: [0.11, 6.5, -11.28], fan: 0.85, fog: [34, 330], sign: 1.05, at: 27, text: [1.62, 0.40], textX: 4.28, level: false, verge: -6.35, arrow: [2.15, 2.8, 1.5], az: 0.6 },
+  p: { w: 900, h: 1443, fov: 93.5, rise: -0.464, eye: [7.33, 8.05, -12.35], look: [-2.86, 2.54, 0.1], fan: 0, fog: [42, 340], sign: 1.4, at: 14.6, text: [1.7, 0.62], textX: 4.12, level: true, verge: -5.85, arrow: [1.65, 1.3, 0.7], track: { rest: 9, start: 7.2 }, az: 0.42 }
 };
 
 /* Seen from the side the glow at the far end of the road lies outside the frame. Here the same glow is wider, so that its
@@ -277,10 +278,11 @@ export async function mount({ el, QN, mode, first = true }) {
     /* Seen at a slant, an arrow that is even on the road has one long thin arm and one short thick one. So each is drawn even in the picture at rest, its point along the road,
        as wide as the ribbon allows there, and then laid on the ground. */
     const { see, lay } = through(refPose(kind, tl.to - TRACK.rest)), on = (y, x) => see(x, at(y, x));
+    const [first, back, thick] = POSTER[kind].arrow;
     chevrons = [1, 0.72, 0.42].flatMap((a, i) => {
-      const y = y0 + (1.65 + i * 1.25) / PITCH, tip = on(y, SLAB.x), next = on(y + 0.5, SLAB.x), l = Math.hypot(next[0] - tip[0], next[1] - tip[1]), d = [(next[0] - tip[0]) / l, (next[1] - tip[1]) / l];
-      const half = 0.6 * Math.min(...[L, R].map((x) => { const e = on(y, x); return Math.abs((e[0] - tip[0]) * d[1] - (e[1] - tip[1]) * d[0]); })), step = (back, side) => lay(tip[0] - (d[0] * back - d[1] * side) * half, tip[1] - (d[1] * back + d[0] * side) * half);
-      return [-1, 1].map((side) => [step(2, side), step(1.3, side), step(0.7, 0), step(0, 0), "#dfeaff", a, a]);
+      const y = y0 + (first + i * 1.25) / PITCH, tip = on(y, SLAB.x), next = on(y + 0.5, SLAB.x), l = Math.hypot(next[0] - tip[0], next[1] - tip[1]), d = [(next[0] - tip[0]) / l, (next[1] - tip[1]) / l];
+      const half = 0.6 * Math.min(...[L, R].map((x) => { const e = on(y, x); return Math.abs((e[0] - tip[0]) * d[1] - (e[1] - tip[1]) * d[0]); })), step = (k, side) => lay(tip[0] - (d[0] * k - d[1] * side) * half, tip[1] - (d[1] * k + d[0] * side) * half);
+      return [-1, 1].map((side) => [step(back + thick, side), step(back, side), step(thick, 0), step(0, 0), "#dfeaff", a, a]);
     });
     arrows.set([...q, ...chevrons]);
   }
@@ -299,9 +301,10 @@ export async function mount({ el, QN, mode, first = true }) {
   }
   function cropPose(year = camYear) {
     const { w, h } = stage.size, s = css(), P = POSTER[kind], pose = refPose(kind, year);
-    const num = (name, d) => { const v = parseFloat(s.getPropertyValue(name)); return isFinite(v) ? v : d; };
+    /* the crop of the poster, as the browser computes it: "58%", or "calc(100% + 129px)" where so much of the picture lies below the stage, however low the window is */
     const sA = w / h, rA = P.w / P.h, fx = sA > rA ? 1 : sA / rA, fy = sA > rA ? rA / sA : 1;
-    const ox = (1 - fx) * num("--poster-x", 50) / 100, oy = (1 - fy) * num("--poster-y", 50) / 100;
+    const part = (at, room, f, len) => { const [, k = 50] = /([\d.]+)%/.exec(at) || [], [, px = 0] = /([\d.]+)px/.exec(at) || []; return clamp(room * k / 100 - px * f / len, 0, room); };
+    const ox = part(s.backgroundPositionX, 1 - fx, fx, w), oy = part(s.backgroundPositionY, 1 - fy, fy, h);
     const [l, r, t, b] = pose.f, nl = l + (r - l) * ox, nt = t - (t - b) * oy;
     pose.f = [nl, nl + (r - l) * fx, nt, nt - (t - b) * fy];
     return pose;
