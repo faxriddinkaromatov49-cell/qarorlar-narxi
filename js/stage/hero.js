@@ -1,7 +1,7 @@
 /*
  * Qarorlar narxi · js/stage/hero.js · the hero stage: "36 slabs to the car".
- * Two lanes start at a white start line where the viewer stands. Left (x = -1.75): one luminous slab per month of
- * income, leading to the 3D Chevrolet Cobalt. Right (x = +1.75): the Malaysian months, leading to the 3D Proton Saga,
+ * Two lanes start at a white start line where the viewer stands. Left (x = -1.6): one luminous slab per month of
+ * income, leading to the 3D Chevrolet Cobalt. Right (x = +1.6): the Malaysian months, leading to the 3D Proton Saga,
  * in true scale. Every number and text comes from window.QN; the stage draws none of its own.
  * The page loads this module after `load` and calls mount({ el, QN, mode }).
  *
@@ -25,14 +25,14 @@ import {
 } from "./core.js";
 import { loadCar } from "./cars.js";
 
-const LANE_X = 1.75;        // lane centres (contract 3.1)
+const LANE_X = 1.6;         // lane centres
 const PITCH = 0.58;         // one slab + one gap, metres
 const GAP = 0.13;
 const SLAB_W = 1.5;
 const Z0 = 0.35;            // the lanes begin this far behind the start line
 const CAR_GAP = 0.55;       // free asphalt between the last slab and the bumper
 const HAZE_M = 560;         // "more than the lane shows": the car is parked this many months out, inside the haze
-const HALF = 3.5;           // the rest view frames the road from -HALF to +HALF at the start line: lanes sit at 25% and 75%
+const HALF = { l: 3.0, p: 3.15 };      // the rest view frames the road from -HALF to +HALF at the start line (wide and tall frame)
 const LABEL = { w: 1.45, l: 3.6, gap: 0.2 };
 
 /* The Cobalt's beauty shot is also the poster. Reference frames (px) and cameras, relative to the parked car. */
@@ -264,12 +264,12 @@ export async function mount({ el, QN, mode }) {
     const safe = { x0: s.l / w * 2 - 1, x1: s.r / w * 2 - 1, y1: 1 - s.t / h * 2, y0: 1 - s.b / h * 2 };
     const mm = Math.min(m, cap), wide = smooth(0.8, 1.6, sw / Math.max(1, sh));
     const dolly = lerp(num("--dolly-tall", 30), num("--dolly-wide", 20), wide) * (1 + 0.55 * smooth(40, 118, mm));   // a longer lens for a longer road
-    const tv = h / (2 * (sw / (2 * HALF)) * dolly);                                            // the start line fills the safe width from that distance
+    const half = HALF[kindOf()], tv = h / (2 * (sw / (2 * half)) * dolly);                                            // the start line fills the safe width from that distance
     const hy = 1 - 2 * (s.t + num("--horizon", 0.2) * sh) / h;                               // the horizon, in NDC
     const pitch = Math.atan(hy * tv);
     const vx = lerp(safe.x0, safe.x1, num("--vanish", 0.5));                                 // the road's vanishing point
     const yaw = Math.atan(vx * tv * aspect * Math.cos(pitch));
-    const pts = [new THREE.Vector3(-HALF, 0, 0.42), new THREE.Vector3(HALF, 0, 0.42)];         // the start line with both lane feet
+    const pts = [new THREE.Vector3(-half, 0, 0.42), new THREE.Vector3(half, 0, 0.42)];         // the start line with both lane feet
     boxPoints(pts, saga, sagaZ());
     boxPoints(pts, cobalt, carZ(mm));
     return fitPose({ points: pts, yaw: yaw * 180 / Math.PI, pitch: pitch * 180 / Math.PI, fov: 2 * Math.atan(tv) * 180 / Math.PI, aspect, safe });

@@ -12,21 +12,19 @@
 main > section.hero {
   --f-xc: "Sofia Sans Extra Condensed", "QN zaxira XC", "Arial Narrow", system-ui, sans-serif;
   --f-ui: "Sofia Sans", "QN zaxira UI", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --strip: 5.25rem;                /* .studies tasmasining taxminiy balandligi (faqat --win-h hisobi uchun) */
   --past: 17.25rem;                /* sarlavha, ikki belgi va mashina nomlari uchun joy (telefon): nomlar birinchi ekranda tugaydi */
-  --win-h: clamp(16rem, 100vh - var(--hh) - var(--strip) - var(--past), 30rem);   /* yo'l ko'rinadigan oyna (telefon) */
+  --win-h: clamp(16rem, 100vh - var(--hh) - var(--past), 30rem);   /* yo'l ko'rinadigan oyna (telefon) */
   --under: 8.5rem;                 /* rasm belgilar tagida yana shuncha davom etadi va so'nadi */
   --pl: 2.25rem;                   /* raqam belgisi harfi */
   --poster: p; --poster-x: 50%; --poster-y: 58%;
-  --horizon: .12;                  /* ufq: .safe balandligining shu ulushida (tepadan) */
-  --dolly-wide: 20; --dolly-tall: 34; --vanish: .5;   /* kamera: js/stage/hero.js, restPose */
+  --horizon: .1;                   /* ufq: .safe balandligining shu ulushida (tepadan) */
+  --dolly-wide: 42; --dolly-tall: 50; --vanish: .5;   /* kamera: js/stage/hero.js, restPose */
   position: relative; isolation: isolate; display: grid; margin: 0; padding: 0 0 var(--s7); max-width: none;
   grid-template-columns: [full-start] minmax(var(--pad), 1fr) [content-start copy-start road-start] minmax(0, var(--max)) [content-end copy-end road-end] minmax(var(--pad), 1fr) [full-end];
 }
 main > section.hero:lang(en) { --past: 17.75rem; }      /* inglizcha "qaysi daromad bilan" yozuvi ikki qator */
-@supports (height: 1svh) { main > section.hero { --win-h: clamp(16rem, 100svh - var(--hh) - var(--strip) - var(--past), 30rem); } }
+@supports (height: 1svh) { main > section.hero { --win-h: clamp(16rem, 100svh - var(--hh) - var(--past), 30rem); } }
 .hero > * { grid-column: content; min-width: 0; position: relative; z-index: 1; }
-.hero > .studies { grid-column: full; grid-row: 1; }
 .hero p { max-width: none; }
 .hero p.plate { max-width: 100%; }
 
@@ -44,7 +42,7 @@ main > section.hero:lang(en) { --past: 17.75rem; }      /* inglizcha "qaysi daro
 .hero > .stage::after { content: ""; position: absolute; inset: 0; pointer-events: none;      /* tun tepaga qarab quyuqlashadi: sarlavha, tasma va h1 shu yerda o'qiladi */
   background:
     linear-gradient(0deg, rgb(13 19 38 / .82) 0, rgb(13 19 38 / .74) calc(var(--under) - .5rem), rgb(13 19 38 / 0) calc(var(--under) + 2rem)),   /* belgilar tagi */
-    linear-gradient(180deg, rgb(12 19 38 / .92) 0, rgb(12 19 38 / .74) calc(var(--hh) + var(--strip)), rgb(12 19 38 / .34) calc(var(--hh) + var(--strip) + 6rem), rgb(12 19 38 / 0) calc(var(--hh) + var(--strip) + 11rem)); }
+    linear-gradient(180deg, rgb(12 19 38 / .92) 0, rgb(12 19 38 / .74) calc(var(--hh)), rgb(12 19 38 / .34) calc(var(--hh) + 6rem), rgb(12 19 38 / 0) calc(var(--hh) + 11rem)); }
 html.no3d .hero > .stage, html.no3d .hero > .safe, html:not(.try3d) .hero > .stage, html:not(.try3d) .hero > .safe { display: none; }
 .hero > .safe { visibility: hidden; pointer-events: none; }
 
@@ -206,27 +204,26 @@ html:not(.try3d) .hero .fixed { grid-row: 7; margin: var(--s3) 0 0; }
   .hero .chips button { flex: 0 1 auto; }
 }
 @media (min-width: 44rem) {
-  main > section.hero { --strip: 4.75rem; --pl: 2.75rem; --win-h: clamp(22rem, 100vh - var(--hh) - var(--strip) - 19rem, 36rem); --horizon: .18; --poster-y: 62%; }
+  main > section.hero { --pl: 2.75rem; --win-h: clamp(22rem, 100vh - var(--hh) - 19rem, 36rem); --horizon: .12; --poster-y: 62%; }
   html:not(.try3d) .hero .cars { column-gap: var(--s6); }
   .hero .grid { gap: 4px; }
 }
-@supports (height: 1svh) { @media (min-width: 44rem) { main > section.hero { --win-h: clamp(22rem, 100svh - var(--hh) - var(--strip) - 19rem, 36rem); } } }
+@supports (height: 1svh) { @media (min-width: 44rem) { main > section.hero { --win-h: clamp(22rem, 100svh - var(--hh) - 19rem, 36rem); } } }
 
 /* ───────── keng ekran va yotqizilgan telefon: chapda matn, o'ngda yo'l ───────── */
 @media (min-width: 62rem), (min-width: 40rem) and (max-height: 30rem) {
   main > section.hero {
     --cw: min(var(--max), 100% - 2 * var(--pad));
     --bleed: clamp(0px, 50% - 42rem, 11rem);
-    --strip: 3.5rem;
-    --win-h: clamp(20rem, 100vh - var(--hh) - var(--strip) - 17rem, 40rem);
+    --win-h: clamp(20rem, 100vh - var(--hh) - 17rem, 40rem);
     --under: 11rem; --pl: 2.875rem;
-    --poster: l; --poster-x: 76%; --poster-y: 60%; --horizon: .2;
+    --poster: l; --poster-x: 76%; --poster-y: 60%; --horizon: .07;
     grid-template-columns: [full-start] minmax(var(--pad), 1fr) var(--bleed) [content-start copy-start] calc(var(--cw) * .42) [copy-end road-start] calc(var(--cw) * .58) [content-end] var(--bleed) [road-end] minmax(var(--pad), 1fr) [full-end];
   }
   .hero > .stage { background-image: url(../img/poster/hero-l.webp), linear-gradient(180deg, var(--osmon-0) 0, #162039 10%, #27345a 20%, #4a5488 27%, var(--ufq-1) 31%, var(--ufq-2) 33%, #1c2233 33.4%, var(--asfalt) 72%); }
   .hero > .stage::after { background:
     linear-gradient(0deg, rgb(13 19 38 / .82) 0, rgb(13 19 38 / .74) calc(var(--under) - .5rem), rgb(13 19 38 / 0) calc(var(--under) + 2rem)),
-    linear-gradient(180deg, rgb(12 19 38 / .9) 0, rgb(12 19 38 / .66) calc(var(--hh) + var(--strip) - .5rem), rgb(12 19 38 / 0) calc(var(--hh) + var(--strip) + 6rem)),
+    linear-gradient(180deg, rgb(12 19 38 / .9) 0, rgb(12 19 38 / .66) calc(var(--hh) - .5rem), rgb(12 19 38 / 0) calc(var(--hh) + 6rem)),
     linear-gradient(90deg, rgb(13 19 38 / .92) 0, rgb(13 19 38 / .84) 30%, rgb(13 19 38 / .46) 45%, rgb(13 19 38 / 0) 60%); }
   html.try3d .hero > .stage { grid-row: 1 / 3; }
   html.try3d .hero > .hero-copy { grid-column: copy; grid-row: 2; align-self: start; padding-top: var(--s5); }
@@ -248,13 +245,12 @@ html:not(.try3d) .hero .fixed { grid-row: 7; margin: var(--s3) 0 0; }
   html:not(.try3d) .hero .cars::before { margin: 0 calc(-1 * var(--bleed) - 50vw) 0 -7rem; -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 14rem); mask-image: linear-gradient(90deg, transparent 0, #000 14rem); }
   html:not(.try3d) .hero .car-photo { padding: 13% 2% 9%; }
 }
-@supports (height: 1svh) { @media (min-width: 62rem) { main > section.hero { --win-h: clamp(20rem, 100svh - var(--hh) - var(--strip) - 17rem, 40rem); } } }
+@supports (height: 1svh) { @media (min-width: 62rem) { main > section.hero { --win-h: clamp(20rem, 100svh - var(--hh) - 17rem, 40rem); } } }
 
-/* ───────── yotqizilgan telefon: sarlavha va hisoblagich chapda, ikkala mashina, yo'laklar va ikki belgi o'ngda, hammasi surmasdan ko'rinadi;
-   "ikki tadqiqot" tasmasi pastga tushadi (o'sha ikki havola menyuda ham bor) ───────── */
+/* ───────── yotqizilgan telefon: sarlavha va hisoblagich chapda, ikkala mashina, yo'laklar va ikki belgi o'ngda, hammasi surmasdan ko'rinadi ───────── */
 @media (min-width: 40rem) and (max-width: 61.99rem) and (max-height: 30rem) {
   main > section.hero {
-    --strip: 0rem; --under: 5.5rem; --pl: 1.875rem; --horizon: .17; --past: 5.6rem;
+    --under: 5.5rem; --pl: 1.875rem; --horizon: .1; --past: 5.6rem;
     --win-h: clamp(9.5rem, 100vh - var(--hh) - var(--past), 20rem);
     grid-template-columns: [full-start] var(--pad) [content-start copy-start] minmax(0, 43fr) [copy-end road-start] minmax(0, 57fr) [content-end road-end] var(--pad) [full-end];
   }
@@ -266,7 +262,6 @@ html:not(.try3d) .hero .fixed { grid-row: 7; margin: var(--s3) 0 0; }
   html.try3d .hero > .safe { grid-row: 2 / 4; margin: var(--s2) 0 var(--s2) var(--s4); }
   html.try3d .hero > .calc { grid-row: 3 / 5; min-height: 0; padding-right: var(--s4); align-self: start; }
   html.try3d .hero > .cars { grid-row: 4; margin-left: var(--s4); min-height: 11rem; padding-top: 0; align-content: start; }
-  html.try3d .hero > .studies { grid-column: content; grid-row: 5; margin-top: var(--s6); padding: 0; min-height: 0; }
   html.try3d .hero > .lede, html.try3d .hero > .calc-after { grid-row: 6; margin-top: var(--s6); }
   .hero .calc label { font-size: 1rem; margin-bottom: var(--s1); }
   .hero .calc input { font-size: 1.875rem; }
@@ -281,7 +276,7 @@ html:not(.try3d) .hero .fixed { grid-row: 7; margin: var(--s3) 0 0; }
 @media (min-width: 40rem) and (max-width: 52rem) and (max-height: 30rem) { main > section.hero:lang(en) { --past: 6.6rem; } }      /* tor ekranda inglizcha yozuv ikki qator */
 @supports (height: 1svh) { @media (min-width: 40rem) and (max-width: 61.99rem) and (max-height: 30rem) { main > section.hero { --win-h: clamp(9.5rem, 100svh - var(--hh) - var(--past), 20rem); } } }
 
-@media (min-width: 62rem) and (max-width: 74.99rem) { .hero .calc { max-width: none; } html .hero > .calc { padding-right: var(--s4) !important; } .hero .chips button { flex: 1 1 0; padding-inline: .5rem; } main > section.hero { --strip: 5.25rem; } }
+@media (min-width: 62rem) and (max-width: 74.99rem) { .hero .calc { max-width: none; } html .hero > .calc { padding-right: var(--s4) !important; } .hero .chips button { flex: 1 1 0; padding-inline: .5rem; } }
 
 @media (prefers-reduced-motion: reduce) { .hero .grid.intro .cell i { animation: none; } }
 html.motion-off .hero .grid.intro .cell i { animation: none; }

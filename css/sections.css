@@ -67,8 +67,8 @@
 .progress{position:absolute;left:0;right:0;top:calc(100% + var(--bw));height:3px;background:var(--chiziq);transform:scaleX(0);transform-origin:left;pointer-events:none}
 
 /* ---------- Ikki tadqiqot: osmon ustidagi bitta past qator (bosh blok to'rining birinchi qatori) ----------
-   --strip: css/hero.css. Matnni skript to'ldirguncha ham balandlik band turadi: sahifa siljimaydi. */
-.studies{display:grid;grid-template-columns:auto auto auto 1fr;align-items:center;align-content:center;column-gap:var(--s5);min-height:var(--strip);padding-block:var(--s1);font-family:var(--f-ui)}
+   Birinchi ekrandan pastda turadi. Matnni skript to'ldirguncha ham balandlik band turadi: sahifa siljimaydi. */
+.studies{display:grid;grid-template-columns:auto auto auto 1fr;align-items:center;align-content:center;column-gap:var(--s5);min-height:4.75rem;padding-block:var(--s5);font-family:var(--f-ui)}
 .studies-h{margin:0;font-family:var(--f-c);font-weight:800;font-size:1.0625rem;line-height:1.05}
 .studies>a{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:var(--s3);align-items:center;align-content:center;min-height:44px;text-decoration:none}
 .studies>a b{font-weight:800;font-size:1rem;line-height:1.2;text-decoration:underline;text-decoration-color:var(--chiziq);text-decoration-thickness:1.5px;text-underline-offset:.2em}
