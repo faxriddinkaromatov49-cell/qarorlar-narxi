@@ -435,13 +435,14 @@ module.exports = function probe() {
         if ((cut(cs.overflowX) && (x1 > R + 2 || x0 < L - 2)) || (cut(cs.overflowY) && (y1 > B + 2 || y0 < T - 2)))
           return { over: a, dots, scroller };
         if (dots && a.scrollWidth > a.clientWidth + 1) return { over: a, dots, scroller };
+        // A line that is still waiting outside a scroll box counts as standing at the edge of the box: what lies further out must not count it as cut.
         if (roll(cs.overflowX)) {
           scroller = true;
-          x0 = Math.max(x0, L);
+          x0 = Math.min(Math.max(x0, L), R);
           x1 = Math.max(x0, Math.min(x1, R));
         }
         if (roll(cs.overflowY)) {
-          y0 = Math.max(y0, T);
+          y0 = Math.min(Math.max(y0, T), B);
           y1 = Math.max(y0, Math.min(y1, B));
         }
       }
