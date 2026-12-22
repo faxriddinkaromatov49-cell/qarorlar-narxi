@@ -43,16 +43,18 @@ const SAGA_SHOT = {
   p: { fov: 44, eye: [-5.0, 1.25, 10.4], look: [0.35, 1.95, 0.0] }
 };
 /* The intro between the two ends. t: share of the move. eye and aim in metres: x on the road, z from the Saga's middle.
-   fov: of the visible picture height. pace: how much speed is kept while passing this key. */
+   fov: of the visible picture height. pace: how much speed is kept while passing this key. Two keys: passing the Saga (fast, so that
+   the frame edge cuts it for a moment only), then the slow moment in front of it. Wide: past its flank. Tall: over its roof, because a
+   narrow picture would show empty asphalt for half a second and then a cut car. */
 const FILM = {
   hold: 0.28, dur: 3.40,     // seconds
   l: [
-    { t: 0.30, eye: [-0.55, 1.05, 0.2], aim: [0.10, 0.78, -13], fov: 40, pace: 1 },
-    { t: 0.52, eye: [-0.95, 1.18, 9.4], aim: [0.95, 0.80, -4], fov: 33, pace: 0.5 }
+    { t: 0.30, eye: [-0.55, 1.05, 0.2], aim: [0.35, 0.78, -13], fov: 41, pace: 1 },
+    { t: 0.45, eye: [-0.95, 1.18, 9.0], aim: [1.75, 0.80, -4], fov: 33.5, pace: 0.5 }
   ],
   p: [
-    { t: 0.30, eye: [-0.70, 1.20, 0.2], aim: [-0.20, 0.70, -13], fov: 56, pace: 1 },
-    { t: 0.52, eye: [-1.05, 1.45, 9.6], aim: [1.05, 0.55, -4], fov: 54, pace: 0.5 }
+    { t: 0.265, eye: [0.90, 2.30, -0.6], aim: [-0.25, 1.30, -13], fov: 54, pace: 1 },
+    { t: 0.455, eye: [1.00, 2.75, 8.2], aim: [1.45, 1.30, -3.6], fov: 52, pace: 0.6 }
   ]
 };
 const VISIT_S = 1.25;
@@ -61,8 +63,9 @@ const VISIT_S = 1.25;
    Small deterministic random: the poster must equal the first live frame. */
 function rng(seed) { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
-/* Posts on both shoulders, one every `step` metres: they give the eye a measure of the distance. One draw call. */
-function markerPosts({ x = 5.5, from = -16, to = -346, step = 11 } = {}) {
+/* Posts on both shoulders, one every `step` metres: they give the eye a measure of the distance. The first stands where no post
+   touches the outline of the Cobalt in the poster. One draw call. */
+function markerPosts({ x = 5.5, from = -20, to = -350, step = 11 } = {}) {
   const parts = [[0, 0.3, "#e9ecf2"], [0.3, 0.66, "#e9ecf2"], [0.66, 0.84, "#0d1017"], [0.84, 1.02, "#e9ecf2"]], w = 0.075, d = 0.055, pos = [], nor = [], col = [], c = new THREE.Color();
   const quad = (a, b, e, f, n, k) => { [a, b, e, a, e, f].forEach((v) => { const foot = 0.42 + 0.58 * smooth(-0.05, 0.42, v[1]); pos.push(...v); nor.push(...n); col.push(k.r * foot, k.g * foot, k.b * foot); }); };
   parts.forEach(([y0, y1, css], i) => {
@@ -452,7 +455,7 @@ export async function mount({ el, QN, mode }) {
   S = QN.state();
   placeSaga(); buildLabels();
   carM = targetM(S); built = true;
-  const playIntro = !stage.still && !S.bad && !S.over;
+  const playIntro = !stage.still && !S.bad && !S.over && carZ(carM) < sagaZ() - 11;      // the film needs the Cobalt well behind the Saga (an income kept by the browser may not give that)
   if (playIntro) { view = "intro"; film = 0; litU = 0; litM = 0; }
   stage.drawNow();
   if (playIntro) intro();
