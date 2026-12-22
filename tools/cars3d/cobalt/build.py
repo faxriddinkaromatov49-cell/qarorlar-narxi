@@ -32,7 +32,8 @@ EDGE.mark("lamp", L.BONNET_REAR)          # beside the screen it is an open edge
 z = np.arange(-2.2, 2.2, .01); low = np.stack([np.full(len(z), .80), under(z) + .010, z], 1); EDGE.mark("low", low)
 for zz in (2.0, 2.1, 2.2, -2.0, -2.1, -2.2): EDGE.mark("low", np.stack([np.linspace(0, .8, 60), np.full(60, under(zz) + .010), np.full(60, zz)], 1))
 
-for c in (L.WING_BUMPER, L.TAIL_BUMPER, L.GUTTER, L.BONNET_SIDE, L.BONNET_FRONT, L.BOOT_SIDE, L.BOOT_LOW, SIDE.to3d(np.maximum(L.B_LINE, [-9, .31])), SIDE.to3d(L.PILLAR_LINE)): EDGE.mark("shut", c)      # they run into lamps and windows and stay shut lines there
+for c in (L.WING_BUMPER, L.TAIL_BUMPER, L.GUTTER, L.BONNET_SIDE, L.BONNET_FRONT, L.BOOT_SIDE, L.BOOT_LOW, SIDE.to3d(np.maximum(L.B_LINE, [-9, .31])), SIDE.to3d(L.PILLAR_LINE)):      # they run into lamps and windows and stay shut lines there: marked every 2 mm, else the dense marks of a lamp win between two points
+    at = np.r_[0, np.cumsum(np.linalg.norm(np.diff(c, axis=0), axis=1))]; EDGE.mark("shut", np.stack([np.interp(np.arange(0, at[-1], .002), at, q) for q in c.T], 1))
 
 def ring2(chart, *curves): return shapely.make_valid(Polygon(np.concatenate([chart.to2d(c) for c in curves])))
 def seams(chart, *curves): return shapely.unary_union([ribbon(chart, c, CUT) for c in curves])

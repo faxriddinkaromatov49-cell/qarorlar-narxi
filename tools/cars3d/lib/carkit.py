@@ -91,7 +91,7 @@ class Car:
         if len(turn):                                    # a corner: two lines that meet there
             for a, b in zip([0, *(turn + 1)], [*(turn + 1), len(P) - 1]): self.line(P[a:b + 1], N[a:b + 1], rim, mirror, tol, far)
             return self
-        P = P.copy(); P[0] -= d[0] * .002 * (abs(P[0, 0]) > .001); P[-1] += d[-1] * .002 * (abs(P[-1, 0]) > .001); keep = [0]; n = len(P)      # a little past its ends, so that lines that meet touch; not over the middle of the car, where its mirror image goes on
+        P = P.copy(); P[0] -= d[0] * .004 * (abs(P[0, 0]) > .001); P[-1] += d[-1] * .004 * (abs(P[-1, 0]) > .001); keep = [0]; n = len(P)      # a little past its ends, so that lines that meet touch; not over the middle of the car, where its mirror image goes on
         while keep[-1] < n - 1:
             a = b = keep[-1]
             while b + 1 < n:
