@@ -25,19 +25,26 @@ const SIGN = { x: 3.05, far: -6.35, y: 2.75, r: 0.66, post: 0.045 };     // x: o
 const LABEL_X = 4.12;                              // the stencils, on the near edge of the asphalt
 const ROAD = { half: 5.75, edgeX: 5.35, edgeW: 0.16, shoulder: 6.7, dash: { len: 3, gap: 4.5, w: 0.13, x: -0.62 } };
 
-/* The two cameras: from the roadside for wide pictures (years run left to right under the evening sky), from the air for
-   phones (the same road as a diagonal, so that a narrow picture still has room for slabs that can be counted).
-   Frame in px, eye and look in metres relative to the middle of the years. sign, text: size of the signs and stencils;
-   text = [width, height] as they appear, in metres at their distance; level: the letters stand level in the picture. */
+/* The two cameras. Wide pictures: from the roadside, years run left to right under the evening sky, all of them in one still frame.
+   Phones: from the air and from the front. The years come down the picture from the upper left, the car comes toward the reader and
+   stops close to him, the years behind it lead back to the first sign. All years at once would make the car tiny there, so this camera
+   travels: along the road only, never nearer or farther, so that a year has the same size for every decision.
+   Frame in px, eye and look in metres relative to the middle of the years (phones: to the year the camera has reached). rise: a shifted lens.
+   sign, text: size of the signs and stencils; text = [width, height] as they appear, in metres at their distance; level: the letters stand
+   level in the picture. track: how many years after the camera's year the car's nose stands: at rest, at rest when the road goes on (more
+   room for the arrows), and before the drive. az: how far the
+   evening glow reaches round the horizon (1 = as in the wide picture). */
 export const POSTER = {
-  l: { w: 1920, h: 1180, fov: 38, eye: [28.6, 5.5, 5.9], look: [0, 4.1, -0.4], fog: [34, 330], sign: 1.05, at: 27, text: [1.62, 0.40], level: false },
-  p: { w: 900, h: 1443, fov: 37, rise: 0.30, eye: [22.76, 14.88, 29.99], look: [1.2, 1.2, -0.8], fog: [42, 340], sign: 1.6, at: 40, text: [2.7, 0.98], level: true }
+  l: { w: 1920, h: 1180, fov: 38, eye: [28.6, 5.5, 5.9], look: [0, 4.1, -0.4], fog: [34, 330], sign: 1.05, at: 27, text: [1.62, 0.40], level: false, az: 1 },
+  p: { w: 900, h: 1443, fov: 75.7, rise: -0.30, eye: [9.54, 8.80, -15.26], look: [-0.94, 2.67, -1.98], fog: [42, 340], sign: 1.4, at: 18, text: [1.7, 0.62], level: true, track: { rest: 12, open: 9, start: 10.5 }, az: 0.42 }
 };
 
 /* Seen from the side the glow at the far end of the road lies outside the frame. Here the same glow is wider, so that its
    shoulder reaches the right edge of the picture. Only this stage's own materials are changed. */
+const glowAz = { value: 1 };                     // see POSTER.az; shared by every material that knows the sky
 function widenGlow(material) {
-  material.fragmentShader = material.fragmentShader.replace("az * az / 760.0", "az * az / 3900.0").replace("az * az / 3200.0", "az * az / 7600.0")
+  material.uniforms.uAz = glowAz;
+  material.fragmentShader = material.fragmentShader.replace("float qnAz( vec3 d ) {", "uniform float uAz;\nfloat qnAz( vec3 d ) {").replace("0.0 : degrees( acos(", "0.0 : uAz * degrees( acos(").replace("az * az / 760.0", "az * az / 3900.0").replace("az * az / 3200.0", "az * az / 7600.0")
     .replace("boll * 0.55", "0.0");              // from the side the cotton bolls of the shared field turn into grey blocks
   material.needsUpdate = true;
 }
@@ -129,6 +136,7 @@ function countryside(scene, midZ) {
   const lg = new THREE.BufferGeometry(); lg.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); lg.setAttribute("color", new THREE.Float32BufferAttribute(C, 4));
   const line = new THREE.Mesh(lg, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, fog: false, toneMapped: false, side: THREE.DoubleSide }));
   line.frustumCulled = false; line.renderOrder = 0.2; scene.add(line);
+  return (front) => [field, line].forEach((o) => { o.scale.z = front ? -1 : 1; o.position.z = front ? 2 * midZ : 0; });      // it is planted for one side of the view only: mirrored for the camera that looks from the front
 }
 
 export async function mount({ el, QN, mode, first = true }) {
@@ -145,11 +153,14 @@ export async function mount({ el, QN, mode, first = true }) {
   const row = () => rows.find((r) => r.id === sel) || rows[0];
   let waiting = first && !stage.still;        // before the first drive the car stands at the start of the stretch
   let carYear = waiting ? row().E : row().end; // the year at the car's nose: slabs behind it are lit
+  const TRACK = POSTER.p.track, restYear = (r) => r.end - (r.open ? TRACK.open : TRACK.rest), startYear = (r) => Math.min(r.E - TRACK.start, restYear(r));
+  let camYear = waiting ? startYear(row()) : restYear(row());      // the year the phone camera has reached
+  let back = null;                            // phones, while the road runs back to the start of the next stretch: the year at the car's nose (nothing is lit then)
   const n = (y) => y - tl.from, zOf = (y) => -n(y) * PITCH, total = tl.to - tl.from, midZ = zOf((tl.from + tl.to) / 2);
 
   const hook = hooks.road = {
     ready: stage.ready, info: stage.info,
-    state: () => { const r = row(); return { id: r.id, E: r.E, end: r.end, R: r.R, open: r.open, noAct: r.noAct, lit: [r.E, clamp(carYear, r.E, r.end)], carYear, moving: stage.moving(), lang: QN.state().lang }; },
+    state: () => { const r = row(); return { id: r.id, E: r.E, end: r.end, R: r.R, open: r.open, noAct: r.noAct, lit: [r.E, clamp(carYear, r.E, r.end)], carYear: back == null ? carYear : back, moving: stage.moving(), lang: QN.state().lang }; },
     manual: (on) => stage.manual(on), tick: (ms) => stage.tick(ms)
   };
 
@@ -165,7 +176,7 @@ export async function mount({ el, QN, mode, first = true }) {
   world.ground.material.fragmentShader = world.ground.material.fragmentShader.replace("gl_FragColor = vec4( col, 1.0 );",     // the land ends behind the line of trees: from there on the glow of the sky
     `if ( length( vW.xz - vec2( 0.0, ${midZ.toFixed(2)} ) ) > ${LAND.toFixed(1)} ) discard; gl_FragColor = vec4( col, 1.0 );`);
 
-  countryside(scene, midZ);
+  const turnLand = countryside(scene, midZ);
   const car = make(); car.group.rotation.y = Math.PI; scene.add(car.group);
   const half = car.size.length / 2;
   car.group.children.forEach((m) => { if (m.renderOrder === 4) m.material.color.set("#ffd9a0"); });      // on dark asphalt the shared light pool looks grey: warmer here
@@ -201,23 +212,23 @@ export async function mount({ el, QN, mode, first = true }) {
   const decades = createGroundLabels(stage, { max: 6, color: "#c9cfdd" }), guide = createGroundLabels(stage, { max: 1, color: YELLOW });
   scene.add(decades.mesh, guide.mesh);
   /* Letters on a road are drawn for the place they are read from: here every stencil leans so that it stands upright in the picture. */
-  function eyeAt(x, z) {                      // how the picture sees the ground point (x, z)
-    const pose = refPose(kind), ax = (a, b, c) => new THREE.Vector3(a, b, c).applyQuaternion(pose.q), F = ax(0, 0, -1), R = ax(1, 0, 0), U = ax(0, 1, 0), d = new THREE.Vector3(x, 0, z).sub(pose.p);
+  function eyeAt(x, z, pose = refPose(kind)) {                      // how the picture sees the ground point (x, z)
+    const ax = (a, b, c) => new THREE.Vector3(a, b, c).applyQuaternion(pose.q), F = ax(0, 0, -1), R = ax(1, 0, 0), U = ax(0, 1, 0), d = new THREE.Vector3(x, 0, z).sub(pose.p);
     const depth = d.dot(F), s = d.dot(R) / depth, t = d.dot(U) / depth;
     return { up: (s * F.x - R.x) / (R.z - s * F.z), level: (t * F.x - U.x) / (U.z - t * F.z),          // dz per dx of the ground directions that look vertical and horizontal
       span: (v) => Math.hypot(v[0] * (R.x - s * F.x) + v[1] * (R.z - s * F.z), v[0] * (U.x - t * F.x) + v[1] * (U.z - t * F.z)) };   // apparent length of a ground step
   }
   function standUp(labels, ys) {              // four corners per stencil: upright, and as large as POSTER.text says
-    const p = labels.mesh.geometry.attributes.position, [tw, th] = POSTER[kind].text;
+    const p = labels.mesh.geometry.attributes.position, [tw, th] = POSTER[kind].text, pose = refPose(kind);
     ys.forEach((y, i) => {
-      const z = zOf(y), e = eyeAt(LABEL_X, z);
+      const z = zOf(y), e = eyeAt(LABEL_X, z, pose);
       let b = POSTER[kind].level ? [1, e.level] : [0, -1], u = [-1, -e.up];
       const right = e.level && b[1] > 0 ? -1 : 1, kb = right * tw / 2 / e.span(b), ku = th / 2 / e.span(u);
       [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([i1, i2], j) => p.setXYZ(i * 4 + j, LABEL_X + b[0] * kb * i1 + u[0] * ku * i2, 0.012, z + b[1] * kb * i1 + u[1] * ku * i2));
     });
     p.needsUpdate = true;
   }
-  let decadeYears = [];
+  let decadeYears = [], shownYears = [];
   function buildLabels() {
     const at = (y) => ({ text: String(y), x: 0, z: 0, w: 1, l: 1 });
     const list = decadeYears = []; for (let y = Math.ceil(tl.from / 10) * 10; y <= tl.to; y += 10) list.push(y);
@@ -259,7 +270,7 @@ export async function mount({ el, QN, mode, first = true }) {
     }
     return { group, plate, turn(k) { plate.rotation.y = (1 - k) * 1.45; }, light(k) { m.material.color.setScalar(k); }, set(year, x, hollow = false, y = SIGN.y) {
       plate.position.y = y; post.scale.y = y / SIGN.y;
-      const z = zOf(year), P = POSTER[kind], pose = refPose(kind), depth = new THREE.Vector3(x, y, z).sub(pose.p).dot(new THREE.Vector3(0, 0, -1).applyQuaternion(pose.q));
+      const z = zOf(year), P = POSTER[kind], pose = refPose(kind, restYear(row())), depth = new THREE.Vector3(x, y, z).sub(pose.p).dot(new THREE.Vector3(0, 0, -1).applyQuaternion(pose.q));
       const k = P.sign * depth / P.at;                                   // the same size in the picture wherever the sign stands
       group.position.set(x, 0, z); group.rotation.y = Math.atan2(pose.p.x - x, pose.p.z - z); plate.scale.setScalar(k); group.userData.r = SIGN.r * k;
       const key = year + "|" + hollow; if (key === shown) return; shown = key; paint(String(year), hollow);
@@ -283,7 +294,7 @@ export async function mount({ el, QN, mode, first = true }) {
     for (let i = 0; i < parts; i++) q.push([SLAB.x - h, SLAB.x + h, z0 - i / parts * len, z0 - (i + 1) / parts * len, UZ, fade(i / parts), fade((i + 1) / parts)]);
     const th = 0.36, d = 0.74, hh = h * 0.62;
     [1, 0.72, 0.42].forEach((a, i) => {
-      const zc = z0 - 1.05 - i * 1.25, k = eyeAt(SLAB.x, zc).up, at = (x, z) => [x, z + k * (x - SLAB.x)];
+      const zc = z0 - 1.05 - i * 1.25, k = eyeAt(SLAB.x, zc, refPose(kind, tl.to - TRACK.open)).up, at = (x, z) => [x, z + k * (x - SLAB.x)];
       [-1, 1].forEach((sd) => q.push([at(SLAB.x + sd * hh, zc), at(SLAB.x + sd * hh, zc - th), at(SLAB.x, zc - d), at(SLAB.x, zc - d - th), "#dfeaff", a, a]));
     });
     arrows.set(q);
@@ -292,12 +303,12 @@ export async function mount({ el, QN, mode, first = true }) {
   /* ── camera: the reference frame, cropped like CSS cover ── */
   const css = () => getComputedStyle(el), kindNow = () => (css().getPropertyValue("--poster").trim() === "p" ? "p" : "l");
   kind = kindNow();
-  const refPose = (kind) => {                 // rise: a shifted lens, this much more picture above the centre
-    const P = POSTER[kind], v = (a) => new THREE.Vector3(a[0], a[1], midZ + a[2]), rise = P.rise || 0, pose = lookPose(v(P.eye), v(P.look), P.fov, P.w / (P.h / (1 + rise / 2)));
+  const refPose = (kind, year = camYear) => {                 // rise: a shifted lens, this much more picture above the centre
+    const P = POSTER[kind], z0 = P.track ? zOf(year) : midZ, v = (a) => new THREE.Vector3(a[0], a[1], z0 + a[2]), rise = P.rise || 0, pose = lookPose(v(P.eye), v(P.look), P.fov, P.w / (P.h / (1 + rise / 2)));
     pose.f[2] *= 1 + rise; return pose;
   };
-  function restPose() {
-    const { w, h } = stage.size, s = css(), P = POSTER[kind], pose = refPose(kind);
+  function cropPose(year = camYear) {
+    const { w, h } = stage.size, s = css(), P = POSTER[kind], pose = refPose(kind, year);
     const num = (name, d) => { const v = parseFloat(s.getPropertyValue(name)); return isFinite(v) ? v : d; };
     const sA = w / h, rA = P.w / P.h, fx = sA > rA ? 1 : sA / rA, fy = sA > rA ? rA / sA : 1;
     const ox = (1 - fx) * num("--poster-x", 50) / 100, oy = (1 - fy) * num("--poster-y", 50) / 100;
@@ -311,7 +322,7 @@ export async function mount({ el, QN, mode, first = true }) {
   function sync() {
     if (stage.size.w < 2 || stage.size.h < 2) return;
     if (kindNow() !== kind) { kind = kindNow(); aim(); }
-    const r = row(), z = zOf(carYear) + half;
+    const r = row(), z = zOf(back == null ? carYear : back) + half;
     if (lastZ !== null && z !== lastZ) car.roll(lastZ - z);
     lastZ = z;
     car.group.position.set(CAR_X, 0, z);
@@ -320,22 +331,41 @@ export async function mount({ el, QN, mode, first = true }) {
     /* road signs are reflective: they shine when the headlights come near */
     const lampZ = z - half, near = (sign) => { const d = lampZ - sign.group.position.z; return smooth(15, 2.5, d) * smooth(-1.5, 0.2, d); };
     signE.light(0.92 + 0.08 * near(signE)); signR.light(0.92 + 0.08 * near(signR));
-    applyPose(camera, restPose());
-    if (built && (!settled || drawn !== stage.size.w + "x" + stage.size.h)) { if (drawn && drawn.split("x")[0] !== String(stage.size.w)) steady(); drawn = stage.size.w + "x" + stage.size.h; arrange(); }
+    if (built && (!settled || drawn !== stage.size.w + "x" + stage.size.h)) {
+      if (drawn && drawn.split("x")[0] !== String(stage.size.w)) steady();
+      drawn = stage.size.w + "x" + stage.size.h; applyPose(camera, cropPose(restYear(r))); stencils(restYear(r)); arrange();      // signs and words are arranged for the picture at rest
+    }
+    applyPose(camera, cropPose()); stencils();
+  }
+  /* The travelling camera: the painted years stay upright in the picture, and one that would be cut by its edge fades out. */
+  function stencils(year = camYear) {
+    if (!built || !POSTER[kind].track) return;
+    const keep = camYear; camYear = year; standUp(decades, decadeYears); standUp(guide, [tl.guide]); camYear = keep;
+    const p = decades.mesh.geometry.attributes.position, w = stage.size.w;
+    decadeYears.forEach((_, i) => { const b = boxOf([0, 1, 2, 3].map((j) => px(p.getX(i * 4 + j), 0, p.getZ(i * 4 + j)))); decades.setAlpha(i, 0.78 * (shownYears[i] === false ? 0 : 1) * smooth(-6, 6, Math.min(b.x0, w - b.x1))); });
   }
   stage.onUpdate(sync);
   stage.onResize(() => { if (built) sync(); });      // the words are part of the page: they move at once, also while the picture is out of sight
 
   /* ── moves ── */
-  function drive(turn = true) {
-    const r = row(), from = r.E, to = r.end;
-    carYear = from; lastZ = null;
+  function drive(turn = true, from0 = null) {
+    const r = row(), from = r.E, to = r.end, dur = clamp(900 + (to - from) * 62, 1200, 2400);
+    carYear = from; lastZ = null; back = null;
     const face = (k) => { signE.turn(k); signR.turn(k); };
     if (turn) stage.tween({ key: "face", dur: 420, ease: ease.out, update: face });       // the two signs turn their new faces to the reader
-    stage.tween({ key: "drive", dur: clamp(900 + (to - from) * 62, 1200, 2400), ease: ease.inOutSine, update: (e, k) => { carYear = lerp(from, to, e); say(k); } });
+    /* phones: the picture shows a part of the road only. So the car stays in it and the road runs back under it to the first year of the stretch, then the drive begins. */
+    const cam0 = camYear, a = startYear(r), b = restYear(r), rew = kind === "p" && from0 != null ? clamp(300 + Math.abs(from0 - from) * 16, 360, 700) : 0, all = rew + dur;
+    if (rew && !stage.still) back = from0;
+    stage.tween({ key: "drive", dur: all, ease: ease.linear, update: (e, k) => {
+      const t = k * all;
+      if (t < rew) { const q = ease.inOutSine(t / rew); back = lerp(from0, from, q); camYear = lerp(cam0, a, q); say(0); return; }
+      const j = Math.min(1, (t - rew) / dur), q = ease.inOutSine(j);
+      if (back != null) { back = null; lastZ = null; }
+      carYear = lerp(from, to, q); camYear = lerp(a, b, q); say(j);
+    } });
   }
-  /* first the drive, then the words: on phones the car passes behind the place where they stand */
-  function say(k) { wordE.style.opacity = String(kind === "p" ? smooth(0.6, 0.85, k) : smooth(0.05, 0.3, k)); wordR.style.opacity = String(smooth(0.7, 0.95, k)); }
+  /* first the drive, then the words: on phones the picture moves until the car stands */
+  function say(k) { wordE.style.opacity = String(kind === "p" ? smooth(0.86, 1, k) : smooth(0.05, 0.3, k)); wordR.style.opacity = String(kind === "p" ? smooth(0.86, 1, k) : smooth(0.7, 0.95, k)); }
 
   /* ── words beside the signs: they say in letters what the round and the square mark mean ── */
   const road = el.closest(".road") || el.parentElement, ui = road.querySelector(".road-ui");
@@ -371,7 +401,7 @@ export async function mount({ el, QN, mode, first = true }) {
     const pos = decades.mesh.geometry.attributes.position, gp = guide.mesh.geometry.attributes.position, gb = boxOf([0, 1, 2, 3].map((j) => px(gp.getX(j), 0, gp.getZ(j)))), busy = [gb];
     decadeYears.forEach((y, i) => {
       const bx = boxOf([0, 1, 2, 3].map((j) => px(pos.getX(i * 4 + j), 0, pos.getZ(i * 4 + j)))), clear = hit(gb, bx) === 0 && discs.every((q) => hit(q, bx) < area(bx) * 0.04);
-      decades.setAlpha(i, clear ? 0.78 : 0); if (clear) busy.push(bx);
+      shownYears[i] = clear; decades.setAlpha(i, clear ? 0.78 : 0); if (clear) busy.push(bx);
     });
     const lit = []; for (let y = r.E; y < r.end; y++) for (const x of [-1, 0, 1]) lit.push(px(SLAB.x + x * SLAB.w / 2.1, 0, zOf(y + 0.5)));
     const end = px(SLAB.x - SLAB.w / 2, 0.5, zOf(tl.to + 1.5)), taken = [];      // end: just above the arrows of an open decision
@@ -393,8 +423,7 @@ export async function mount({ el, QN, mode, first = true }) {
       taken.push(best.t); node.style.transform = `translate(${best.t.x0.toFixed(1)}px, ${best.t.y0.toFixed(1)}px)`;
     };
     place(wordE, d, n(r.E) > total * 0.6 ? ["left", "right", "above", "below"] : ["right", "left", "above", "below"]);
-    const tall = kind === "p" && r.open; wordR.style.visibility = tall ? "hidden" : "";        // on phones the arrows and the plate say it: no room for the words
-    if (!tall) { if (r.open) place(wordR, { x0: end[0], x1: end[0], y0: end[1], y1: end[1] }, ["above", "right", "higher", "left"]); else place(wordR, discs[1], ["right", "above", "left", "below", "higher"]); }
+    if (r.open) place(wordR, { x0: end[0], x1: end[0], y0: end[1], y1: end[1] }, ["above", "right", "higher", "left"]); else place(wordR, discs[1], ["right", "above", "left", "below", "higher"]);
   }
 
   /* ── the choice: caption and ten buttons ── */
@@ -440,12 +469,12 @@ export async function mount({ el, QN, mode, first = true }) {
   }
   function choose(id) {
     if (!rows.some((r) => r.id === id)) return;
-    const old = row(), lit = clamp(carYear, old.E, old.end) - old.E;
+    const old = row(), lit = back == null ? clamp(carYear, old.E, old.end) - old.E : 0, nose = back == null ? carYear : back;
     if (lit > 0 && !stage.still) {
       past.mesh.position.z = zOf(old.E); past.set({ count: lit, from: 0, to: 0, tail: 0 }); past.mesh.visible = !old.noAct;
       stage.tween({ key: "past", dur: 420, ease: ease.out, update: (k) => { past.mesh.material.uniforms.uOff.value.w = 1 - k; }, done: () => { past.mesh.visible = false; } });
     }
-    sel = id; waiting = false; caption(); dress(); drive();
+    sel = id; waiting = false; caption(); dress(); drive(true, nose);
     reveal(stage.still ? "auto" : "smooth");
   }
   function reveal(behavior) {                 // brings the pressed button into the middle of the row (phones)
@@ -455,7 +484,7 @@ export async function mount({ el, QN, mode, first = true }) {
   const onLang = () => { rows = QN.delay(); tl = QN.tl; texts(); settled = false; stage.invalidate(); };
   document.addEventListener("qn:lang", onLang);
 
-  function aim() { world.setFog(...POSTER[kind].fog); buildLabels(); buildArrows(); dress(); }     // everything that depends on the camera
+  function aim() { const P = POSTER[kind]; world.setFog(...P.fog); glowAz.value = P.az; turnLand(!!P.track); buildLabels(); buildArrows(); dress(); }     // everything that depends on the camera
   aim(); texts(); say(waiting ? 0 : 1); built = true;
   stage.drawNow(); reveal("auto");
   document.fonts.ready.then(() => { if (!dead) { steady(); settled = false; stage.invalidate(); } });
@@ -469,16 +498,16 @@ export async function mount({ el, QN, mode, first = true }) {
 
   /* tool hook: the first live frame of a camera at poster size (tools/stage/road_posters.js) */
   hook.poster = (k, type = "image/webp", quality = 0.8, scale = 1) => {
-    const P = POSTER[k], rn = stage.renderer, keep = { sel, carYear };
-    stage.finishTweens(); sel = longest().id; carYear = row().E; kind = k; aim(); el.style.setProperty("--poster", k); lastZ = null; sync();
+    const P = POSTER[k], rn = stage.renderer, keep = { sel, carYear, camYear };
+    stage.finishTweens(); back = null; sel = longest().id; carYear = row().E; camYear = startYear(row()); kind = k; aim(); el.style.setProperty("--poster", k); lastZ = null; sync();
     applyPose(camera, refPose(k));
     rn.setPixelRatio(1); rn.setSize(Math.round(P.w * scale), Math.round(P.h * scale), false); rn.render(scene, camera);
     const url = stage.canvas.toDataURL(type, quality);
     el.style.removeProperty("--poster"); rn.setPixelRatio(stage.size.dpr); rn.setSize(stage.size.w, stage.size.h, false);
-    ({ sel, carYear } = keep); kind = kindNow(); aim(); lastZ = null; stage.tick(0);
+    ({ sel, carYear, camYear } = keep); kind = kindNow(); aim(); lastZ = null; stage.tick(0);
     return url;
   };
-  hook.dev = { stage, world, car, years, ahead, holes, decades: decades.mesh, POSTER, THREE, select(id) { stage.finishTweens(); sel = id; waiting = false; dress(); if (built) caption(); carYear = row().end; lastZ = null; say(1); stage.invalidate(); }, drive };
+  hook.dev = { stage, world, car, years, ahead, holes, decades: decades.mesh, POSTER, THREE, select(id) { stage.finishTweens(); sel = id; waiting = false; dress(); if (built) caption(); carYear = row().end; camYear = restYear(row()); back = null; lastZ = null; say(1); stage.invalidate(); }, atStart(id) { this.select(id); carYear = row().E; camYear = startYear(row()); say(0); stage.invalidate(); }, drive };
 
   function destroy() {
     if (dead) return; dead = true;
