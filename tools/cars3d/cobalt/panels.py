@@ -52,6 +52,28 @@ def smooth(points, step=.008, closed=False):
     return np.concatenate(out)
 
 
+def ribbon(chart, P, r):
+    """The strip that reaches r metres to both sides of a curve on the body, measured on the body itself, drawn in a chart. Taking it out of a panel gives a gap that is even everywhere."""
+    P = np.asarray(P); P = P[np.concatenate([[True], np.linalg.norm(np.diff(P, axis=0), axis=1) > 1e-4])]; t = np.gradient(P, axis=0); t /= np.linalg.norm(t, axis=1, keepdims=True) + 1e-12; s = np.cross(S.normal(P), t); s /= np.linalg.norm(s, axis=1, keepdims=True) + 1e-12
+    A, B = chart.to2d(P + s * r), chart.to2d(P - s * r); w = np.linspace(0, 2 * np.pi, 16, endpoint=False); D = np.stack([chart.to2d(P + (s * np.cos(a) + t * np.sin(a)) * r) for a in w], 1)
+    return unary_union([shapely.make_valid(Polygon([A[i], A[i + 1], B[i + 1], B[i]])) for i in range(len(P) - 1)] + [shapely.make_valid(Polygon(d)) for d in D])
+
+
+def thinned(p, ii, dev=.0020, far=.16):
+    """Of the border steps ii (each runs from point i to i + 1) keeps longer steps (a, b) where the border is nearly straight."""
+    out, k, m = [], 0, len(p)
+    while k < len(ii):
+        a = ii[k]; e = k
+        while e + 1 < len(ii) and ii[e + 1] == ii[e] + 1:
+            b = (ii[e + 1] + 1) % m; c = p[b] - p[a]; l = np.linalg.norm(c)
+            if l > far or l < 1e-6: break
+            q = p[ii[k + 1:e + 2]] - p[a]; q = q - np.outer(q @ c / l, c / l)
+            if np.linalg.norm(q, axis=1).max() > dev: break
+            e += 1
+        out.append((a, (ii[e] + 1) % m)); k = e + 1
+    return np.array(out).reshape(-1, 2).T
+
+
 def polys(g):
     if g.is_empty: return []
     return [g] if isinstance(g, Polygon) else [p for p in getattr(g, "geoms", []) if isinstance(p, Polygon)]
@@ -115,8 +137,8 @@ def rolled(V, N, F, kind):
         for q, u in rows: Lv.append(q); Ln.append(u)
         one = plain & np.roll(plain, -1)                                            # quiet edges (windows, lamps): one strip instead of two
         for c0, c1, e in ((0, 1, ~one), (1, 2, ~one), (0, 2, one)): u = i[e[i]]; w1 = (u + 1) % m; A, B = lo + c0 * m, lo + c1 * m; Lf += [np.stack([A + u, B + w1, A + w1], 1), np.stack([A + u, B + u, B + w1], 1)]
-        lo += 3 * m; f = (w[:, 0] > 0); ii = i[f[i] & f[(i + 1) % m]]; jj = (ii + 1) % m
-        if len(ii): q0 = p + o * k * (r - .0005) - n * d * .92; Gv += [q0, q0 + o * k * w]; Gn += [n, n]; Gf += [np.stack([go + ii, go + m + jj, go + jj], 1), np.stack([go + ii, go + m + ii, go + m + jj], 1)]; go += 2 * m
+        lo += 3 * m; f = (w[:, 0] > 0); ii = i[f[i] & f[(i + 1) % m]]; ii, jj = thinned(p, ii) if len(ii) else (ii, ii)
+        if len(ii): q0 = p + o * k * (r - .0030) - n * d * .92; Gv += [q0, q0 + o * k * (w + .0025)]; Gn += [n, n]; Gf += [np.stack([go + ii, go + m + jj, go + jj], 1), np.stack([go + ii, go + m + ii, go + m + jj], 1)]; go += 2 * m
     def pack(v, n, f):
         if not f: return None
         v, n, f = np.concatenate(v), np.concatenate(n), np.concatenate(f); fn = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]]); flip = (fn * (n[f[:, 0]] + n[f[:, 1]] + n[f[:, 2]])).sum(1) < 0; f = np.where(flip[:, None], f[:, ::-1], f); use = np.unique(f); m = np.zeros(len(v), int); m[use] = np.arange(len(use)); return v[use], n[use], m[f]

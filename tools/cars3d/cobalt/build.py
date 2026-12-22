@@ -15,7 +15,7 @@ under = lambda z: np.interp(z, S.zs, S._under)
 # ───────────────────────── painted skin ─────────────────────────
 class Edges:
     """What kind of edge a border point has: the nearest marked curve decides. radius, depth and dark floor of the rolled edge."""
-    KIND = dict(shut=(LIP, .013, GAP + .0016, 0), window=(.0030, .010, 0, 1), arch=(.0060, .034, 0, 0), low=(.0080, .060, 0, 1), lamp=(LIP, .020, 0, 1), hole=(.0035, .030, 0, 1), pocket=(.0045, .008, 0, 0), recess=(.0040, .018, 0, 0))
+    KIND = dict(shut=(LIP, .013, GAP + .0016, 0), window=(.0030, .010, 0, 1), arch=(.0060, .034, 0, 0), low=(.0080, .060, 0, 1), lamp=(LIP, .020, 0, 1), hole=(.0035, .030, 0, 1), pocket=(.0045, .008, 0, 0), recess=(.0040, .018, 0, 0), flap=(LIP, .009, GAP + .0016, 1))
     def __init__(self): self.P, self.K = [], []
     def mark(self, kind, P): self.P.append(np.asarray(P)); self.K += [kind] * len(P); return P
     def __call__(self, p):
@@ -23,13 +23,13 @@ class Edges:
 EDGE = Edges(); face3 = lambda pts, step=.008: FACE.to3d(smooth(pts, step) * [1, 1])
 holes3 = {}
 for name in ("GRILLE_UP", "GRILLE_LOW", "INTAKE"): holes3[name] = EDGE.mark("hole", face3(getattr(L, name)))
-EDGE.mark("lamp", L.HEAD); EDGE.mark("lamp", L.TAIL_L); arches = {c: EDGE.mark("arch", SIDE.to3d(L.arch(c)[1:-1][8:-8])) for c in (S.AXLE_F, S.AXLE_R)}
+EDGE.mark("lamp", L.HEAD); EDGE.mark("lamp", L.TAIL_L); arches = {c: EDGE.mark("arch", SIDE.to3d(L.arch(c)[1:-1])) for c in (S.AXLE_F, S.AXLE_R)}
 for c in (L.SCREEN_SIDE, L.SCREEN_TOP, L.REAR_TOP, L.REAR_SIDE, L.REAR_LOW[8:], SIDE.to3d(L.WINDOWS)): EDGE.mark("window", c)
 z = np.arange(-2.2, 2.2, .01); low = np.stack([np.full(len(z), .80), under(z) + .010, z], 1); EDGE.mark("low", low)
 for zz in (2.0, 2.1, 2.2, -2.0, -2.1, -2.2): EDGE.mark("low", np.stack([np.linspace(0, .8, 60), np.full(60, under(zz) + .010), np.full(60, zz)], 1))
 
 def ring2(chart, *curves): return shapely.make_valid(Polygon(np.concatenate([chart.to2d(c) for c in curves])))
-def wide(p): """Lets a half outline run over the centre line, so that shrinking does not move that edge."""; return p
+def seams(chart, *curves): return shapely.unary_union([ribbon(chart, c, CUT) for c in curves])
 def skin(chart, region, cuts=(), extra=None, h=.014, fine=1.0, keep=.0004):
     """region minus cuts -> dense meshes, one per separate panel."""
     g = region
@@ -39,12 +39,11 @@ def skin(chart, region, cuts=(), extra=None, h=.014, fine=1.0, keep=.0004):
         if p.area < keep: continue
         e = None if extra is None else extra[shapely.contains_xy(p, extra)]; V, N, F = lift(p, chart, h, e); out.append((V, N, F, fine))
     return out
-line = lambda q, r=CUT: LineString(q).buffer(r, cap_style="flat", join_style="mitre")
 grow = lambda q, r: Polygon(q).buffer(r, join_style="mitre")
 half = {"nose": box(0, -1, 3, 3), "tail": box(0, -1, 3, 3), "front": box(-3, 0, 3, 3), "back": box(-3, 0, 3, 3), "top": box(-3, 0, 3, 3)}
 def mirror_closed(chart, *curves):
-    """Closed region whose first and last points lie on x = 0: mirrored over the centre line, shrunk by CUT, then cut to the left half."""
-    q = np.concatenate([chart.to2d(c) for c in curves]); k = 0 if chart.kind in ("nose", "tail") else 1; m = q.copy(); m[:, k] *= -1; g = shapely.make_valid(Polygon(np.vstack([q, m[::-1]]))).buffer(-CUT, join_style="mitre"); return g.intersection(half[chart.kind])
+    """Left half of a region: the curves run from the centre line and back to it; along each of them half a gap is taken away."""
+    return ring2(chart, *curves).difference(seams(chart, *curves)).intersection(half[chart.kind])
 
 say("lines ready"); dense = []
 arch_f = np.concatenate([L.arch(S.AXLE_F, .006)]); arch_r = L.arch(S.AXLE_R, .006)
@@ -53,9 +52,13 @@ zc = np.arange(-.92, 1.03, .016); crease = np.concatenate([np.stack([zc, f(zc) +
 feature = np.concatenate([offsets(S.AXLE_F, (.018, .030, .045, .062)), offsets(S.AXLE_R, (.018, .030, .045, .062)), crease])
 # side: wing, doors, pillars with roof rail, quarter, sill
 zz = np.linspace(-1.56, 1.62, 60); lowline = np.stack([zz, under(zz) + .010], 1)
-side = shapely.make_valid(Polygon(np.concatenate([SIDE.to2d(c) for c in (L.SCREEN_SIDE, L.GUTTER, L.REAR_SIDE, L.BOOT_SIDE, L.TAIL_TIP, L.TAIL_OUT, L.TAIL_BUMPER)] + [lowline] + [SIDE.to2d(c) for c in (L.WING_BUMPER[::-1], L.HEAD_OUT, L.BONNET_SIDE)]))).buffer(-CUT, join_style="mitre")
-win = Polygon(L.WINDOWS); bline = line(L.B_LINE).difference(win)
-dense += skin(SIDE, side, [grow(L.WINDOWS, .0032), Polygon(L.DOORS).exterior.buffer(CUT, join_style="mitre"), bline.intersection(Polygon(L.DOORS)), Polygon(arch_f), Polygon(arch_r), line(L.PILLAR_LINE).difference(Polygon(L.DOORS))], feature)
+back_, front_ = (L.SCREEN_SIDE, L.GUTTER, L.REAR_SIDE, L.BOOT_SIDE, L.TAIL_OUT, L.TAIL_BUMPER), (L.WING_BUMPER[::-1], L.HEAD_OUT, L.BONNET_SIDE)
+side = shapely.make_valid(Polygon(np.concatenate([SIDE.to2d(c) for c in back_] + [lowline] + [SIDE.to2d(c) for c in front_]))).difference(seams(SIDE, *back_, *front_))
+win = Polygon(L.WINDOWS); on_side = lambda q: SIDE.to3d(np.maximum(q, [-9, .31])); doors = seams(SIDE, on_side(np.vstack([L.DOORS, L.DOORS[:1]]))); bline = seams(SIDE, on_side(L.B_LINE)).difference(win)
+flap3 = EDGE.mark("flap", on_side(np.vstack([L.FUEL_FLAP, L.FUEL_FLAP[:1]])))
+SIDE_CUTS = [grow(L.WINDOWS, .0032), doors, bline.intersection(Polygon(L.DOORS)), Polygon(arch_f), Polygon(arch_r), seams(SIDE, on_side(L.PILLAR_LINE)).difference(Polygon(L.DOORS))]
+quarter = skin(SIDE, side, SIDE_CUTS, feature); big = max(range(len(quarter)), key=lambda i: len(quarter[i][2])); dense += [q for i, q in enumerate(quarter) if i != big]
+main, flap = quarter[big], skin(SIDE, Polygon(L.FUEL_FLAP).difference(seams(SIDE, flap3)))
 say("side", len(dense))
 # roof, bonnet, boot lid
 dense += skin(TOP, mirror_closed(TOP, L.SCREEN_TOP[::-1], L.GUTTER, L.REAR_TOP), h=.022, fine=1.25)
@@ -80,15 +83,22 @@ PLATE = smooth([(-.30, .589), (.462, .589, "c"), (.448, .560), (.395, .452), (.3
 dense += skin(TAIL, bump_r, [arch_in(TAIL, S.AXLE_R), Polygon(TAIL.to2d(recess)).buffer(.004)], TAIL.to2d(SIDE.to3d(offsets(S.AXLE_R, (.018, .030, .045, .062)))), h=.012, fine=1.2)
 say("rear bumper", sum(len(d[2]) for d in dense), "dense triangles")
 TOL, ANG, EDG = .0012, .056, .0014                                                   # limits of the reduction: metres, radians, metres
-panels = [reduce(V, N, F, TOL * f, ANG * f, EDG * f) for V, N, F, f in dense]; say("reduced to", sum(len(p[2]) for p in panels), [len(p[2]) for p in panels])
-def paint_panels(ps, material="paint", kind=EDGE):
-    n = 0
+thin = lambda ds: [reduce(V, N, F, TOL * f, ANG * f, EDG * f) for V, N, F, f in ds]; panels = thin(dense); say("reduced to", sum(len(p[2]) for p in panels), [len(p[2]) for p in panels])
+def with_flap(V, N, F):
+    """The finished left side panel with the opening for the fuel flap cut in: only the triangles that the flap touches are replaced, so both sides of the car stay equal elsewhere."""
+    q = SIDE.to2d(V); hole = Polygon(L.FUEL_FLAP).union(seams(SIDE, flap3)); hole = shapely.simplify(shapely.make_valid(Polygon(hole.exterior)), .0005); tri = shapely.polygons(q[F]); hit = shapely.intersects(tri, hole.buffer(.006)) & (N[F].mean(1)[:, 0] > .3)
+    ring = shapely.union_all(tri[hit], grid_size=0).difference(hole); T = np.array([t.exterior.coords[:3] for t in shapely.constrained_delaunay_triangles(ring).geoms]); new = np.array(hole.exterior.coords)[:-1]; P = SIDE.to3d(new); allq = np.vstack([q, new]); keep = np.unique(F[hit]); pool = np.concatenate([keep, len(q) + np.arange(len(new))])
+    G = pool[cKDTree(allq[pool]).query(T.reshape(-1, 2))[1]].reshape(-1, 3); V, N = np.vstack([V, P]), np.vstack([N, S.normal(P)]); G = G[(G[:, 0] != G[:, 1]) & (G[:, 1] != G[:, 2]) & (G[:, 0] != G[:, 2])]; fn = np.cross(V[G[:, 1]] - V[G[:, 0]], V[G[:, 2]] - V[G[:, 0]]); G = np.where(((fn * N[G[:, 0]]).sum(1) < 0)[:, None], G[:, ::-1], G)
+    F = np.vstack([F[~hit], G]); use = np.unique(F); idx = np.zeros(len(V), int); idx[use] = np.arange(len(use)); return V[use], N[use], idx[F]
+def paint_panels(ps, only=0, material="paint", kind=EDGE):
+    """Panels with their rolled edges and groove floors; only = 0 both sides of the car, 1 left, -1 right."""
+    n = 0; put = lambda name, m, V, F, N: car.add(name, m, V * [only or 1, 1, 1], F if only >= 0 else F[:, ::-1], N * [only or 1, 1, 1], mirror=not only)
     for V, N, F in ps:
         lip, floor = rolled(V, N, F, kind); q = [(V, N, F)] + ([lip] if lip else []); o = np.cumsum([0] + [len(x[0]) for x in q[:-1]])
-        car.add("panel", material, np.concatenate([x[0] for x in q]), np.concatenate([x[2] + k for x, k in zip(q, o)]), np.concatenate([x[1] for x in q]), mirror=True); n += sum(len(x[2]) for x in q)
-        if floor: car.add("floor", "gap", floor[0], floor[2], floor[1], mirror=True); n += len(floor[2])
+        put("panel", material, np.concatenate([x[0] for x in q]), np.concatenate([x[2] + k for x, k in zip(q, o)]), np.concatenate([x[1] for x in q])); n += sum(len(x[2]) for x in q)
+        if floor: put("floor", "gap", floor[0], floor[2], floor[1]); n += len(floor[2])
     return n
-say("skin triangles (half)", paint_panels(panels))
+say("skin triangles (half)", paint_panels(panels), "left side", paint_panels(thin([main]), 1), "right side with flap", paint_panels([with_flap(*thin([main])[0])] + thin(flap), -1))
 exec(open(HERE + "/parts.py").read())
 # ───────────────────────── finish ─────────────────────────
 extras = dict(lampHead=[round(float(v), 4) for v in head_c], lampTail=[round(float(v), 4) for v in tail_c], wheelRadius=S.TYRE, wheels=[[s * w[0], w[1], w[2]] for w in (WHEEL_F, WHEEL_R) for s in (1, -1)])

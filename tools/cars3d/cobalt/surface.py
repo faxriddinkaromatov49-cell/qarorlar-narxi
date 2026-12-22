@@ -80,7 +80,7 @@ SILL_LEDGE = lambda z: .409 - .018 * z             # height of the ledge above t
 
 def relief(y, z):
     """Fine relief of the side, by formula so that it stays crisp: wheel-arch lips, the fold low on the doors, the ledge under it."""
-    d = arch_distance(y, z); lip = np.where(d < .012, 1, np.exp(-(np.maximum(d - .012, 0) / .026) ** 2)) * .0115 * _ease((y - .15) / .20) * _ease((1.00 - y) / .22)
+    d = arch_distance(y, z); lip = np.where(d < .012, 1, np.exp(-(np.maximum(d - .012, 0) / .026) ** 2)) * .0085 * _ease((y - .15) / .20) * _ease((1.00 - y) / .22)
     along = _ease((z + .93) / .16) * _ease((1.03 - z) / .10)
     t = y - DOOR_CREASE(z); fold = np.where(t < 0, (1 - np.exp(np.minimum(t, 0) / .0055)) * np.exp(-(t / .105) ** 2), 0) * .0068
     t = y - SILL_LEDGE(z); ledge = np.where(t < 0, (1 - np.exp(np.minimum(t, 0) / .0060)) * np.exp(-(t / .075) ** 2), 0) * .0062
