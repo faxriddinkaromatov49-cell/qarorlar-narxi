@@ -189,7 +189,7 @@ export async function mount({ el, QN, mode, first = true }) {
   const turnLand = countryside(scene, midZ);
   const car = make(); car.group.rotation.y = Math.PI; scene.add(car.group);
   const half = car.size.length / 2;
-  car.group.children.forEach((m) => { if (m.renderOrder === 4) m.material.color.set("#ffd9a0"); });      // on dark asphalt the shared light pool looks grey: warmer here
+  car.group.children.forEach((m) => { if (m.renderOrder === 4) m.material.color.set("#ffc783"); });      // on dark asphalt the shared light pool looks grey: warmer here
 
   const lane = (o) => { const s = createSlabLane(Object.assign({ x: SLAB.x, z0: 0, pitch: PITCH, gap: GAP, width: SLAB.w, max: total, color: UZ }, o)); widenGlow(s.mesh.material); scene.add(s.mesh); return s; };
   const years = lane({ offColor: "#46527f", off: 0.62 });                           // every year of the timeline; lit ones glow
@@ -199,8 +199,9 @@ export async function mount({ el, QN, mode, first = true }) {
   ahead.mesh.renderOrder = 1.1; past.mesh.renderOrder = 1.15; holes.mesh.renderOrder = 1.2; past.mesh.visible = false;
 
   /* flat road paint: one mesh. quads: [x0, x1, z0, z1, colour, strength, strength at z1] or [[x, z] × 4, colour, strength, strength of the last two corners] */
-  function paintMesh(order, y) {
-    const mesh = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }));
+  function paintMesh(order, y, light = false) {
+    const mesh = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, blending: light ? THREE.AdditiveBlending : THREE.NormalBlending }));
+    if (light) mesh.material.defines = { QN_FOG_FADE: "" };
     mesh.renderOrder = order; mesh.frustumCulled = false; scene.add(mesh);
     const c = new THREE.Color();
     return { mesh, set(quads) {
@@ -217,6 +218,33 @@ export async function mount({ el, QN, mode, first = true }) {
     } };
   }
   const marks = paintMesh(1.6, 0.013), arrows = paintMesh(1.4, 0.012), crossing = paintMesh(1.5, 0.012);
+  /* light on the slabs: every slab flares up as the bumper leaves it and calms down behind the car; ahead of the car lies the light of its lamps */
+  const flare = paintMesh(1.3, 0.0105, true), litAt = new Array(total).fill(-1e9), FLARE = 230;
+  let clock = 0;
+  const lamp = (() => {                       // a warm patch that moves with the bumper: it reaches the slabs two metres ahead and is gone after eleven
+    const NX = 7, ND = 16, pos = [], col = [], idx = [], c = new THREE.Color("#ffcf8f"), x0 = SLAB.x - SLAB.w / 2 - 0.05;
+    for (let i = 0; i <= ND; i++) for (let j = 0; j <= NX; j++) {
+      const d = 0.5 + i / ND * 10.5, x = x0 + j / NX * SLAB.w, wide = 0.7 + 0.36 * d, off = x - CAR_X - 0.6;
+      pos.push(x, 0.011, -d); col.push(c.r, c.g, c.b, 0.62 * Math.exp(-off * off / (2 * wide * wide)) * smooth(0.3, 3, d) * Math.exp(-d / 6.5) * (1 - smooth(7, 11, d)));
+      if (i < ND && j < NX) { const a = i * (NX + 1) + j, b = a + NX + 1; idx.push(a, a + 1, b, b, a + 1, b + 1); }
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("color", new THREE.Float32BufferAttribute(col, 4)); g.setIndex(idx);
+    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
+    m.material.defines = { QN_FOG_FADE: "" }; m.renderOrder = 1.35; scene.add(m); return m;
+  })();
+  function buildLight() {
+    const q = []; for (let i = 0; i < total; i++) { const a = tl.from + i + GAP / 2 / PITCH, b = tl.from + i + 1 - GAP / 2 / PITCH, x0 = SLAB.x - SLAB.w / 2, x1 = SLAB.x + SLAB.w / 2; q.push([[x0, at(a, x0)], [x1, at(a, x1)], [x0, at(b, x0)], [x1, at(b, x1)], "#c98d40", 0, 0]); }      // added to the blue of the slab this gives a pale, almost white blue
+    flare.set(q); flare.mesh.visible = false;
+  }
+  function shineOn(moved) {                   // moved: the lit end before this frame (null: nothing drove)
+    const r = row(), end = clamp(carYear, r.E, r.end), c = flare.mesh.geometry.attributes.color; let any = false;
+    for (let i = 0; i < total; i++) {
+      const y = tl.from + i + 1; if (moved != null && y > moved + 1e-6 && y <= end + 1e-6 && y > r.E) litAt[i] = clock;
+      const t = clock - litAt[i], k = r.noAct || t < 0 || t > FLARE * 6 ? 0 : 0.62 * Math.exp(-t / FLARE);
+      if (k > 0.004) any = true; for (let j = 0; j < 4; j++) c.setW(i * 4 + j, k > 0.004 ? k : 0);
+    }
+    c.needsUpdate = true; flare.mesh.visible = any; return any;
+  }
 
   /* stencils: decades and the last year in worn white. The marked year has its own words on the yellow line (see hang) */
   const decades = createGroundLabels(stage, { max: 6, color: "#c9cfdd" });
@@ -333,16 +361,17 @@ export async function mount({ el, QN, mode, first = true }) {
   }
 
   /* ── one place that puts everything where the state says ── */
-  let lastZ = null, drawn = "";
+  let lastZ = null, drawn = "", litTo = null;
   function sync() {
     if (stage.size.w < 2 || stage.size.h < 2) return;
     if (kindNow() !== kind) { kind = kindNow(); aim(); }
     const r = row(), z = at(back == null ? carYear : back, CAR_X) + STOP + half;
     if (lastZ !== null && z !== lastZ) car.roll(lastZ - z);
     lastZ = z;
-    car.group.position.set(CAR_X, 0, z);
+    car.group.position.set(CAR_X, 0, z); lamp.position.z = z - half;
     years.set({ count: total, from: n(r.E), to: n(clamp(carYear, r.E, r.end)), tail: 0 });
     arrows.mesh.material.opacity = smooth(r.end - 1.5, r.end, carYear);
+    const now = back == null ? carYear : r.E; shineOn(litTo != null && now > litTo && now - litTo < 6 ? litTo : null); litTo = now;      // a jump is not a drive: it leaves no light behind
     /* road signs are reflective: they shine when the headlights come near */
     const lampZ = z - half, near = (sign) => { const d = lampZ - sign.group.position.z; return smooth(15, 2.5, d) * smooth(-1.5, 0.2, d); };
     signE.light(0.92 + 0.08 * near(signE)); signR.light(0.92 + 0.08 * near(signR));
@@ -362,25 +391,31 @@ export async function mount({ el, QN, mode, first = true }) {
     const tick = marks.mesh.geometry.attributes.color;                    // the short mark beside a year comes and goes with it
     decadeYears.forEach((_, i) => { const k = (shownYears[i] === false ? 0 : 1) * seen(decades, i); decades.setAlpha(i, 0.78 * k); for (let j = 0; j < 4; j++) tick.setW(i * 4 + j, 0.7 * k); }); tick.needsUpdate = true;
   }
-  stage.onUpdate(sync);
+  stage.onUpdate((dt) => { clock += dt; sync(); });
   stage.onResize(() => { if (built) sync(); });      // the words are part of the page: they move at once, also while the picture is out of sight
 
   /* ── moves ── */
   function drive(turn = true, from0 = null) {
     const r = row(), from = r.E, to = r.end, dur = clamp(900 + (to - from) * 62, 1200, 2400);
-    carYear = from; lastZ = null; back = null;
-    const face = (k) => { signE.turn(k); signR.turn(k); };
-    if (turn) stage.tween({ key: "face", dur: 420, ease: ease.out, update: face });       // the two signs turn their new faces to the reader
-    /* phones: the picture shows a part of the road only. So the car stays in it and the road runs back under it to the first year of the stretch, then the drive begins. */
-    const cam0 = camYear, a = startYear(r), b = restYear(r), rew = kind === "p" && from0 != null ? clamp(300 + Math.abs(from0 - from) * 16, 360, 700) : 0, all = rew + dur;
+    carYear = from; lastZ = null; litTo = null; back = null;
+    /* Before the new drive the car goes back to the first year of the stretch: quickly, in reverse. On phones the picture shows a part of the road only,
+       so there the road runs back under the car, which stays in the picture. */
+    const cam0 = camYear, a = startYear(r), b = restYear(r), way = from0 == null ? 0 : Math.abs(from0 - from);
+    const rew = way < 0.01 ? 0 : kind === "p" ? clamp(300 + way * 16, 360, 700) : clamp(160 + way * 12, 220, 400), all = rew + dur;
     if (rew && !stage.still) back = from0;
+    if (turn) {                               // the first sign turns its new face to the reader at once, the last one when the car arrives
+      signE.turn(0); signR.turn(0);
+      stage.tween({ key: "face", dur: 420, ease: ease.out, update: signE.turn });
+      stage.tween({ key: "arrive", delay: rew + dur * 0.84, dur: 440, ease: ease.outBack, update: signR.turn });
+    }
     stage.tween({ key: "drive", dur: all, ease: ease.linear, update: (e, k) => {
       const t = k * all;
       if (t < rew) { const q = ease.inOutSine(t / rew); back = lerp(from0, from, q); camYear = lerp(cam0, a, q); say(0); return; }
       const j = Math.min(1, (t - rew) / dur), q = ease.inOutSine(j);
-      if (back != null) { back = null; lastZ = null; }
+      back = null;
       carYear = lerp(from, to, q); camYear = lerp(a, b, q); say(j);
     } });
+    stage.tween({ key: "glow", dur: all + FLARE * 6, ease: ease.linear });      // nothing moves any more, the last slabs are still calming down
   }
   /* first the drive, then the words: on phones the picture moves until the car stands */
   function say(k) { wordE.style.opacity = String(kind === "p" ? smooth(0.86, 1, k) : smooth(0.05, 0.3, k)); wordR.style.opacity = String(kind === "p" ? smooth(0.86, 1, k) : smooth(0.9, 1, k)); wordG.style.opacity = String(kind === "p" ? smooth(0.86, 1, k) : 1); }
@@ -395,6 +430,12 @@ export async function mount({ el, QN, mode, first = true }) {
   const boxOf = (pts) => ({ x0: Math.min(...pts.map((p) => p[0])), x1: Math.max(...pts.map((p) => p[0])), y0: Math.min(...pts.map((p) => p[1])), y1: Math.max(...pts.map((p) => p[1])) });
   const hit = (a, b) => Math.max(0, Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0)) * Math.max(0, Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0));
   const area = (a) => (a.x1 - a.x0) * (a.y1 - a.y0);
+  const side = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+  function hull(pts) {                        // the outline round a few points
+    const q = pts.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]), half = (list) => { const o = []; list.forEach((p) => { while (o.length > 1 && side(o[o.length - 2], o[o.length - 1], p) <= 0) o.pop(); o.push(p); }); o.pop(); return o; };
+    return [...half(q), ...half(q.reverse())];
+  }
+  const inside = (poly, x, y) => poly.every((a, i) => side(a, poly[(i + 1) % poly.length], [x, y]) >= 0);
   function discBox(sign) {
     const g = sign.group, y = sign.plate.position.y, c = px(g.position.x, y, g.position.z), d = -v.set(g.position.x, y, g.position.z).applyMatrix4(camera.matrixWorldInverse).z;
     const r = g.userData.r / d * camera.projectionMatrix.elements[5] * stage.size.h / 2; return { x0: c[0] - r, x1: c[0] + r, y0: c[1] - r, y1: c[1] + r };
@@ -405,25 +446,25 @@ export async function mount({ el, QN, mode, first = true }) {
     settled = true;
     const r = row(), { w, h } = stage.size, b = car.size.width / 2, L = car.size.length, zn = at(r.end, CAR_X) + STOP, tight = !!POSTER[kind].track, corners = [];
     for (const x of [CAR_X - b, CAR_X + b]) for (const y of [0, car.size.height]) for (const z of [zn, zn + L]) corners.push(px(x, y, z));
-    const carBox = boxOf(corners);
+    const carBox = boxOf(corners), shape = hull(corners), onCar = (t) => { let k = 0; for (let i = 0; i < 12; i++) for (let j = 0; j < 6; j++) if (inside(shape, lerp(t.x0, t.x1, i / 11), lerp(t.y0, t.y1, j / 5))) k++; return k / 72 * area(t); };
     let far = true;
     if (tight) {            // phones: the first sign stands beside the years; if it would hide the parked car it grows taller or moves to the far side of the road
       const site = [[SIGN.x, SIGN.y, 0], [SIGN.x, SIGN.y + 1.3, 0.10], [SIGN.far, SIGN.y, 0.16]].map(([x, y, base]) => {
-        signE.set(r.E, x, false, y); const q = discBox(signE), rim = 12, inside = hit(q, { x0: rim, x1: w - rim, y0: rim, y1: h - rim }) / area(q);
-        return { x, y, cost: base + hit(q, carBox) / area(q) * 1.4 + (1 - inside) * 6 };
+        signE.set(r.E, x, false, y); const q = discBox(signE), rim = 12, seen = hit(q, { x0: rim, x1: w - rim, y0: rim, y1: h - rim }) / area(q);
+        return { x, y, cost: base + hit(q, carBox) / area(q) * 1.4 + (1 - seen) * 6 };
       }).sort((p, q) => p.cost - q.cost)[0];
       signE.set(r.E, site.x, false, site.y); far = site.x === SIGN.far;
     } else signE.set(r.E, SIGN.far);
-    /* the painted line that leads from the slab of a year across the road to its sign; broken where no formal act was found */
+    /* the painted lines that lead from the slab of a year across the road, past the bumper of the car, to the far verge and the sign; broken where no formal act was found */
     const x0 = SLAB.x - SLAB.w / 2 - 0.12, x1 = SIGN.far + 0.12, lines = far ? [stroke(r.E, x0, x1, 0.05, WHITE, 0.9)] : [];
-    if (!r.open && !tight) { if (!r.noAct) lines.push(stroke(r.end, x0, x1, 0.05, WHITE, 0.9)); else for (let x = x0; x > x1 + 0.3; x -= 1) lines.push(stroke(r.end, x, Math.max(x1, x - 0.6), 0.05, WHITE, 0.9)); }
+    if (!r.open) { if (!r.noAct) lines.push(stroke(r.end, x0, x1, 0.05, WHITE, 0.9)); else for (let x = x0; x > x1 + 0.3; x -= 1) lines.push(stroke(r.end, x, Math.max(x1, x - 0.6), 0.05, WHITE, 0.9)); }
     crossing.mesh.visible = lines.length > 0; if (lines.length) crossing.set(lines);
 
     const discs = [discBox(signE)]; if (!r.open) discs.push(discBox(signR));
     const pos = decades.mesh.geometry.attributes.position, stencil = (i) => boxOf([0, 1, 2, 3].map((j) => px(pos.getX(i * 4 + j), 0, pos.getZ(i * 4 + j))));
     const g0 = px(guideEnd(), 0, at(tl.guide, guideEnd())), g1 = px(-ROAD.edgeX + 0.25, 0, at(tl.guide, -ROAD.edgeX + 0.25)), yellow = [0, 0.25, 0.5, 0.75, 1].map((k) => [lerp(g0[0], g1[0], k), lerp(g0[1], g1[1], k)]);
     const busy = []; decadeYears.forEach((y, i) => { const bx = stencil(i); shownYears[i] = discs.every((q) => hit(q, bx) < area(bx) * 0.04); if (shownYears[i]) busy.push(bx); });
-    const lit = []; for (let y = r.E; y < r.end; y++) for (const x of [-1, 0, 1]) { const X = SLAB.x + x * SLAB.w / 2.1; lit.push(px(X, 0, at(y + 0.5, X))); }
+    const lit = [], dim = []; for (let y = tl.from; y < tl.to; y++) for (const x of [-1, 0, 1]) { const X = SLAB.x + x * SLAB.w / 2.1; (y >= r.E && y < r.end ? lit : dim).push(px(X, 0, at(y + 0.5, X))); }
     const over = (t, pts) => pts.filter((p) => p[0] > t.x0 - 2 && p[0] < t.x1 + 2 && p[1] > t.y0 - 2 && p[1] < t.y1 + 2).length;
     const taken = [], M = 9;
     /* spots(bw, bh) → [[x, y, extra cost], …], the best place first */
@@ -435,8 +476,8 @@ export async function mount({ el, QN, mode, first = true }) {
         const bw = node.offsetWidth, bh = node.offsetHeight;
         spots(bw, bh).forEach(([sx, sy, more = 0], i) => {
           const x = clamp(sx, 8, Math.max(8, w - bw - 8)), y = clamp(sy, 8, h - bh - 8), t = { x0: x, x1: x + bw, y0: y, y1: y + bh };
-          const cost = i * 40 + more + narrow * (tight ? 25 : 60) + (tight ? Math.max(0, Math.abs(x - sx) - 4) * 6 + Math.max(0, y + bh - ground() - 14) * 8 : 0) + hit(t, carBox) * 1.5 + [...discs, ...taken].reduce((q, o) => q + (hit(t, o) > 0 ? 400 : 0) + hit(t, o) * 4, 0) + busy.reduce((q, o) => q + hit(t, o) * 2, 0)
-            + over(t, lit) * 160 + (node === wordG ? 0 : over(t, yellow) * 60);
+          const cost = i * 40 + more + narrow * (!tight ? 60 : node === wordG && narrow > 1 ? 90 : 25) + (tight ? Math.max(0, Math.abs(x - sx) - 4) * 6 + Math.max(0, y + bh - ground() - 14) * 8 : 0) + onCar(t) * 1.5 + [...discs, ...taken].reduce((q, o) => q + (hit(t, o) > 0 ? 400 : 0) + hit(t, o) * 4, 0) + busy.reduce((q, o) => q + hit(t, o) * 2, 0)
+            + over(t, lit) * 160 + (node === wordG ? over(t, dim) * 30 : over(t, yellow) * 60);
           if (!best || cost < best.cost) best = { cost, t, wide, width: node.style.width };
         });
       });
@@ -449,7 +490,7 @@ export async function mount({ el, QN, mode, first = true }) {
     if (r.open) { const far = SLAB.x - SLAB.w / 2, near = SLAB.x + SLAB.w / 2; place(wordR, beside(dot(tight ? px(near, 0, at(tl.to + 3.4, near)) : px(far, 0.5, at(tl.to + 3, far))), tight ? ["left", "lower", "above", "right"] : ["above", "right", "higher", "left"])); }
     else place(wordR, beside(discs[1], tight ? ["foot", "right", "below", "above", "left"] : ["right", "above", "left", "below", "higher"]));
     /* the words of the yellow line hang on its near end like a flag; on phones on its far end where the near one has no room */
-    place(wordG, (bw, bh) => (tight ? [[g0[0] - bw - 5, g0[1] - bh / 2 + 4], [g0[0] - bw + 6, g0[1] + 5], [g1[0] + 4, g1[1] - bh + 4], [g1[0] - bw / 2, g1[1] - bh - 3], [g1[0] - bw + 14, g1[1] - bh - 3]] : [[g0[0] - 1.5, g0[1]], [g0[0] - bw + 1.5, g0[1]]]));
+    place(wordG, (bw, bh) => (tight ? [[g0[0] - bw - 5, g0[1] - bh / 2 + 4], [g0[0] - bw + 6, g0[1] + 5], [g1[0] + 5, g1[1] - bh - 3], [g1[0] - bw / 2, g1[1] - bh - 3], [g1[0] - bw + 14, g1[1] - bh - 3]] : [[g0[0] - 1.5, g0[1]], [g0[0] - bw + 1.5, g0[1]]]));
     decadeYears.forEach((y, i) => { if (taken.some((t) => hit(t, stencil(i)) > 0)) shownYears[i] = false; decades.setAlpha(i, shownYears[i] ? 0.78 : 0); });
   }
 
@@ -512,7 +553,7 @@ export async function mount({ el, QN, mode, first = true }) {
   const onLang = () => { rows = QN.delay(); tl = QN.tl; texts(); settled = false; stage.invalidate(); };
   document.addEventListener("qn:lang", onLang);
 
-  function aim() { const P = POSTER[kind]; spread(); world.setFog(...P.fog); glowAz.value = P.az; turnLand(true); buildLabels(); buildArrows(); dress(); }     // everything that depends on the camera
+  function aim() { const P = POSTER[kind]; spread(); world.setFog(...P.fog); glowAz.value = P.az; turnLand(true); buildLabels(); buildLight(); buildArrows(); dress(); }     // everything that depends on the camera
   aim(); texts(); say(waiting ? 0 : 1); built = true;
   stage.drawNow(); reveal("auto");
   document.fonts.ready.then(() => { if (!dead) { steady(); settled = false; stage.invalidate(); } });
