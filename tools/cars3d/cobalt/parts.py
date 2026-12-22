@@ -16,19 +16,19 @@ pane(SIDE, w_all.buffer(.010, join_style="mitre").difference(clear_f).difference
 say("glass", car.triangles())
 
 # ───────────────────────── wheels ─────────────────────────
-TY = S.TYRE; n = 40
-V, F = revolve([(.205, -.080), (.262, -.0975), (.303, -.086), (TY - .001, -.060), (TY, -.030), (TY - .007, -.026), (TY, -.022), (TY, .022), (TY - .007, .026), (TY, .030), (TY - .001, .060), (.303, .086), (.268, .0975), (.236, .0945), (.232, .0905), (.206, .086)], (0, 0, 0), (1, 0, 0), n); car.add("tyre", "rubber", V, F, wheel=True, angle=40)
-V, F = revolve([(.206, .088), (.200, .0895), (.1935, .083), (.187, .060), (.180, -.050)], (0, 0, 0), (1, 0, 0), n); car.add("rim", "rim", V, F, wheel=True, angle=50)
+TY = S.TYRE; n = 36
+V, F = revolve([(.206, -.080), (.262, -.0975), (.303, -.087), (TY - .0015, -.062), (TY, -.030), (TY - .007, -.025), (TY, -.020), (TY, .024), (TY - .007, .029), (TY, .034), (TY - .0015, .062), (.304, .086), (.268, .0975), (.234, .0935), (.206, .086)], (0, 0, 0), (1, 0, 0), n); car.add("tyre", "rubber", *toward((V, F), {"from": (0, 0, 0)}), wheel=True, angle=36)
+V, F = revolve([(.2065, .0865), (.2015, .0900), (.1945, .0850), (.1880, .064), (.180, -.040)], (0, 0, 0), (1, 0, 0), n); car.add("rim", "rim", *toward((V, F), (1, 0, 0)), wheel=True, angle=50)
 def spoke(a):
-    """One slim spoke: a flat bright face with rolled edges and sloping sides, bowed outward."""
-    rows = []; R = np.array([.040, .085, .135, .188]); X = np.array([.0610, .0690, .0745, .0770]); Wd = np.array([.0092, .0088, .0098, .0128]); D = np.array([.030, .026, .022, .018])
-    for r, x, wd, d in zip(R, X, Wd, D): rows.append([(x - d, r, -wd * .55), (x - .004, r, -wd), (x, r, -wd * .62), (x, r, wd * .62), (x - .004, r, wd), (x - d, r, wd * .55)])
-    q = np.array(rows, float); c, s = np.cos(a), np.sin(a); q = np.stack([q[..., 0], q[..., 1] * c - q[..., 2] * s, q[..., 1] * s + q[..., 2] * c], -1); return grid(q)
-sp = join(*[spoke(np.radians(30 * k + (4.2 if k % 2 else -4.2) + 90)) for k in range(12)]); car.add("spokes", "rim", *sp, wheel=True, angle=35)
-V, F = revolve([(.052, .045), (.052, .0595), (.047, .0640), (.030, .0655), (.029, .0700), (.0, .0720)], (0, 0, 0), (1, 0, 0), 24, cap=True); car.add("hub", "rim", V, F, wheel=True, angle=30)
-for k in range(4): a = np.radians(45 + 90 * k); car.add("nut", "disc", *revolve([(.0085, .055), (.0085, .0700), (.0055, .0725), (0, .0725)], (0, .0395 * np.cos(a) * 1.0, .0395 * np.sin(a)), (1, 0, 0), 6, cap=True), wheel=True, angle=30)
-V, F = revolve([(.128, .018), (.128, .026), (.060, .028), (.058, .040), (.0, .040)], (0, 0, 0), (1, 0, 0), 28, cap=True); car.add("disc", "disc", V, F, wheel=True)
-V, F = revolve([(.186, .010), (.0, .010)], (0, 0, 0), (1, 0, 0), 24, cap=True); car.add("well", "gap", V, F, wheel=True)
+    """One slim spoke: a flat bright face with rolled edges and sloping sides; it leaves the hub low and rises to the rim."""
+    rows = []; R = np.array([.042, .090, .140, .1905]); X = np.array([.0600, .0705, .0785, .0820]); Wd = np.array([.0098, .0104, .0122, .0158]); D = np.array([.026, .026, .024, .020])
+    for r, x, wd, d in zip(R, X, Wd, D): rows.append([(x - d, r, -wd * .60), (x - .0045, r, -wd), (x, r, -wd * .66), (x, r, wd * .66), (x - .0045, r, wd), (x - d, r, wd * .60)])
+    q = np.array(rows, float); c, s = np.cos(a), np.sin(a); q = np.stack([q[..., 0], q[..., 1] * c - q[..., 2] * s, q[..., 1] * s + q[..., 2] * c], -1); return toward(grid(q), (1, 0, 0))
+sp = join(*[spoke(np.radians(30 * k + (3.6 if k % 2 else -3.6) + 90)) for k in range(12)]); car.add("spokes", "rim", *sp, wheel=True, angle=30)
+V, F = revolve([(.054, .040), (.054, .0600), (.049, .0645), (.0305, .0660), (.0290, .0700), (0, .0725)], (0, 0, 0), (1, 0, 0), 20, cap=True); car.add("hub", "rim", V, F, wheel=True, angle=26)
+for k in range(4): a = np.radians(45 + 90 * k); car.add("nut", "disc", *revolve([(.0082, .060), (.0082, .0700), (.0050, .0725), (0, .0725)], (0, .0400 * np.cos(a), .0400 * np.sin(a)), (1, 0, 0), 6, cap=True), wheel=True, angle=30)
+V, F = revolve([(.128, .012), (.128, .022), (.066, .024), (0, .024)], (0, 0, 0), (1, 0, 0), 24, cap=True); car.add("disc", "disc", V, F, wheel=True)
+V, F = revolve([(.186, .004), (0, .004)], (0, 0, 0), (1, 0, 0), 24, cap=True); car.add("well", "gap", V, F, wheel=True)
 say("wheels", car.triangles())
 
 # ───────────────────────── dark wheel wells and floor ─────────────────────────
@@ -41,15 +41,15 @@ rows = [np.stack([x, y, z], 1), np.stack([np.zeros(len(z)), y, z], 1)]; V, F = g
 # ───────────────────────── openings with a back: grille, intake, lamps ─────────────────────────
 def on_face(pts, step=.012, sink=0.0): P = FACE.to3d(smooth(pts, step)); return P - S.normal(P) * sink
 def match(curve, n): d = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(curve, axis=0), axis=1))]); return np.stack([np.interp(np.linspace(0, d[-1], n), d, curve[:, k]) for k in range(curve.shape[1])], 1)
-def corner_match(outer, inner, step=.022):
+def corner_match(outer, inner, step=.030):
     """Same number of points between matching corners of two outlines (lists with "c" marks)."""
     def parts(o): i = [0] + [k for k, p in enumerate(o) if p[-1] == "c"] + [len(o) - 1]; return [smooth([tuple(q[:2]) for q in o[a:b + 1]], .004) for a, b in zip(i[:-1], i[1:])]
     A, B = parts(outer), parts(inner); X, Y = [], []
     for a, b in zip(A, B): n = max(2, int(np.linalg.norm(np.diff(a, axis=0), axis=1).sum() / step) + 1); X.append(match(a, n)[:-1]); Y.append(match(b, n)[:-1])
     return np.vstack(X + [A[-1][-1:]]), np.vstack(Y + [B[-1][-1:]])
 def chrome_frame(outer, inner, high=.0075, deep=.022):
-    a, b = corner_match(outer, inner); f = lambda k, up: (lambda P: P + S.normal(P) * up)(FACE.to3d(a * (1 - k) + b * k)); rows = [f(0, -.006), f(.02, .002), f(.16, high), f(.55, high * .92), f(.90, high * .3), f(1, -.004), f(1, -deep)]
-    V, F = grid(rows); ok = (V[F][:, :, 0] > -.02).any(1); car.add("chrome", "chrome", np.maximum(V, [-.0, -9, -9]) if False else V, F, mirror=False, angle=34); return b
+    a, b = corner_match(outer, inner); f = lambda k, up: (lambda P: P + S.normal(P) * up)(FACE.to3d(a * (1 - k) + b * k)); rows = [f(0, -.006), f(.06, high * .72), f(.30, high), f(.82, high * .55), f(1, -.004), f(1, -deep)]
+    car.add("chrome", "chrome", *toward(grid(rows), (0, 0, 1)), angle=34); return b
 def clip_half(name_from):
     """Cuts everything added since index name_from at x = 0 and mirrors it."""
     import trimesh
@@ -58,7 +58,7 @@ def clip_half(name_from):
         m = trimesh.Trimesh(p["V"], p["F"], process=False); m = trimesh.intersections.slice_mesh_plane(m, [1, 0, 0], [0, 0, 0], cap=False); V = np.asarray(m.vertices); V[np.abs(V[:, 0]) < 1e-6, 0] = 0; car.add(p["name"], p["material"], V, np.asarray(m.faces), mirror=True, angle=34)
 def back(outline, depth, material="gap", first=.0):
     """Side walls and back of an opening, straight back along -z."""
-    P = FACE.to3d(outline); a = P.copy(); a[:, 2] -= first; b = P.copy(); b[:, 2] = np.minimum(P[:, 2] - .03, P[:, 2].max() - depth); V, F = grid([a, b]); car.add("back", material, V, F); c = b.mean(0); V, F = fan(b, c); car.add("back", material, V, F)
+    P = FACE.to3d(outline); a = P.copy(); a[:, 2] -= first; b = P.copy(); b[:, 2] = np.minimum(P[:, 2] - .03, P[:, 2].max() - depth); c = b.mean(0); car.add("back", material, *toward(grid([a, b]), {"to": c + [0, 0, .02]})); car.add("back", material, *toward(fan(b, c), (0, 0, 1)))
 def waves(outline, rows_y, pitch, amp, sink, thick=.0035, deep=.016, material="trim"):
     """Rows of flat hexagons: each row is a bar that steps up and down; neighbours are shifted by half a step."""
     poly = Polygon(outline).buffer(.004); u = pitch / 4
@@ -66,7 +66,7 @@ def waves(outline, rows_y, pitch, amp, sink, thick=.0035, deep=.016, material="t
         x = np.arange(-1, int(poly.bounds[2] / u) + 6) * u; lev = np.array([0, 1, 1, 0])[(np.arange(len(x)) + (2 if i % 2 else 0)) % 4] * 2 - 1; yy = y + lev * amp; on = shapely.contains_xy(poly, np.stack([x, yy], 1)) ; idx = np.nonzero(on)[0]
         if len(idx) < 2: continue
         idx = np.arange(max(idx[0] - 1, 0), min(idx[-1] + 2, len(x))); q = np.stack([x[idx], yy[idx]], 1); P = FACE.to3d(q); P[:, 2] -= sink; ok = ~np.isnan(P[:, 0]); P = P[ok]
-        r = [P + [0, thick, -deep], P + [0, thick, 0], P + [0, -thick, 0], P + [0, -thick * .4, -deep]]; V, F = grid(r[::-1]); car.add("mesh", material, V, F, angle=20)
+        r = [P + [0, thick * 1.3, -deep], P + [0, thick, 0], P + [0, -thick, -.002]]; car.add("mesh", material, *toward(grid(r), (0, .5, 1)), angle=20)
 k0 = len(car.parts); b = chrome_frame(L.GRILLE_UP, L.GRILLE_UP_IN); back(b, .06, first=.015); waves(b, [.8035], .062, .0052, .016, .0030)
 b = chrome_frame(L.GRILLE_LOW, L.GRILLE_LOW_IN); back(b, .075, first=.015); waves(b, [.7085, .6855, .6625, .6395, .6165], .074, .0058, .018, .0034)
 b = np.array(smooth(L.INTAKE, .02)); back(b, .07, first=.004); waves(b, [.445, .4245, .404, .3835, .363, .3425], .050, .0050, .014, .0026)
@@ -81,11 +81,11 @@ glassp = Polygon(NOSE.to2d(L.HEAD_GLASS)).buffer(-.0035); V, N, F = lift(glassp,
 face = np.array([.36, .02, .93]); face /= np.linalg.norm(face)
 def bowl(px, py, r, clear, segs, led):
     c = photo.on_body("T", L.LAMP_CROP([(px, py)]))[0]; nn = S.normal(c[None])[0]; c = c - nn * clear
-    V, F = revolve([(r * 1.10, -.022), (r * 1.10, .004), (r * 1.03, .009), (r * .97, .003), (r * .90, -.010), (r * .72, -.026), (r * .48, -.038), (r * .40, -.041)], c, face, segs); car.add("bowl", "lamp-bowl", V, F, mirror=True, angle=30)
+    V, F = revolve([(r * 1.11, -.020), (r * 1.09, .006), (r * 1.02, .009), (r * .95, .000), (r * .74, -.024), (r * .40, -.040)], c, face, segs); car.add("bowl", "lamp-bowl", V, F, mirror=True, angle=30)
     V, F = revolve([(r * .42, -.045), (r * .42, -.018), (r * .36, -.010), (r * .30, -.013)], c, face, max(14, segs // 2)); car.add("bowl", "chrome", V, F, mirror=True, angle=40)
     V, F = revolve([(r * .32, -.016), (r * .26, -.006), (r * .14, .001), (0, .003)], c, face, max(12, segs // 2), cap=True); car.add("led", "lamp-led", V, F, mirror=True, angle=60); return c
 import photo
-head_c = bowl(560, 508, .0800, .050, 30, True); bowl(828, 580, .0360, .030, 20, True)
+head_c = bowl(560, 508, .0800, .050, 28, True); bowl(828, 580, .0360, .030, 20, True)
 say("head lamps", car.triangles())
 
 # ───────────────────────── tail lamps ─────────────────────────
@@ -104,15 +104,19 @@ V, F = revolve([(.052, .001), (.047, .008), (.0425, .006), (.040, -.004), (.030,
 
 # ───────────────────────── small parts ─────────────────────────
 def on_plane_half(fn): k = len(car.parts); fn(); clip_half(k)
-py, pz = .480, 2.2315; tilt = np.array([[1, 0, 0], [0, .9925, -.122], [0, .122, .9925]])
+py, pz = .480, 2.2290; tilt = np.array([[1, 0, 0], [0, .9925, -.122], [0, .122, .9925]])
 car.add("plate frame", "trim", *block((0, py, pz), (.536, .128, .012), .008, tilt)); car.add("plate", "plate", *block((0, py, pz + .0065), (.520, .112, .004), .006, tilt))
 zc = photo.pixel  # keep the name
-ry = .492; rz = -2.232; tr = np.array([[-1, 0, 0], [0, 1, 0], [0, 0, -1.]]); car.add("plate frame", "trim", *block((0, ry, rz), (.536, .128, .012), .008, tr)); car.add("plate", "plate", *block((0, ry, rz - .0065), (.520, .112, .004), .006, tr))
+ry = .490; rz = -2.2290; tr = np.array([[-1, 0, 0], [0, 1, 0], [0, 0, -1.]]); car.add("plate frame", "trim", *block((0, ry, rz), (.536, .128, .012), .008, tr)); car.add("plate", "plate", *block((0, ry, rz - .0065), (.520, .112, .004), .006, tr))
 P = STERN.to3d(smooth([(0, .604), (.25, .604), (.475, .606)], .05)); V, F = grid([P + [0, .008, .004], P + [0, .008, -.006], P + [0, -.008, -.006], P + [0, -.008, .004]]); k = len(car.parts); car.add("rear bar", "chrome", V, F, mirror=True)
 for zc_, yc_ in ((.080, .880), (-.975, .907)):
-    P = SIDE.to3d([(zc_, yc_)])[0]; nn = S.normal(P[None])[0]; ez = np.array([0, 0, 1.]); up = np.cross(ez, nn); up = -up if up[1] < 0 else up; car.add("handle", "paint", *block(P + nn * .020, (.165, .030, .016), .014, [ez, up, nn], 3), mirror=True, angle=50); car.add("handle foot", "paint", *block(P + nn * .006 + ez * .066, (.030, .024, .026), .010, [ez, up, nn], 2), mirror=True, angle=50); car.add("handle foot", "paint", *block(P + nn * .006 - ez * .066, (.030, .024, .026), .010, [ez, up, nn], 2), mirror=True, angle=50)
+    P = SIDE.to3d([(zc_, yc_)])[0]; nn = S.normal(P[None])[0]; ez = np.array([0, 0, 1.]); up = np.cross(nn, ez); up = -up if up[1] < 0 else up; u = np.linspace(-1, 1, 9); hgt = .0155 * np.sqrt(np.maximum(1 - np.abs(u) ** 3.2, 0)) + .0015; out = .004 + .021 * (1 - np.abs(u) ** 4); c0 = P + ez * (u * .088)[:, None]
+    rows = [c0 + up * (hgt * a)[:, None] + nn * (out * b + d)[:, None] for a, b, d in ((1.0, .0, -.004), (1.0, .55, 0), (.62, 1.0, 0), (-.50, 1.0, 0), (-1.0, .62, 0), (-.92, .25, 0), (-.75, .0, -.004))]; car.add("handle", "paint", *toward(grid(rows), nn), mirror=True, angle=42)
+    car.add("handle cup", "gap", *toward(fan(P + ez * (np.cos(np.linspace(0, 2 * np.pi, 18, endpoint=False)) * .050)[:, None] + up * (np.sin(np.linspace(0, 2 * np.pi, 18, endpoint=False)) * .024 - .010)[:, None] + nn * .0012, P - up * .010 + nn * .0012), nn), mirror=True)
 m = np.array([.945, 1.035, .835]); ax3 = np.array([[1, 0, -.12], [0, 1, 0], [.12, 0, 1.]]); ax3 /= np.linalg.norm(ax3, axis=1, keepdims=True)
-V, F = ellipsoid(m, (.105, .068, .060), 24, 12, (.62, .62), ax3); hi = V[F].mean(1)[:, 1] > m[1] - .022; car.add("mirror", "paint", V, F[hi], mirror=True, angle=60); car.add("mirror", "trim", V, F[~hi], mirror=True, angle=60)
+ax4 = np.array([ax3[2], ax3[0], ax3[1]]); s_ = lambda v, q: np.sign(v) * np.abs(v) ** q; t = np.linspace(0, 2 * np.pi, 22, endpoint=False); rows = []
+for h_, k_ in ((-.050, .52), (-.047, .80), (-.030, .955), (-.018, .985), (-.018, 1.0), (.010, 1.0), (.036, .945), (.054, .80), (.063, .52)): rows.append(m + (s_(np.cos(t), .60) * .058 * k_)[:, None] * ax4[0] + (s_(np.sin(t), .60) * .104 * (k_ ** .8))[:, None] * ax4[1] + np.array([0, h_, 0]) + (s_(np.sin(t), .6) * -.010)[:, None] * ax4[2])
+car.add("mirror", "trim", *toward(join(grid(rows[:4], True), fan(rows[0], rows[0].mean(0), True)), {"from": m}), mirror=True, angle=50); car.add("mirror", "paint", *toward(join(grid(rows[4:], True), fan(rows[-1], rows[-1].mean(0) + [0, .003, 0])), {"from": m}), mirror=True, angle=50)
 car.add("mirror arm", "trim", *tube([(.90, .990, .835), (.845, .985, .845), (.800, .990, .855)], [.018, .020, .026], 8), mirror=True)
 base = TOP.to3d([(.330, 0)])[0]; car.add("aerial", "trim", *ellipsoid(base + [0, .004, 0], (.020, .016, .045), 12, 6)); car.add("aerial", "trim", *tube([base + [0, .010, 0], base + [0, .115, -.125]], [.0040, .0022], 6))
 P = SIDE.to3d([(1.036, .856)])[0]; nn = S.normal(P[None])[0]; car.add("repeater", "tail-clear", *block(P + nn * .002, (.034, .022, .008), .005, [[0, 0, 1], [0, 1, 0], nn]), mirror=True)

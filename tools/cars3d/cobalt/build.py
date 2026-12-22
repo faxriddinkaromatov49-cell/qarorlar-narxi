@@ -29,7 +29,7 @@ for zz in (2.0, 2.1, 2.2, -2.0, -2.1, -2.2): EDGE.mark("low", np.stack([np.linsp
 
 def ring2(chart, *curves): return shapely.make_valid(Polygon(np.concatenate([chart.to2d(c) for c in curves])))
 def wide(p): """Lets a half outline run over the centre line, so that shrinking does not move that edge."""; return p
-def skin(chart, region, cuts=(), extra=None, h=.014, err=.0007, axis=None, keep=.0004, w=.010):
+def skin(chart, region, cuts=(), extra=None, h=.014, err=.0007, keep=.0004, w=.008):
     """region minus cuts -> dense meshes, one per separate panel."""
     g = region
     for c in cuts: g = g.difference(c)
@@ -48,18 +48,18 @@ def mirror_closed(chart, *curves):
 say("lines ready"); dense = []
 arch_f = np.concatenate([L.arch(S.AXLE_F, .006)]); arch_r = L.arch(S.AXLE_R, .006)
 def offsets(c, ks): return np.concatenate([L.arch(c, k)[6:-6] for k in ks])
-crease = np.concatenate([np.stack([np.arange(-.85, 1.0, .02), .567 - .022 * np.arange(-.85, 1.0, .02) + d], 1) for d in (-.040, -.022, -.012, -.004, .004)])
+zc = np.arange(-.92, 1.03, .016); crease = np.concatenate([np.stack([zc, f(zc) + d], 1) for f in (S.DOOR_CREASE, S.SILL_LEDGE) for d in (-.045, -.026, -.013, -.0045, .0005)])
 feature = np.concatenate([offsets(S.AXLE_F, (.018, .030, .045, .062)), offsets(S.AXLE_R, (.018, .030, .045, .062)), crease])
 # side: wing, doors, pillars with roof rail, quarter, sill
 zz = np.linspace(-1.56, 1.62, 60); lowline = np.stack([zz, under(zz) + .010], 1)
-side = shapely.make_valid(Polygon(np.concatenate([SIDE.to2d(c) for c in (L.SCREEN_SIDE, L.GUTTER, L.REAR_SIDE, L.BOOT_SIDE, L.TAIL_OUT, L.TAIL_BUMPER)] + [lowline] + [SIDE.to2d(c) for c in (L.WING_BUMPER[::-1], L.HEAD_OUT, L.BONNET_SIDE)]))).buffer(-CUT, join_style="mitre")
+side = shapely.make_valid(Polygon(np.concatenate([SIDE.to2d(c) for c in (L.SCREEN_SIDE, L.GUTTER, L.REAR_SIDE, L.BOOT_SIDE, L.TAIL_TIP, L.TAIL_OUT, L.TAIL_BUMPER)] + [lowline] + [SIDE.to2d(c) for c in (L.WING_BUMPER[::-1], L.HEAD_OUT, L.BONNET_SIDE)]))).buffer(-CUT, join_style="mitre")
 win = Polygon(L.WINDOWS); bline = line(L.B_LINE).difference(win)
-dense += skin(SIDE, side, [grow(L.WINDOWS, .0032), Polygon(L.DOORS).exterior.buffer(CUT, join_style="mitre"), bline.intersection(Polygon(L.DOORS)), Polygon(arch_f), Polygon(arch_r), line(L.PILLAR_LINE).difference(Polygon(L.DOORS))], feature, err=.0006)
+dense += skin(SIDE, side, [grow(L.WINDOWS, .0032), Polygon(L.DOORS).exterior.buffer(CUT, join_style="mitre"), bline.intersection(Polygon(L.DOORS)), Polygon(arch_f), Polygon(arch_r), line(L.PILLAR_LINE).difference(Polygon(L.DOORS))], feature, err=.0008)
 say("side", len(dense))
 # roof, bonnet, boot lid
-dense += skin(TOP, mirror_closed(TOP, L.SCREEN_TOP[::-1], L.GUTTER, L.REAR_TOP), h=.022, err=.0006)
-dense += skin(FRONT, mirror_closed(FRONT, L.BONNET_FRONT[::-1], L.HEAD_TOP[::-1], L.BONNET_SIDE, L.BONNET_REAR), h=.016, err=.0005)
-dense += skin(BACK, mirror_closed(BACK, L.REAR_LOW[::-1], L.BOOT_SIDE, L.TAIL_IN[::-1], L.BOOT_LOW), h=.013, err=.0005)
+dense += skin(TOP, mirror_closed(TOP, L.SCREEN_TOP[::-1], L.GUTTER, L.REAR_TOP), h=.022, err=.0008)
+dense += skin(FRONT, mirror_closed(FRONT, L.BONNET_FRONT[::-1], L.HEAD_TOP[::-1], L.BONNET_SIDE, L.BONNET_REAR), h=.016, err=.0006)
+dense += skin(BACK, mirror_closed(BACK, L.REAR_LOW[::-1], L.BOOT_SIDE, L.TAIL_IN[::-1], L.BOOT_LOW), h=.013, err=.0007)
 say("roof, bonnet, boot")
 # bumpers
 t = np.linspace(2.3, 1.45, 60); edge = NOSE.to3d(np.stack([np.linspace(1.15, 0, 60), np.interp(np.linspace(1.15, 0, 60), [0, .8, 1.15], [under(2.2) + .012, under(1.9) + .012, under(1.6) + .012])], 1)); EDGE.mark("low", edge)
@@ -69,11 +69,11 @@ def arch_in(chart, c):
 bump = mirror_closed(NOSE, L.BONNET_FRONT[::-1], L.HEAD_IN, L.WING_BUMPER, edge)
 FOG = L.seen("T", [(819 * 0 + 667, 742, "c"), (700, 721), (742, 717), (785, 731), (815, 754), (825, 778, "c"), (790, 784), (740, 779), (695, 763)], True)
 fog = NOSE.to2d(EDGE.mark("pocket", FOG)); cut3 = [Polygon(NOSE.to2d(holes3[k])).buffer(.0035 if k != "INTAKE" else .0035) for k in holes3]
-dense += skin(NOSE, bump, [arch_in(NOSE, S.AXLE_F), *cut3, Polygon(fog).buffer(.0065)], NOSE.to2d(SIDE.to3d(offsets(S.AXLE_F, (.018, .030, .045, .062)))), h=.012, err=.0006)
+dense += skin(NOSE, bump, [arch_in(NOSE, S.AXLE_F), *cut3, Polygon(fog).buffer(.0065)], NOSE.to2d(SIDE.to3d(offsets(S.AXLE_F, (.018, .030, .045, .062)))), h=.012, err=.0007)
 say("front bumper")
 edge_r = TAIL.to3d(np.stack([np.linspace(1.15, 0, 60), np.interp(np.linspace(1.15, 0, 60), [0, .8, 1.15], [under(-2.2) + .012, under(-1.95) + .012, under(-1.6) + .012])], 1)); EDGE.mark("low", edge_r)
 bump_r = mirror_closed(TAIL, L.BOOT_LOW[::-1], L.TAIL_LOW[::-1], L.TAIL_BUMPER, edge_r)
-dense += skin(TAIL, bump_r, [arch_in(TAIL, S.AXLE_R)], TAIL.to2d(SIDE.to3d(offsets(S.AXLE_R, (.018, .030, .045, .062)))), h=.012, err=.0006)
+dense += skin(TAIL, bump_r, [arch_in(TAIL, S.AXLE_R)], TAIL.to2d(SIDE.to3d(offsets(S.AXLE_R, (.018, .030, .045, .062)))), h=.012, err=.0009)
 say("rear bumper", sum(len(d[2]) for d in dense), "dense triangles")
 panels = thin(dense); say("thinned to", sum(len(p[2]) for p in panels), [len(p[2]) for p in panels])
 def paint_panels(ps, material="paint", kind=EDGE):

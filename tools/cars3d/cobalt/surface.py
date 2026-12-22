@@ -16,8 +16,8 @@ SCREEN = [(1.70, .880), (1.50, .985), (1.34, 1.066), (1.00, 1.223), (.70, 1.345)
           (-.80, 1.488), (-1.00, 1.459), (-1.18, 1.412), (-1.40, 1.327), (-1.62, 1.231), (-1.80, 1.158), (-1.95, 1.104), (-2.10, 1.055), (-2.40, .960)]
 BOOT = [(-1.20, 1.180), (-1.60, 1.156), (-1.80, 1.146), (-2.00, 1.138), (-2.12, 1.131), (-2.40, 1.105)]
 # ── nose and tail on the centre line (y, z)
-NOSE = [(.10, 2.135), (.17, 2.165), (.22, 2.192), (.31, 2.219), (.42, 2.235), (.50, 2.2395), (.56, 2.232), (.65, 2.211), (.735, 2.186), (.80, 2.156), (.86, 2.112), (.95, 2.030), (1.10, 1.880)]
-TAIL = [(.10, -2.060), (.20, -2.120), (.30, -2.178), (.42, -2.222), (.54, -2.2395), (.62, -2.235), (.675, -2.214), (.715, -2.176), (.76, -2.158), (.84, -2.150), (.95, -2.147), (1.05, -2.150), (1.10, -2.157), (1.20, -2.160)]
+NOSE = [(.10, 2.135), (.17, 2.165), (.22, 2.196), (.30, 2.222), (.36, 2.2275), (.42, 2.2255), (.50, 2.2225), (.56, 2.2185), (.65, 2.2040), (.735, 2.182), (.80, 2.154), (.86, 2.112), (.95, 2.030), (1.10, 1.880)]
+TAIL = [(.10, -2.060), (.20, -2.120), (.30, -2.178), (.40, -2.214), (.50, -2.2330), (.60, -2.2330), (.655, -2.2200), (.695, -2.186), (.735, -2.162), (.84, -2.150), (.95, -2.147), (1.05, -2.150), (1.10, -2.157), (1.20, -2.160)]
 # ── half widths: z, belt height, [sill .17, lower door .32, widest .62, shoulder belt-.13, belt, y 1.45]
 SECTION = [(-2.24, 1.110, .640, .722, .742, .716, .662, .500), (-2.05, 1.110, .716, .788, .806, .784, .720, .515), (-1.80, 1.105, .766, .826, .841, .826, .757, .540),
            (-1.50, 1.098, .788, .842, .856, .848, .784, .560), (-1.20, 1.087, .796, .846, .860, .856, .796, .572), (-.80, 1.066, .796, .846, .8645, .858, .802, .582),
@@ -68,13 +68,21 @@ def _side():
         yy = np.array([.0, .17, .32, .62, belt[j] - .13, belt[j], 1.45, 1.64]); xx = np.array([half[0][j] - .05, *[h[j] for h in half], half[5][j] - .150])
         W[:, j] = PchipInterpolator(yy, xx)(ys)
     W = gaussian_filter(W, (.022 / H, .03 / H), mode="nearest")
-    Y, Zg = np.meshgrid(ys, zs, indexing="ij")
-    # wheel-arch lips: a band 45 mm wide that stands out and runs back into the side
-    d = arch_distance(Y, Zg); lip = np.where(d < .012, 1, np.exp(-((d - .012) / .026) ** 2)); W = W + .0115 * lip * np.clip((Y - .15) / .20, 0, 1) * np.clip((.98 - Y) / .2, 0, 1)
-    # lower door crease and the sill ridge below it, between the arches
-    g = lambda t, a, b, s: 1 / (1 + np.exp(-(t - a) / s)) / (1 + np.exp((t - b) / s)); along = g(Zg, -.83, .97, .035)
-    yc = .567 - .022 * Zg; t = Y - yc; W = W - .0075 * along * np.where(t < 0, np.exp(-(t / .085) ** 2) * (1 - np.exp(-(t / .012) ** 2)), 0)
     return W
+
+
+_ease = lambda v: (lambda u: u * u * (3 - 2 * u))(np.clip(v, 0, 1))
+DOOR_CREASE = lambda z: .567 - .022 * z            # height of the fold low on the doors
+SILL_LEDGE = lambda z: .409 - .018 * z             # height of the ledge above the sill
+
+
+def relief(y, z):
+    """Fine relief of the side, by formula so that it stays crisp: wheel-arch lips, the fold low on the doors, the ledge under it."""
+    d = arch_distance(y, z); lip = np.where(d < .012, 1, np.exp(-(np.maximum(d - .012, 0) / .026) ** 2)) * .0115 * _ease((y - .15) / .20) * _ease((1.00 - y) / .22)
+    along = _ease((z + .93) / .16) * _ease((1.03 - z) / .10)
+    t = y - DOOR_CREASE(z); fold = np.where(t < 0, (1 - np.exp(np.minimum(t, 0) / .0055)) * np.exp(-(t / .105) ** 2), 0) * .0068
+    t = y - SILL_LEDGE(z); ledge = np.where(t < 0, (1 - np.exp(np.minimum(t, 0) / .0060)) * np.exp(-(t / .075) ** 2), 0) * .0062
+    return lip + along * (ledge - fold)
 
 
 def _top():
@@ -95,7 +103,7 @@ _blend = _curve(BLEND, zs, .12); _under = _curve(UNDER, zs, .10)
 
 def F(P):
     x, y, z = np.abs(P[..., 0]), P[..., 1], P[..., 2]
-    w, n = Wg(y, z); side = (x - w) * n
+    w, n = Wg(y, z); side = (x - w - relief(y, z)) * n
     v, n = Ts(x, z); top = (y - v) * n
     v, n = Tb(x, z); cap = (y - v) * n                                        # bonnet
     v, n = Tt(x, z); boot = (y - v) * n

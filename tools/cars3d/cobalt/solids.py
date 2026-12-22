@@ -23,6 +23,12 @@ def frame(axis, up=(0, 1, 0)):
     a = np.asarray(axis, float); a = a / np.linalg.norm(a); u = np.cross(up, a); u /= np.linalg.norm(u); return u, np.cross(a, u), a
 
 
+def toward(g, d):
+    """Turns a consistently wound skin so that it faces direction d (or away from the point d["from"], or to d["to"])."""
+    V, F = g; F = np.asarray(F); a = V[F[:, 0]]; n = np.cross(V[F[:, 1]] - a, V[F[:, 2]] - a); c = V[F].mean(1); D = c - np.asarray(d["from"]) if isinstance(d, dict) and "from" in d else np.asarray(d["to"]) - c if isinstance(d, dict) else np.asarray(d, float)[None]
+    return V, (F if (n * D).sum() >= 0 else F[:, ::-1])
+
+
 def revolve(profile, centre, axis, n=32, up=(0, 1, 0), turn=0.0, cap=False):
     """profile: list of (radius, along the axis), seen so that the surface looks outward/forward when the radius falls as the profile goes on."""
     u, v, a = frame(axis, up); t = np.linspace(0, 2 * np.pi, n, endpoint=False) + turn; c = np.asarray(centre, float)
@@ -46,10 +52,10 @@ def block(centre, size, r=.006, axes=None, steps=2):
         for t in np.radians(np.linspace(t0, t0 + 90, steps + 1)): c.append((sx * (a - r) + r * np.cos(t), sy * (b - r) + r * np.sin(t)))
     c = np.array(c); e = min(r, d); rows = []
     for k, z in ((1 - .9 * e / min(a, b), -d), (1, -d + e), (1, d - e), (1 - .9 * e / min(a, b), d)): q = c * k if k < 1 else c; rows.append(np.asarray(centre) + q[:, :1] * A[0] + q[:, 1:] * A[1] + z * A[2])
-    return join(grid(rows, True), fan(rows[0], np.asarray(centre) - d * A[2], True), fan(rows[-1], np.asarray(centre) + d * A[2]))
+    V, F = join(grid(rows, True), fan(rows[0], np.asarray(centre) - d * A[2], True), fan(rows[-1], np.asarray(centre) + d * A[2])); return toward((V, F), {"from": centre})
 
 
 def ellipsoid(centre, radii, n=20, m=10, power=(1, 1), axes=None):
     A = np.eye(3) if axes is None else np.asarray(axes, float); s = lambda v, p: np.sign(v) * np.abs(v) ** p; t = np.linspace(0, 2 * np.pi, n, endpoint=False); rows = []
     for ph in np.linspace(-np.pi / 2, np.pi / 2, m + 1)[1:-1]: q = np.stack([s(np.cos(ph), power[0]) * s(np.cos(t), power[1]) * radii[0], s(np.cos(ph), power[0]) * s(np.sin(t), power[1]) * radii[1], np.full(n, s(np.sin(ph), power[0]) * radii[2])], 1); rows.append(np.asarray(centre) + q @ A)
-    c = np.asarray(centre, float); return join(grid(rows, True), fan(rows[0], c - radii[2] * A[2], True), fan(rows[-1], c + radii[2] * A[2]))
+    c = np.asarray(centre, float); return toward(join(grid(rows, True), fan(rows[0], c - radii[2] * A[2], True), fan(rows[-1], c + radii[2] * A[2])), {"from": centre})
