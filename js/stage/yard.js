@@ -195,7 +195,10 @@ export async function mount({ el, QN, mode, first = true }) {
     const lampX = [-(halfAll + S.lampOut), ...cx.slice(1).map((x) => x - stepX / 2), halfAll + S.lampOut];
     const lampZ = kind === "l" ? [zFar * 0.52, zNear * 0.60] : [zFar * 0.75, zNear * 0.28, zNear * 0.80];
     const lamps = []; lampZ.forEach((z) => lampX.forEach((x) => lamps.push(new THREE.Vector4(x, z, kind === "l" ? 15 : 12, 1))));
-    const defines = { LAMP_N: lamps.length }, uLamp = { value: lamps };
+    /* the lit booths stand between two lots, just beyond the line (on phones only one: the side labels need the room of the other); their windows are lamps too */
+    const booth = kind === "l" ? 3.2 : 2.3, huts = cx.slice(0, kind === "l" ? -1 : -2).map((x) => new THREE.Vector4(x + stepX / 2, -2.6, booth / 2, 1.1));      // x, z, half the width, half the depth
+    const lights = lamps.concat(huts.map((h) => new THREE.Vector4(h.x, 0.6, 5.5, 0.6)));
+    const defines = { LAMP_N: lights.length, HUT_N: huts.length }, uLamp = { value: lights };
 
     /* ── car body: the shared evening light on a standard material, colours per car ── */
     const carMat = new THREE.MeshStandardMaterial({ roughness: 0.40, metalness: 0.0, envMapIntensity: 1.0 });
@@ -279,12 +282,12 @@ export async function mount({ el, QN, mode, first = true }) {
     /* ── ground: asphalt, bays, the border line, warm pools; dissolves into the evening at the far edge ── */
     const zEnd = zFar - S.edge, gw = 260, groundGeo = new THREE.PlaneGeometry(gw, zNear + 60 - zEnd); groundGeo.rotateX(-Math.PI / 2);
     const groundMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, defines, fog: true,
-      uniforms: Object.assign(THREE.UniformsUtils.merge([THREE.UniformsLib.fog]), { uLamp,
+      uniforms: Object.assign(THREE.UniformsUtils.merge([THREE.UniformsLib.fog]), { uLamp, uHut: { value: huts },
         uLot: { value: new THREE.Vector4(lotW / 2, stepX, BAY.w, BAY.l) }, uRow: { value: new THREE.Vector4(homeRows, awayRows, (lots.length - 1) / 2, BAY.a) }, uStrip: { value: new THREE.Vector2(sAway, sHome) }, uEdge: { value: kind === "l" ? 0.40 : 0.60 },
         uGrain, uEnd: { value: new THREE.Vector2(zFar - 2.5, zEnd) }, uPaint: { value: new THREE.Vector3(...raw(token("--belgi", "#f4f5f3"))) } }),
       vertexShader: `varying vec3 vW; void main() { vec4 w = modelMatrix * vec4( position, 1.0 ); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
       fragmentShader: /* glsl */`
-        varying vec3 vW; uniform vec4 uLot; uniform vec4 uRow; uniform vec2 uStrip; uniform float uEdge; uniform vec2 uEnd; uniform float uGrain; uniform vec3 uPaint;
+        varying vec3 vW; uniform vec4 uLot; uniform vec4 uRow; uniform vec2 uStrip; uniform float uEdge; uniform vec2 uEnd; uniform float uGrain; uniform vec3 uPaint; uniform vec4 uHut[ HUT_N ];
         ${NOISE}${LAMPS}
         void main() {
           vec2 p = vW.xz, w = max( fwidth( p ), vec2( 1e-4 ) );
@@ -300,7 +303,8 @@ export async function mount({ el, QN, mode, first = true }) {
           /* tyre marks where the lanes cross the free strip */
           float lane = abs( du ) - 0.5 * uLot.z + 0.70, cross = step( abs( u ), uLot.x ) * ( 1.0 - smoothstep( free - 1.0, free + 3.0, abs( p.y ) ) );
           col *= 1.0 - 0.24 * cross * exp( - lane * lane * 34.0 ) * ( 0.45 + 0.55 * yNoise( vec2( p.x * 2.6, p.y * 0.35 ) ) );
-          /* light from the posts and from the last glow behind the trees */
+          for ( int i = 0; i < HUT_N; i ++ ) col *= 1.0 - 0.6 * exp( - 1.2 * length( max( abs( p - uHut[ i ].xy ) - uHut[ i ].zw, 0.0 ) ) );      /* the booths stand on the ground */
+          /* light from the posts, from the windows of the booths and from the last glow behind the trees */
           float pool = qnPool( p );
           float glow = ( 1.0 - smoothstep( uEnd.x, 30.0, p.y ) ) * exp( - p.x * p.x / 3600.0 ) * smoothstep( uEnd.x - 2.0, uEnd.x + 14.0, p.y );
           col += vec3( 0.330, 0.222, 0.112 ) * pool * ( 0.84 + 0.16 * mid + 0.12 * ( fine - 0.5 ) ) + vec3( 0.125, 0.088, 0.108 ) * glow;
@@ -328,7 +332,7 @@ export async function mount({ el, QN, mode, first = true }) {
     for (let i = 0; i < cx.length - 1; i++) rail(cx[i] + lotW / 2, cx[i + 1] - lotW / 2);
     rail(-130, cx[0] - lotW / 2); rail(cx[cx.length - 1] + lotW / 2, 130);
     /* the crossing is open: a striped boom stands upright at each corner of a lot, a small lit booth between the lots */
-    const arm = kind === "l" ? 5.2 : 4.6, booth = kind === "l" ? 3.2 : 2.3;
+    const arm = kind === "l" ? 5.2 : 4.6;
     cx.forEach((x, li) => [-1, 1].forEach((s) => {
       const corner = li * 2 + (s + 1) / 2; if (kind === "p" && corner > cx.length * 2 - 4 && corner < cx.length * 2 - 1) return;        // phones: the side labels stand there
       const px = x + s * (lotW / 2 + 0.75), n = 7;
@@ -336,11 +340,10 @@ export async function mount({ el, QN, mode, first = true }) {
       for (let i = 0; i < n; i++) parts.push({ x: px, y: 1.05 + arm * i / n, z: -0.62, w: 0.20, h: arm / n, d: 0.20, c: i % 2 ? "#2a3150" : white });
     }));
     const panes = [];
-    for (let i = 0; i < cx.length - (kind === "p" ? 2 : 1); i++) {
-      const x = (cx[i] + cx[i + 1]) / 2, z = -2.6;
+    huts.forEach(({ x, y: z }) => {
       parts.push({ x, y: 0, z, w: booth, h: 2.5, d: 2.2, c: "#a3a8b8" }, { x, y: 2.5, z: z + 0.15, w: booth + 0.7, h: 0.18, d: 3.0, c: "#868da4" }, { x, y: 2.34, z: z + 1.67, w: booth + 0.7, h: 0.34, d: 0.06, c: "#4c5676" }, { x, y: 1.05, z: z + 1.16, w: 0.12, h: 0.95, d: 0.05, c: "#4c5676" });
       panes.push({ x, y: 1.05, z: z + 1.12, w: booth * 0.74, h: 0.95, d: 0.04, c: "#ffd79a" });
-    }
+    });
     /* lamp posts: a mast with two arms */
     const mastH = kind === "l" ? 7.6 : 6.6;
     lamps.forEach((l) => {
