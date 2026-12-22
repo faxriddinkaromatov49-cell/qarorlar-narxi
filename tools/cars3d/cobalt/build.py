@@ -119,8 +119,19 @@ def paint_panels(ps, only=0, material="paint", kind=EDGE):
     for V, N, F in ps:
         lip, floor = rolled(V, N, F, kind); q = [(V, N, F)] + ([lip] if lip else []); o = np.cumsum([0] + [len(x[0]) for x in q[:-1]])
         put("panel", material, np.concatenate([x[0] for x in q]), np.concatenate([x[2] + k for x, k in zip(q, o)]), np.concatenate([x[1] for x in q])); n += sum(len(x[2]) for x in q)
-        if floor: put("floor", "seam", floor[0], floor[2], floor[1]); n += len(floor[2])
+        if floor: put("floor", material, floor[0], floor[2], floor[1]); n += len(floor[2])
     return n
+# the lines between the panels, and the rims of the openings in the nose
+def line(chart, c, cut=None, **k):
+    """Draws a curve (3D points on the body), without the part inside `cut` (an outline in the chart)."""
+    q = chart.to2d(c); g = LineString(q[np.concatenate([[True], np.linalg.norm(np.diff(q, axis=0), axis=1) > 1e-5])]).segmentize(.01); g = g if cut is None else g.difference(cut)
+    for part in shapely.get_parts(shapely.line_merge(g) if g.geom_type.startswith("Multi") else g):
+        if part.length > .012: P = chart.to3d(np.array(part.coords)); car.line(P, S.normal(P), **k)
+DOOR, WIN = Polygon(L.DOORS), grow(L.WINDOWS, .0032)
+line(SIDE, on_side(np.vstack([L.DOORS, L.DOORS[:1]])), unary_union([Polygon(arch_f), Polygon(arch_r)])); line(SIDE, on_side(L.B_LINE), WIN.union(box(-3, 0, 3, .336)).union(box(-3, 1.40, 3, 3))); line(SIDE, on_side(L.PILLAR_LINE), DOOR)
+for chart, c in ((SIDE, L.WING_BUMPER), (SIDE, L.TAIL_BUMPER), (TOP, L.GUTTER), (FRONT, L.BONNET_SIDE), (FRONT, L.BONNET_FRONT), (BACK, L.BOOT_SIDE), (TAIL, L.BOOT_LOW)): line(chart, c, Polygon(arch_f).union(Polygon(arch_r)) if chart is SIDE else None)
+line(SIDE, flap3 * [1, 1, 1], mirror=False); car.parts[-1]["V"][:, 0] *= -1; car.parts[-1]["N"][:, 0] *= -1; car.parts[-1]["F"] = car.parts[-1]["F"][:, ::-1]      # the fuel flap is on the right side only
+line(NOSE, np.vstack([FOG, FOG[:1]])); line(NOSE, holes3["INTAKE"], rim=True)
 say("skin triangles (half)", paint_panels(panels), "left side", paint_panels(thin([main]), 1), "right side with flap", paint_panels([with_flap(*thin([main])[0])] + thin(flap), -1))
 exec(open(HERE + "/parts.py").read())
 # ───────────────────────── finish ─────────────────────────

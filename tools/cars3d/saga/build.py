@@ -58,7 +58,16 @@ def rows(u, base=False):                                       # rows of vertice
     return np.concatenate([s + [[.002, .006, .011, .017, .024]], s + .034 + (a - .034 - s - .034) * n(6), a + fa, a + .034 + (c - .046 - a - .034) * n(22), c + fc, c + .046 + (t - .013 - c - .046) * n(15), t + [[-.008, -.004, 0, .004, .008, .013, .019]], t + .028 + .70 * n(80)], 1)
 for p in panel:                                                
     skin(SIDE, p, "paint", "side", grid=(.014, .006), err=.0009, ang=.030, rows=rows, edge=.005, lipped=dict(one=True, tol=.0014, depth=lambda P: np.where(P[:, 1] > 1.0, .0248, np.where((P[:, 1] < .66) & (np.minimum(np.hypot(P[:, 1] - YW, P[:, 2] - ZF), np.hypot(P[:, 1] - YW, P[:, 2] - ZR)) < .36), .014, .010))))
-skin(SIDE, unary_union([l.buffer(.008) for l in lines]).union(LineString(front_cut).buffer(.009)).union(LineString(back_cut).buffer(.009)).difference(dlo.buffer(.002)).difference(hole), "seam", "gapside", lipped=None, off=-.0092, err=.006, nw=.001)
+# shut lines: the painted skin runs on SINK under the panels, and the gap itself is a line (carkit.Car.line). Cut into the metal it is thinner than a pixel and breaks into dots
+SINK = .0004; shut = dict(lipped=None, off=-SINK, err=.00025, nw=.010, grid=(.012, .004), edge=.006)
+def line(chart, q, cut=None, **k):
+    """Draws a curve (points in the chart, or a shapely line), without the part inside `cut`."""
+    g = (q if hasattr(q, "geom_type") else LineString(q)).segmentize(.01); g = g if cut is None else g.difference(cut)
+    for part in shapely.get_parts(shapely.line_merge(g) if g.geom_type.startswith("Multi") else g):
+        if part.length > .012: P = chart.lift(np.array(part.coords)); car.line(P, shape.normal(P), **k)
+glassy = dlo.buffer(.002); skin(SIDE, unary_union([l.buffer(.006) for l in lines] + [LineString(q).buffer(.006) for q in (SIDE.flat(FB), T2S(hood_side), S3(gutter), SIDE.flat(BS[BS[:, 1] > .9645]), SIDE.flat(BQ))]).difference(glassy).difference(hole).intersection(region.buffer(.0045)), "paint", "gapside", **shut)
+for l in (*lines[:4], SIDE.flat(FB), S3(gutter), SIDE.flat(BS[BS[:, 1] > .9645]), SIDE.flat(BQ)): line(SIDE, l, glassy.union(hole))
+line(SIDE, flap.exterior, mirror=False); car.parts[-1]["V"][:, 0] *= -1; car.parts[-1]["N"][:, 0] *= -1; car.parts[-1]["F"] = car.parts[-1]["F"][:, ::-1]      # the fuel flap is on the right side only
 
 for c in cups: skin(SIDE, c.buffer(.0035), "paint", "cup", lipped=None, off=lambda q, d: -.0025 - .013 * shape.step(d / .020), err=.0018, nw=.003, grid=(.009, .008))
 # side windows: black frame, B-pillar, divider, mirror patch, then the panes
@@ -86,7 +95,9 @@ for p, n, w in ((screen, "screen", (.030, .022)), (back, "rear", (.034, .030))):
     skin(TOP, inset(p, .003).difference(pane.buffer(.0004)), "gloss-black", n + "edge", lipped=dict(r=.0008, depth=.0095, one=True, tol=.0012), off=-.0028, err=.0008, nw=.01, f=shape.screen_glass); skin(TOP, pane, "glass", n, lipped=None, off=-.0030, err=.0008, nw=.02, f=shape.screen_glass)
 roof = Polygon(np.concatenate([topline(curve_top(ws_top, .523)), topline(gutter), rev(topline(curve_top(rw_top, .520)))])).buffer(0); skin(TOP, inset(roof), "paint", "roof", err=.0009, ang=.034, lipped=dict(one=True, depth=.027, tol=.001))
 skin(TOP, roof.buffer(.001).intersection(half), "interior", "headliner", lipped=None, off=-.026, err=.004, nw=.001, flip=True, grid=(.03, .03), edge=.02)
-skin(TOP, unary_union([LineString(topline(P)).buffer(.009) for P in (hood_side, C["lampTop"], C["grilleTop"], smooth(ws_side), gutter, smooth(rw_side), curve_top(ws_top, .523), curve_top(rw_top, .52), curve_top(rw_low, .572))]).intersection(half), "seam", "gaptop", lipped=None, off=-.0088, err=.002)
+skin(TOP, unary_union([LineString(topline(P)).buffer(.009) for P in (C["lampTop"], C["grilleTop"], smooth(ws_side), smooth(rw_side), curve_top(ws_top, .523), curve_top(rw_top, .52), curve_top(rw_low, .572))]).difference(LineString(topline(hood_side)).buffer(.004)).difference(LineString(topline(gutter)).buffer(.004)).intersection(half), "seam", "gaptop", lipped=None, off=-.0088, err=.002)
+skin(TOP, LineString(topline(hood_side)).buffer(.0045).union(LineString(topline(gutter)).buffer(.0045)).difference(unary_union([screen, back])).intersection(half), "paint", "gaproof", **shut)
+line(TOP, topline(hood_side)); line(TOP, topline(C["lampTop"]), rim=True); line(TOP, topline(C["grilleTop"]), rim=True)
 cowl = Polygon(np.concatenate([topline(curve_top(lambda x: ws_low(x) - .001, .646)), rev(topline(curve_top(lambda x: hood_back(x) + .012, .640)))])); skin(TOP, cowl, "rubber", "cowl", lipped=None, off=-.010, err=.001, nw=.008)
 
 # ───────── front (front chart) ─────────
@@ -136,7 +147,8 @@ skin(FRONT, wv.buffer(.01).intersection(fhalf), "gap", "grilleback", lipped=None
 skin(FRONT, Polygon(np.concatenate([under, rev(chrome_top[chrome_top[:, 0] < under[0, 0] + .02])])).buffer(.012).intersection(fhalf), "gap", "underback", lipped=None, off=-.020, err=.003)
 skin(FRONT, intake.buffer(.02).intersection(fhalf), "gap", "intakeback", lipped=None, off=-.055, err=.004)
 skin(FRONT, pocket.buffer(.012), "gap", "pocketback", lipped=None, off=-.030, err=.003)
-skin(FRONT, unary_union([LineString(FRONT.flat(FB)).buffer(.009), lamp.buffer(.012).difference(lamp.buffer(-.001)), LineString(chrome_low).buffer(.01)]).intersection(fhalf), "seam", "gapfront", lipped=None, off=-.0088, err=.002)
+skin(FRONT, unary_union([lamp.buffer(.012).difference(lamp.buffer(-.001)), LineString(chrome_low).buffer(.01)]).intersection(fhalf), "seam", "gapfront", lipped=None, off=-.0088, err=.002)
+for q in (intake.intersection(fhalf).exterior, black.exterior, pocket.exterior, slot.exterior): line(FRONT, q, LineString([(0, -2), (0, 2)]).buffer(1e-4), rim=True)
 
 # ───────── rear (rear chart) ─────────
 Rf = lambda *n: fl(REAR, *n)
@@ -182,7 +194,8 @@ tskin(cellA, "tail-red", "tlcellA", bowl_, None, spot(([.556, .846, -2.05], .80,
 dish_ = lambda q, d: -.0100 - .0160 * (1 - np.exp(-(d / .009) ** 1.4))
 tskin(revw.buffer(.0015), "lamp-bowl", "tlrev", dish_, err=.0009); tskin(indw.buffer(.0015), "lamp-bowl", "tlind", dish_, err=.0009)
 skin(REAR, unary_union([tail.buffer(.012).difference(tail.buffer(-.005)), split.buffer(.0075).intersection(tail)]), "gap", "tailback", lipped=None, off=-.009, err=.002)
-skin(REAR, unary_union([LineString(boot_side).buffer(.009), LineString(boot_low).buffer(.009), LineString(REAR.flat(BQ)).buffer(.009)]).intersection(fhalf), "seam", "gaprear", lipped=None, off=-.0088, err=.002)
+skin(REAR, unary_union([LineString(q).buffer(.006) for q in (boot_side, boot_low, REAR.flat(BQ))]).difference(tail.buffer(.003)).intersection(fhalf), "paint", "gaprear", **shut)
+for q in (boot_side, boot_low): line(REAR, q, tail.buffer(.003).union(box(-3, REAR.flat(np.array([[.5, .9645, -1.95]]))[0, 1], 3, 3)))
 
 # ───────── reduce, then roll the edges ─────────
 print("sampled", round(time.time() - T0, 1), "s", len(skins), "panels"); reduce_all(); import tight; e = np.concatenate(tight.REPORT); print("drawn normals against the surface: half under %.2f, 95 %% under %.2f, 99 %% under %.2f, largest %.2f degrees" % tuple(np.percentile(e, [50, 95, 99, 100])))
@@ -200,9 +213,9 @@ print("panels", car.triangles())
 # ───────── bars, strips, plates ─────────
 def on(chart, q, off): P = chart.lift(q); N = shape.normal(P); return P + N * np.asarray(off, float).reshape(-1, 1), N
 rr = lambda w, h, r, n=3: np.concatenate([[(sx * (w - r) + r * np.cos(a), sy * (h - r) + r * np.sin(a)) for a in np.linspace(a0, a0 + np.pi / 2, n)] for sx, sy, a0 in ((1, 1, 0), (-1, 1, np.pi / 2), (-1, -1, np.pi), (1, -1, 1.5 * np.pi))])
-def bar(name, mat, chart, q, off, w, h, r, mirror=True, nr=2, scale=None, caps=True, prof=None):
-    """w = half height on the surface, h = half depth"""
-    P, N = on(chart, q, off); V, F = sweep(P, N, rr(w, h, r, nr) if prof is None else np.array(prof) * [w, h], scale=scale, caps=caps, open_=prof is not None); car.add(name, mat, V, F, mirror=mirror, angle=40)
+def bar(name, mat, chart, q, off, w, h, r, mirror=True, nr=2, scale=None, caps=True, prof=None, face=False):
+    """w = half height on the surface, h = half depth; face: shaded like the body around it. The top of a slat deep in an opening would else mirror the sunset behind the car, as broken golden lines"""
+    P, N = on(chart, q, off); V, F = sweep(P, N, rr(w, h, r, nr) if prof is None else np.array(prof) * [w, h], scale=scale, caps=caps, open_=prof is not None); car.add(name, mat, V, F, N=np.repeat(N, len(V) // len(N), 0) if face else None, mirror=mirror, angle=40)
 mid = (chrome_low + chrome_top) / 2 if len(chrome_low) == len(chrome_top) else strip3(.0005); mid = mid[np.unique(np.r_[0:14:2, 14:len(mid):6, len(mid) - 1])]; mid[0, 0] = 0; sc = np.interp(mid[:, 0] / mid[-1, 0], np.r_[.36, .47, .545] / .545, [1, .66, .16])
 bar("strip", "chrome", FRONT, mid, .0035 * sc - .0025, .0080, .007, 0, prof=[(1, -1), (1, .1), (.55, .85), (-.35, 1), (-1, .3), (-1, -1)], scale=np.stack([sc, sc], 1))
 def link(xc, yl, yh, a, b):                                # one S: low run, rise, high run
@@ -215,9 +228,9 @@ for y in np.arange(.597, .684, .0150):                        # fine slats behin
     x = np.array([.055, .12, .19, .26, .335]); q = FRONT.flat(FRONT.lift(FRONT.flat(np.stack([x, 0 * x + y, 2.10 - .3 * x * x], 1)))); ok = shapely.contains_xy(wv.buffer(.012), q[:, 0], q[:, 1])
     if ok.sum() > 1: bar("fin", "trim", FRONT, q[ok], -.026, .0019, .005, 0, prof=[(1, -1), (.35, 1), (-1, -1)], caps=False)
 for i, y in enumerate((.398, .371, .345, .320)):
-    x = np.r_[0, .1, .2, .3, .38, .45, .52]; q = FRONT.flat(np.stack([x, 0 * x + y, 2.166 - .40 * x * x], 1)); ok = shapely.contains_xy(intake.buffer(.012), q[:, 0], q[:, 1]); q = q[ok]; bar(f"slat{i}", "trim", FRONT, q, np.full(len(q), -.022), .0066, .016, 0, prof=[(1, -1), (.75, 1), (-.75, 1), (-1, -1)], caps=False)
-for k in range(4): q = FRONT.flat(np.array([[.565 + .012 * k, .444 - .014 * k, 2.03], [.738, .452 - .006 * k, 1.87]])); q = q[0] + (q[1] - q[0]) * np.linspace(0, 1, 4)[:, None]; bar(f"mesh{k}", "trim", FRONT, q, -.014, .0016, .004, 0, prof=[(1, -1), (0, 1), (-1, -1)])
-for k in range(5): q = FRONT.flat(np.array([[.600 + .028 * k, .462, 2.0], [.585 + .028 * k, .380 + .010 * k, 2.0]])); q = q[0] + (q[1] - q[0]) * np.linspace(0, 1, 3)[:, None]; bar(f"mesh{k}", "trim", FRONT, q, -.015, .0014, .004, 0, prof=[(1, -1), (0, 1), (-1, -1)], mirror=True)
+    x = np.r_[0, .1, .2, .3, .38, .45, .52]; q = FRONT.flat(np.stack([x, 0 * x + y, 2.166 - .40 * x * x], 1)); ok = shapely.contains_xy(intake.buffer(.012), q[:, 0], q[:, 1]); q = q[ok]; bar(f"slat{i}", "trim", FRONT, q, np.full(len(q), -.022), .0066, .016, 0, prof=[(1, -1), (.75, 1), (-.75, 1), (-1, -1)], caps=False, face=True)
+for k in range(4): q = FRONT.flat(np.array([[.565 + .012 * k, .444 - .014 * k, 2.03], [.738, .452 - .006 * k, 1.87]])); q = q[0] + (q[1] - q[0]) * np.linspace(0, 1, 4)[:, None]; bar(f"mesh{k}", "trim", FRONT, q, -.014, .0016, .004, 0, prof=[(1, -1), (0, 1), (-1, -1)], face=True)
+for k in range(5): q = FRONT.flat(np.array([[.600 + .028 * k, .462, 2.0], [.585 + .028 * k, .380 + .010 * k, 2.0]])); q = q[0] + (q[1] - q[0]) * np.linspace(0, 1, 3)[:, None]; bar(f"mesh{k}", "trim", FRONT, q, -.015, .0014, .004, 0, prof=[(1, -1), (0, 1), (-1, -1)], face=True)
 # plain shield where the emblem sits on the real car, with an empty dark disc
 sh = rounded(Polygon(FRONT.flat(np.array([[-.050, .690, 2.09], [.050, .690, 2.09], [.052, .655, 2.10], [.036, .600, 2.12], [.010, .572, 2.135], [-.010, .572, 2.135], [-.036, .600, 2.12], [-.052, .655, 2.10]]))), .010)
 q = np.array(sh.simplify(.0012).exterior.coords)[:-1]; q = q[::-1] if Polygon(q).exterior.is_ccw is False else q; P0, N0 = on(FRONT, q, -.030); P1, N1 = on(FRONT, q, .004); c = q.mean(0); P2, _ = on(FRONT, c + (q - c) * .88, .010); P3, _ = on(FRONT, c + (q - c) * .60, .0085); V, N, F = strip([(P0, N0), (P1, N1), (P2, N1), (P3, N1)]); F = F[:, ::-1]; n = len(q); V = np.concatenate([V, P3.mean(0)[None]]); F = np.concatenate([F, np.stack([3 * n + np.arange(n), 3 * n + (np.arange(n) + 1) % n, np.full(n, 4 * n)], 1)]); side_ = F.max(1) < 2 * n; car.add("shieldside", "gap", V, F[side_], angle=28); car.add("shield", "trim", V, F[~side_], angle=28)
@@ -326,7 +339,7 @@ if __name__ == "__main__":
     for q in car.parts:                                         # the lamps: how much light each place gives off, instead of the baked shade
         n = max((k for k in LIT if q["name"].startswith(k)), key=len, default=None)
         if n: a = LIT[n](q["V"]) if callable(LIT[n]) else np.full(len(q["V"]), float(LIT[n])); q["ao"] = np.clip(a * (np.where(np.arange(len(a)) < len(a) / 2, 1, .35) if "-lip" in q["name"] else 1), .03, 1)
-    out = os.path.join(HERE, "../../../3d/saga.glb"); raw = os.path.join(tempfile.mkdtemp(), "raw.glb")
+    out = next((a for a in sys.argv[1:] if a.endswith(".glb")), os.path.join(HERE, "../../../3d/saga.glb")); raw = os.path.join(tempfile.mkdtemp(), "raw.glb")
     car.write(raw, dict(lampHead=np.round(B1 + np.array([.27, .04, 1.]) * next(t for t in np.arange(0, .2, .001) if shape.body((B1 + np.array([.27, .04, 1.]) * t)[None])[0] > 0), 3).tolist(), lampTail=np.round(REAR.lift(np.array([halves[1].centroid.coords[0]]))[0], 3).tolist(), wheelRadius=RT, wheels=[[round(c, 4) for c in w] for w in WH]))
     print("size", carkit.pack(raw, out) / 1024, "KB", round(time.time() - T0, 1), "s")
     if "--dump" in sys.argv: import pickle; pickle.dump((car.parts, WH), open(sys.argv[sys.argv.index("--dump") + 1], "wb"))      # for previews without a browser

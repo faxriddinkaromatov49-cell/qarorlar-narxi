@@ -16,13 +16,14 @@ import numpy as np
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 
-SEE_THROUGH = {"glass", "lamp-cover"}
+SEE_THROUGH = {"glass", "lamp-cover", "line"}
+LINE = .01                             # half width of the strip that carries a line (see Car.line), metres
 # plain colours for other viewers and for the preview; the site uses MATERIALS in js/stage/cars.js
 COLOURS = {"paint": (.80, .81, .80), "gloss-black": (.03, .03, .035), "trim": (.05, .055, .065), "gap": (.01, .01, .012), "seam": (.01, .01, .012), "interior": (.06, .065, .08),
            "rubber": (.04, .04, .045), "rim": (.62, .64, .67), "disc": (.35, .36, .38), "chrome": (.80, .82, .85), "lamp-bowl": (.65, .70, .77),
            "lamp-dark": (.05, .06, .07), "lamp-led": (1, .95, .85), "amber": (.80, .38, .05), "tail-red": (.40, .02, .03), "tail-led": (1, .2, .17),
            "tail-clear": (.72, .74, .77), "plate": (.95, .95, .94), "glass": (.05, .08, .12), "lamp-cover": (.05, .06, .08),
-           "lamp-lit": (.76, .79, .84), "tail-dark": (.23, .02, .03)}
+           "lamp-lit": (.76, .79, .84), "tail-dark": (.23, .02, .03), "line": (.01, .01, .012)}
 
 
 def corner_normals(V, F, angle=38.0):
@@ -82,6 +83,21 @@ class Car:
         if mirror:
             s = np.array([-1, 1, 1]); self.parts.append(dict(name=name + "-r", material=material, V=V * s, N=N * s, F=F[:, ::-1], wheel=wheel, ao=ao))
         return self
+
+    def line(self, P, N, rim=False, mirror=True, tol=.0004, far=.08):
+        """A dark line along the points P of the body, N = the normals there: a shut line, or the rim of an opening. The file holds it as a strip LINE to both sides with the
+        two sides told apart by COLOR_0; js/stage/cars.js draws it with an even width in pixels, so it never breaks into dots. Points that a straight step passes within tol are left out."""
+        P, N = np.asarray(P, float), np.asarray(N, float); keep = [0]; n = len(P)
+        while keep[-1] < n - 1:
+            a = b = keep[-1]
+            while b + 1 < n:
+                c = P[b + 1] - P[a]; l = np.linalg.norm(c); q = P[a + 1:b + 1] - P[a]
+                if b > a and (l > far or np.linalg.norm(q - np.outer(q @ c / max(l, 1e-9) ** 2, c), axis=1).max() > tol): break
+                b += 1
+            keep.append(b)
+        P, N = P[keep], N[keep]; t = np.gradient(P, axis=0) if np.linalg.norm(P[0] - P[-1]) > 1e-6 else np.gradient(np.vstack([P[-2:-1], P, P[1:2]]), axis=0)[1:-1]
+        s = np.cross(N, t); s /= np.linalg.norm(s, axis=1, keepdims=True) + 1e-12; P = P + N * .0003; m = len(P); i = np.arange(m - 1); k = (.75, .25) if rim else (1., 0.)
+        return self.add("line", "line", np.vstack([P + s * LINE, P - s * LINE]), np.concatenate([np.stack([i, m + i, i + 1], 1), np.stack([i + 1, m + i, m + i + 1], 1)]), np.vstack([N, N]), mirror=mirror, ao=np.repeat(k, m))
 
     def triangles(self): return sum(len(p["F"]) * (4 if p["wheel"] else 1) for p in self.parts)
 
