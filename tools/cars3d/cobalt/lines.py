@@ -27,7 +27,8 @@ GUTTER = on(TOP, [(.418, .580), (.353, .568), (.074, .553), (-.302, .538), (-.62
 REAR_TOP = on(TOP, [(-1.104, .543), (-1.128, .36), (-1.142, .18), (-1.146, .0)])
 REAR_SIDE = on(TOP, [(-1.104, .543), (-1.364, .586), (-1.560, .612), (-1.668, .619)])
 REAR_LOW = on(TOP, [(-1.668, .619), (-1.722, .46), (-1.762, .24), (-1.774, .0)])
-BOOT_SIDE = np.vstack([on(TOP, [(-1.668, .619), (-1.72, .640), (-1.84, .646), (-1.94, .640), (-2.00, .624)]), TAIL_L[:1]])          # the boot line ends at the upper inner corner of the lamp
+def bridge(chart, a, b, n=9): return chart.to3d(np.linspace(*chart.to2d(np.array([a, b])), n + 2)[1:-1])          # points on the body between two points
+_boot = on(TOP, [(-1.668, .619), (-1.72, .640), (-1.84, .646), (-1.93, .641), (-1.985, .634)]); BOOT_SIDE = np.vstack([_boot, bridge(BACK, _boot[-1], TAIL_L[0]), TAIL_L[:1]])          # the boot line ends at the upper inner corner of the lamp
 BONNET_SIDE = np.vstack([HEAD[:1], seen("T", [(601, 500.5), (585, 492.5), (570, 485.5), (556, 478.5), (546.5, 471), (541.5, 462), (541, 452), (543.5, 443)]), on(TOP, [(1.254, .688)])])
 BONNET_REAR = on(TOP, [(1.254, .688), (1.283, .62), (1.315, .52), (1.360, .30), (1.378, .15), (1.384, .0)])
 BONNET_FRONT = np.vstack([HEAD[i_front:i_front + 1], on(TOP, [(1.985, .518), (2.034, .362), (2.072, .161), (2.080, .0)])])

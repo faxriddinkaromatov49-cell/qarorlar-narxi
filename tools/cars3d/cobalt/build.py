@@ -15,7 +15,7 @@ under = lambda z: np.interp(z, S.zs, S._under)
 # ───────────────────────── painted skin ─────────────────────────
 class Edges:
     """What kind of edge a border point has: the nearest marked curve decides. radius, depth and dark floor of the rolled edge."""
-    KIND = dict(shut=(LIP, .013, GAP + .0016, 0), window=(.0030, .010, 0, 1), arch=(.0060, .034, 0, 0), low=(.0080, .060, 0, 1), lamp=(LIP, .020, 0, 1), hole=(.0035, .030, 0, 1), pocket=(.0045, .008, 0, 0), recess=(.0040, .018, 0, 0), flap=(LIP, .009, GAP + .0016, 1))
+    KIND = dict(shut=(LIP, .013, GAP + .0016, 1), window=(.0030, .010, 0, 1), arch=(.0060, .034, 0, 0), low=(.0080, .060, 0, 1), lamp=(LIP, .020, 0, 1), hole=(.0035, .030, 0, 1), pocket=(.0045, .008, 0, 0), recess=(.0040, .018, 0, 0), flap=(LIP, .009, GAP + .0016, 1))
     def __init__(self): self.P, self.K = [], []
     def mark(self, kind, P): self.P.append(np.asarray(P)); self.K += [kind] * len(P); return P
     def __call__(self, p):
@@ -63,7 +63,7 @@ say("side", len(dense))
 # roof, bonnet, boot lid
 dense += skin(TOP, mirror_closed(TOP, L.SCREEN_TOP[::-1], L.GUTTER, L.REAR_TOP), h=.022, fine=1.25)
 dense += skin(FRONT, mirror_closed(FRONT, L.BONNET_FRONT[::-1], L.HEAD_TOP[::-1], L.BONNET_SIDE, L.BONNET_REAR), h=.016)
-dense += skin(BACK, mirror_closed(BACK, L.REAR_LOW[::-1], L.BOOT_SIDE, L.TAIL_IN[::-1], L.BOOT_LOW), h=.013)
+dense += skin(BACK, mirror_closed(BACK, L.REAR_LOW[::-1], L.BOOT_SIDE, L.TAIL_IN[::-1], L.BOOT_LOW), h=.011, fine=.72)
 say("roof, bonnet, boot")
 # bumpers
 t = np.linspace(2.3, 1.45, 60); edge = NOSE.to3d(np.stack([np.linspace(1.15, 0, 60), np.interp(np.linspace(1.15, 0, 60), [0, .8, 1.15], [under(2.2) + .012, under(1.9) + .012, under(1.6) + .012])], 1)); EDGE.mark("low", edge)
@@ -82,7 +82,7 @@ bump_r = mirror_closed(TAIL, L.BOOT_LOW[::-1], L.TAIL_LOW[::-1], L.TAIL_BUMPER, 
 PLATE = smooth([(-.30, .589), (.462, .589, "c"), (.448, .560), (.395, .452), (.372, .424), (.330, .412), (.20, .408), (-.30, .408)], .01); recess = EDGE.mark("recess", STERN.to3d(PLATE))
 dense += skin(TAIL, bump_r, [arch_in(TAIL, S.AXLE_R), Polygon(TAIL.to2d(recess)).buffer(.004)], TAIL.to2d(SIDE.to3d(offsets(S.AXLE_R, (.018, .030, .045, .062)))), h=.012, fine=1.2)
 say("rear bumper", sum(len(d[2]) for d in dense), "dense triangles")
-TOL, ANG, EDG = .0012, .056, .0014                                                   # limits of the reduction: metres, radians, metres
+TOL, ANG, EDG = .0009, .036, .0014                                                   # limits of the reduction: metres, radians, metres
 thin = lambda ds: [reduce(V, N, F, TOL * f, ANG * f, EDG * f) for V, N, F, f in ds]; panels = thin(dense); say("reduced to", sum(len(p[2]) for p in panels), [len(p[2]) for p in panels])
 def with_flap(V, N, F):
     """The finished left side panel with the opening for the fuel flap cut in: only the triangles that the flap touches are replaced, so both sides of the car stay equal elsewhere."""
