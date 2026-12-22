@@ -10,14 +10,15 @@
  *            lamps     { head: Vector3, tail: Vector3 }  the lamp centres on the +X side
  *            roll(dz)  turn the wheels for a move of dz metres along the car's own forward axis
  *            setGlow(k)       0..1 strength of head and tail lamps, their glare and the light pool
- *            setPaint(css, shine) }  repaint this one car; shine = strength of the reflections on the paint
+ *            setPaint(css, shine, flake) }  repaint this one car; shine = strength of the reflections on the paint,
+ *                             flake = how much of the light round the car the paint gives back in its own colour
  * loadLite() → Promise<{ geometry, size }>   one low-detail sedan for crowds (InstancedMesh), see "crowds" below
  * MATERIALS                              the look of every named material, shared by both cars
  *
  * ── the .glb contract (tools/cars3d/SPEC.md) ─────────────────────────────────────────────────────────
  * Real metres, nose +Z, ground y = 0. Every mesh has a material NAMED after a key of MATERIALS; its own glTF colours
  * are ignored. COLOR_0 (optional) is baked ambient occlusion, 0..1 in every channel; it also scales the light a lamp part gives off, so
- * a lamp can be bright round its bulb and darker toward its edges. The body meshes hang under the
+ * a lamp can be bright round its bulb and darker toward its edges; on a `line` it tells the two sides apart. The body meshes hang under the
  * node `car` (or the scene root); its extras may give { lampHead: [x,y,z], lampTail: [x,y,z], wheelRadius }: the middle of the lens
  * surface of the +X lamp, where its glare is drawn.
  * Wheels: either one mesh node `wheel` (axle along X, outer face toward +X, centre at the origin) with
@@ -40,7 +41,7 @@ export const MATERIALS = {
   "gloss-black":  { color: "#07080a", rough: 0.35, metal: 0.00, coat: 1.0, env: 1.50 },   // mirror caps, pillar trims
   trim:           { color: "#0c0e12", rough: 0.58, metal: 0.00, coat: 0.0, env: 0.80 },   // matte plastic: grille slats, lower bumper, wipers
   gap:            { color: "#030406", rough: 0.95, metal: 0.00, coat: 0.0, env: 0.15 },   // wheel wells, openings, everything deep
-  seam:           { color: "#030406", rough: 0.95, metal: 0.00, coat: 0.0, env: 0.15, thin: true },   // the floor of the 5 mm shut lines between two panels
+  seam:           { color: "#030406", rough: 0.95, metal: 0.00, coat: 0.0, env: 0.15, thin: true },   // the floor of the 5 mm gaps round the lamps and the windows of the Saga
   interior:       { color: "#0b0d12", rough: 0.85, metal: 0.00, coat: 0.0, env: 0.50 },
   rubber:         { color: "#0b0b0d", rough: 0.92, metal: 0.00, coat: 0.0, env: 0.60 },
   rim:            { color: "#b9bec6", rough: 0.32, metal: 0.85, coat: 0.6, env: 1.20 },
@@ -61,7 +62,8 @@ export const MATERIALS = {
   "lamp-cover":   { color: "#0b0e13", rough: 0.04, metal: 0.00, coat: 1.0, env: 2.00, alpha: 0.12 }    // dark on purpose: a pale cover turns milky in the low sun
 };
 
-/* shine: strength of the reflections on the body paint (a dark colour shows them far more than white does) */
+/* shine: strength of the reflections on the body paint (a dark colour shows them far more than white does); flake: light that the paint gives back in its own colour, it keeps
+   a dark red alive where the white car needs nothing */
 const CARS = {
   cobalt: { file: "3d/cobalt.glb", paint: "#e6e8ea", shine: 1.6, flake: 0, wheelRadius: 0.317 },
   saga:   { file: "3d/saga.glb", paint: "#85061a", shine: 0.34, flake: 2.8, wheelRadius: 0.2915 }

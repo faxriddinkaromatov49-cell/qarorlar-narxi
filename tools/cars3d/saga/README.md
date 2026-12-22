@@ -28,6 +28,11 @@ Axes: nose +Z, ground y = 0, x > 0 is the car's left. Everything is modelled on 
 
 To change the silhouette edit the control points in `shape.py`; the panels follow by themselves.
 
+## Shut lines
+
+They are not cut into the metal: `line()` in `build.py` lays a strip over the closed skin (`gapside`, `gaproof`, `gaprear`, `SINK` under the panels) and the site
+draws it at least 1.5 pixels wide (SPEC, section 3). Real gaps with a dark floor (`seam`) are left only round the lamps and the windows.
+
 ## Light and shade in the lamps
 
 `LIT` in `build.py` names for every part of a lamp how much light each place gives off. The page multiplies the glow of a material with `COLOR_0`,
