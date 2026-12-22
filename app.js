@@ -1038,8 +1038,11 @@ function headerInit() {
   upd();
   /* Telefonda: pastga o'qiganda sarlavha yashirinadi, tepaga surilganda qaytadi. */
   const top = $(".top"), narrow = matchMedia("(max-width:980px)"); let lastY = scrollY;
+  /* Sahifa tepasida sarlavha shaffof (ortida sahnaning osmoni), surilishi bilan yer oladi. */
+  const ground = () => top.classList.toggle("solid", scrollY > 4);
+  addEventListener("scroll", ground, { passive: true }); ground();
   addEventListener("scroll", () => { const y = scrollY, d = y - lastY; if (Math.abs(d) < 6) return;
-    top.classList.toggle("hid", narrow.matches && d > 0 && y > 200 && !top.contains(document.activeElement)); lastY = y; }, { passive: true });
+    top.classList.toggle("hid", narrow.matches && d > 0 && y > 200 && !top.querySelector(":focus-visible")); lastY = y; }, { passive: true });
   top.addEventListener("focusin", () => top.classList.remove("hid"));
   const ids = links.map((a) => a.getAttribute("href").slice(1));
   const setActive = () => {

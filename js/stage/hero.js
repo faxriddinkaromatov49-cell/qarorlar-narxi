@@ -1,37 +1,61 @@
 /*
  * Qarorlar narxi · js/stage/hero.js · the hero stage: "36 slabs to the car".
- * Two lanes start at a white start line where the viewer stands. Left (x = -1.75): one luminous slab per
- * month of income, leading to the 3D Cobalt. Right (x = +1.75): the Malaysian months, leading to a backlit
- * board with the owner's Saga illustration. Every number and text comes from window.QN; the stage draws
- * none of its own. The page loads this module after `load` and calls mount({ el, QN, mode }).
+ * Two lanes start at a white start line where the viewer stands. Left (x = -1.75): one luminous slab per month of
+ * income, leading to the 3D Chevrolet Cobalt. Right (x = +1.75): the Malaysian months, leading to the 3D Proton Saga,
+ * in true scale. Every number and text comes from window.QN; the stage draws none of its own.
+ * The page loads this module after `load` and calls mount({ el, QN, mode }).
  *
- * Layout contract with css/hero.css: `el` (.stage) is the picture box; its sibling `.safe` is the free area
- * in which the start line, both lanes, the car and the board must stay; CSS variables on the stage give the
- * horizon (--horizon, a share of the safe height), the lens (--fov-wide, --fov-tall) and the poster crop
- * (--poster l | p, --poster-x, --poster-y), so that the first live frame equals the poster.
+ * Layout contract with css/hero.css: `el` (.stage) is the picture box, it reaches up to the top edge of the page; its
+ * sibling `.safe` is the free area in which the start line, both lanes and both cars must stay. CSS variables on the
+ * stage give the horizon (--horizon, a share of the safe height), the camera's distance to the start line in metres
+ * (--dolly-wide, --dolly-tall: farther = a longer lens = the far car looks bigger, the road flatter), the place of the
+ * vanishing point (--vanish, a share of the safe width) and the poster crop (--poster l | p, --poster-x, --poster-y),
+ * so that the first live frame equals the poster.
+ *
+ * The camera: "rest" frames a list of points by itself (restPose). The intro is one spline through a few keys
+ * (introKeysOf): the Cobalt's beauty shot = the poster, back along the road between the lanes, beside the Saga, rest.
+ * A click on a car (visit) goes to its beauty shot and back. Nothing here writes to the page.
  */
 import {
-  THREE, createStage, createDuskWorld, createSlabLane, createGroundLabels, createLightbox,
-  fitPose, lookPose, aimPose, applyPose, ease, clamp, lerp, smooth, token
+  THREE, createStage, createDuskWorld, createSlabLane, createGroundLabels,
+  fitPose, lookPose, applyPose, ease, clamp, lerp, smooth, token
 } from "./core.js";
 import { loadCar } from "./cars.js";
 
 const LANE_X = 1.75;        // lane centres (contract 3.1)
-const PITCH = 0.70;         // one slab + one gap, metres
-const GAP = 0.16;
+const PITCH = 0.58;         // one slab + one gap, metres
+const GAP = 0.13;
 const SLAB_W = 1.5;
 const Z0 = 0.35;            // the lanes begin this far behind the start line
 const CAR_GAP = 0.55;       // free asphalt between the last slab and the bumper
-const BOARD_GAP = 0.80;
-const HAZE_M = 300;         // "more than the lane shows": the car is parked this many months out, inside the haze
+const HAZE_M = 365;         // "more than the lane shows": the car is parked this many months out, inside the haze
 const HALF = 3.5;           // the rest view frames the road from -HALF to +HALF at the start line: lanes sit at 25% and 75%
-const LABEL = { w: 1.45, l: 3.9, gap: 0.2 };
+const LABEL = { w: 1.45, l: 3.6, gap: 0.2 };
 
-/* The beauty shot is also the poster. Reference frames (px) and cameras, relative to the parked car. */
+/* The Cobalt's beauty shot is also the poster. Reference frames (px) and cameras, relative to the parked car. */
 export const POSTER = {
-  l: { w: 1920, h: 860, fov: 27, eye: [3.6, 1.0, 8.6], look: [-3.2, 0.42, -2.6] },
-  p: { w: 900, h: 1500, fov: 38, eye: [5.4, 1.3, 9.4], look: [0.0, 1.55, 0.0] }
+  l: { w: 1920, h: 1010, fov: 30, eye: [3.6, 1.0, 8.6], look: [-3.2, 0.62, -2.6] },
+  p: { w: 900, h: 1700, fov: 42, eye: [5.4, 1.3, 9.4], look: [0.0, 1.75, 0.0] }
 };
+/* The Saga's own beauty shot (on a click), same frames. */
+const SAGA_SHOT = {
+  l: { fov: 30, eye: [-3.3, 1.0, 8.4], look: [-3.5, 0.62, 0.4] },
+  p: { fov: 42, eye: [-4.6, 1.3, 9.0], look: [0.0, 1.75, 0.0] }
+};
+/* The intro between the two ends. t: share of the move. eye and aim in metres: x on the road, z from the Saga's middle.
+   fov: of the visible picture height. pace: how much speed is kept while passing this key. */
+const FILM = {
+  hold: 0.30, dur: 3.35,     // seconds
+  l: [
+    { t: 0.27, eye: [-0.45, 1.05, -0.4], aim: [-0.9, 0.75, -13], fov: 34, pace: 1 },
+    { t: 0.52, eye: [-0.75, 1.20, 9.6], aim: [-0.35, 0.95, -4], fov: 31, pace: 0.62 }
+  ],
+  p: [
+    { t: 0.27, eye: [-0.50, 1.15, -0.4], aim: [-0.9, 0.95, -13], fov: 46, pace: 1 },
+    { t: 0.54, eye: [-0.95, 1.45, 10.4], aim: [0.55, 1.1, -2], fov: 40, pace: 0.62 }
+  ]
+};
+const VISIT_S = 1.25;
 
 export async function mount({ el, QN, mode }) {
   const cfg = window.QN3D || {};
@@ -43,41 +67,43 @@ export async function mount({ el, QN, mode }) {
   /* state: S is what the page says, the rest is what is on screen right now */
   let S = QN.state();
   let view = "rest";
-  let carM = 0;             // where the car stands, in months of slabs
+  let carM = 0;             // where the Cobalt stands, in months of slabs
   let litU = 0, litM = 0;   // lit slabs in each lane
-  let camK = 1;             // 0 = beauty shot, 1 = rest view
-  let lastZ = null, labelItems = [], carHalf = 2.24;
+  let film = 1;             // the intro: 0 = beauty shot, 1 = rest view
+  let visit = null, visitK = 0;   // the car being looked at closely, and how far the camera is on its way there
+  let lastZ = null, labelItems = [], cobHalf = 2.24, sagaHalf = 2.17;
   const cap = S.cap || 120;
   const targetM = (s) => (s.bad ? 0 : s.over ? HAZE_M : s.months);
-  const carZ = (m) => -(Z0 + m * PITCH + CAR_GAP + carHalf);
   const laneEnd = (m) => -(Z0 + m * PITCH);
+  const carZ = (m) => laneEnd(m) - CAR_GAP - cobHalf;
+  const sagaZ = () => laneEnd(S.monthsMY) - CAR_GAP - sagaHalf;
 
   /* test hooks (contract section 6); they exist from the start, the scene fills them in */
   const hook = hooks.hero = {
     ready: stage.ready,
     info: stage.info,
-    state: () => ({ view, months: S.months, monthsMY: S.monthsMY, carZ: built ? car.group.position.z : carZ(targetM(S)), over: S.over, bad: S.bad, moving: stage.moving(), lit: litU, litMY: litM, lang: S.lang }),
+    state: () => ({ view, visit, months: S.months, monthsMY: S.monthsMY, carZ: built ? cobalt.group.position.z : carZ(targetM(S)), over: S.over, bad: S.bad, moving: stage.moving(), lit: litU, litMY: litM, lang: S.lang }),
     manual: (on) => stage.manual(on),
     tick: (ms) => stage.tick(ms)
   };
 
-  let make;
-  try { make = await loadCar("cobalt"); } catch (e) { stage.destroy(); if (hooks.hero === hook) delete hooks.hero; throw e; }
+  let makeCobalt, makeSaga;
+  try { [makeCobalt, makeSaga] = await Promise.all([loadCar("cobalt"), loadCar("saga")]); }
+  catch (e) { stage.destroy(); if (hooks.hero === hook) delete hooks.hero; throw e; }
   if (dead) return { destroy };
 
   /* ── scene ── */
   const world = createDuskWorld(stage, { fogNear: 16, fogFar: 230, road: { start: { z: 0, w: 0.30, half: 4.3 }, dash: { len: 3, gap: 4.5, w: 0.12, x: 0, to: -1.4 } } });
-  const car = make(); scene.add(car.group); carHalf = car.size.length / 2;
+  const cobalt = makeCobalt(), saga = makeSaga({ beam: false });      // the Saga stands close: its light pool would bleach its own slabs
+  scene.add(cobalt.group, saga.group); cobHalf = cobalt.size.length / 2; sagaHalf = saga.size.length / 2;
   const laneOpts = { z0: -Z0, pitch: PITCH, gap: GAP, width: SLAB_W, max: cap, yearEvery: 12 };
   const uz = createSlabLane(Object.assign({ x: -LANE_X, color: token("--uz", "#4d97ee"), markLeft: LABEL.w + LABEL.gap + 0.12, markRight: 0.12 }, laneOpts));
   const my = createSlabLane(Object.assign({ x: LANE_X, color: token("--my", "#aab4c8"), markLeft: 0.12, markRight: LABEL.w + LABEL.gap + 0.12 }, laneOpts));
   scene.add(uz.mesh, my.mesh);
   const labels = createGroundLabels(stage, { max: 12 });
   scene.add(labels.mesh);
-  const board = createLightbox(stage, { width: 2.6, height: 1.3, legs: 0.5, image: "img/saga-960.webp" });
-  scene.add(board.group);
 
-  function placeBoard() { board.group.position.set(LANE_X, 0, laneEnd(S.monthsMY) - BOARD_GAP); }
+  function placeSaga() { saga.group.position.set(LANE_X, 0, sagaZ()); }
   function buildLabels() {
     labelItems = [];
     const add = (sign, lit, n) => {
@@ -90,10 +116,11 @@ export async function mount({ el, QN, mode }) {
     labels.set(labelItems);
   }
 
-  /* ── cameras ── */
+  /* ── the rest view ── */
   const safeEl = el.parentElement ? el.parentElement.querySelector(".safe") : null;
   const css = () => getComputedStyle(el);
   const num = (name, d) => { const v = parseFloat(css().getPropertyValue(name)); return isFinite(v) ? v : d; };
+  const kindOf = () => (css().getPropertyValue("--poster").trim() === "l" ? "l" : "p");
   function safeRect() {            // in stage pixels
     const { w, h } = stage.size;
     if (safeEl) {
@@ -104,43 +131,106 @@ export async function mount({ el, QN, mode }) {
   }
   const safeKey = () => { const s = safeRect(); return [s.l, s.t, s.r, s.b, stage.size.w, stage.size.h].map(Math.round).join(","); };
   let drawnKey = "";
-  function boxPoints(out, cx, cz, hw, hl, top) {
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) out.push(new THREE.Vector3(cx + sx * hw, 0, cz + sz * hl), new THREE.Vector3(cx + sx * hw, top, cz + sz * hl));
+  function boxPoints(out, car, z) {
+    const hw = car.size.width / 2 + 0.12, hl = car.size.length / 2 + 0.1, x = car === saga ? LANE_X : -LANE_X;
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) for (const y of [0, car.size.height + 0.12]) out.push(new THREE.Vector3(x + sx * hw, y, z + sz * hl));
   }
   function restPose(m) {
-    const { w, h } = stage.size, aspect = w / h, s = safeRect();
+    const { w, h } = stage.size, aspect = w / h, s = safeRect(), sw = s.r - s.l, sh = s.b - s.t;
     const safe = { x0: s.l / w * 2 - 1, x1: s.r / w * 2 - 1, y1: 1 - s.t / h * 2, y0: 1 - s.b / h * 2 };
-    const mm = Math.min(m, cap);
-    const wide = smooth(0.8, 1.6, (s.r - s.l) / Math.max(1, s.b - s.t));
-    const fov = lerp(num("--fov-tall", 33), num("--fov-wide", 25), wide) * lerp(1, 0.8, smooth(40, 118, mm));   // a longer lens for a longer road
-    const tv = Math.tan(fov * Math.PI / 360);
-    const hy = 1 - 2 * (s.t + num("--horizon", 0.2) * (s.b - s.t)) / h;                       // the horizon, in NDC
+    const mm = Math.min(m, cap), wide = smooth(0.8, 1.6, sw / Math.max(1, sh));
+    const dolly = lerp(num("--dolly-tall", 30), num("--dolly-wide", 20), wide) * (1 + 0.55 * smooth(40, 118, mm));   // a longer lens for a longer road
+    const tv = h / (2 * (sw / (2 * HALF)) * dolly);                                            // the start line fills the safe width from that distance
+    const hy = 1 - 2 * (s.t + num("--horizon", 0.2) * sh) / h;                               // the horizon, in NDC
     const pitch = Math.atan(hy * tv);
-    const yaw = Math.atan((safe.x0 + safe.x1) / 2 * tv * aspect * Math.cos(pitch));          // the road's vanishing point over the middle of the safe area
+    const vx = lerp(safe.x0, safe.x1, num("--vanish", 0.5));                                 // the road's vanishing point
+    const yaw = Math.atan(vx * tv * aspect * Math.cos(pitch));
     const pts = [new THREE.Vector3(-HALF, 0, 0.42), new THREE.Vector3(HALF, 0, 0.42)];         // the start line with both lane feet
-    boxPoints(pts, LANE_X, board.group.position.z, board.size.width / 2 + 0.1, 0.2, board.size.height + 0.15);
-    boxPoints(pts, -LANE_X, carZ(mm), car.size.width / 2 + 0.1, carHalf + 0.1, car.size.height + 0.2);
-    return fitPose({ points: pts, yaw: yaw * 180 / Math.PI, pitch: pitch * 180 / Math.PI, fov, aspect, safe });
+    boxPoints(pts, saga, saga.group.position.z);
+    boxPoints(pts, cobalt, carZ(mm));
+    return fitPose({ points: pts, yaw: yaw * 180 / Math.PI, pitch: pitch * 180 / Math.PI, fov: 2 * Math.atan(tv) * 180 / Math.PI, aspect, safe });
   }
+
+  /* ── close views ──
+     A shot is given for a reference frame (the poster) and cropped like CSS `background: cover` at `--poster-x --poster-y`. */
   const tmpV = new THREE.Vector3();
-  function refPose(kind) {
-    const P = POSTER[kind], c = tmpV.set(-LANE_X, 0, carZ(carM));
-    const eye = new THREE.Vector3(c.x + P.eye[0], P.eye[1], c.z + P.eye[2]), look = new THREE.Vector3(c.x + P.look[0], P.look[1], c.z + P.look[2]);
-    const ref = lookPose(eye, look, P.fov, P.w / P.h);
+  function refPose(kind, spec, x, z) {
+    const eye = new THREE.Vector3(x + spec.eye[0], spec.eye[1], z + spec.eye[2]), look = new THREE.Vector3(x + spec.look[0], spec.look[1], z + spec.look[2]);
+    const ref = lookPose(eye, look, spec.fov, POSTER[kind].w / POSTER[kind].h);
     ref.aim = eye.distanceTo(look);
     return ref;
   }
-  function beautyPose() {
-    const { w, h } = stage.size, kind = css().getPropertyValue("--poster").trim() === "l" ? "l" : "p", P = POSTER[kind];
-    const ref = refPose(kind);
-    /* the same crop as CSS `background: cover` at `background-position: --poster-x --poster-y` */
-    const sA = w / h, rA = P.w / P.h, fx = sA > rA ? 1 : sA / rA, fy = sA > rA ? rA / sA : 1;
+  function crop(ref, kind) {
+    const { w, h } = stage.size, sA = w / h, rA = POSTER[kind].w / POSTER[kind].h, fx = sA > rA ? 1 : sA / rA, fy = sA > rA ? rA / sA : 1;
     const ox = (1 - fx) * num("--poster-x", 50) / 100, oy = (1 - fy) * num("--poster-y", 50) / 100;
     const [l, r, t, b] = ref.f, nl = l + (r - l) * ox, nt = t - (t - b) * oy;
     ref.f = [nl, nl + (r - l) * fx, nt, nt - (t - b) * fy];
     return ref;
   }
+  const beautyPose = () => { const k = kindOf(); return crop(refPose(k, POSTER[k], -LANE_X, carZ(carM)), k); };
+  /* can the camera see the Cobalt from there, or does the Saga stand in between? */
+  function blocked(pose, z) {
+    const box = new THREE.Box3(new THREE.Vector3(LANE_X - saga.size.width / 2 - 0.5, 0, saga.group.position.z - sagaHalf - 0.7), new THREE.Vector3(LANE_X + saga.size.width / 2 + 0.5, 1.9, saga.group.position.z + sagaHalf + 0.7));
+    if (box.containsPoint(pose.p)) return true;
+    const ray = new THREE.Ray(), hit = new THREE.Vector3();
+    return [[-0.9, 2.2], [0.9, 2.2], [0.9, -2.2]].some(([dx, dz]) => {
+      const to = new THREE.Vector3(-LANE_X + dx, 0.7, z + dz), d = to.distanceTo(pose.p);
+      ray.origin.copy(pose.p); ray.direction.copy(to).sub(pose.p).normalize();
+      return !!ray.intersectBox(box, hit) && hit.distanceTo(pose.p) < d;
+    });
+  }
+  function visitPose(name) {
+    const k = kindOf();
+    if (name === "saga") return crop(refPose(k, SAGA_SHOT[k], LANE_X, saga.group.position.z), k);
+    const z = carZ(Math.min(carM, cap)), P = POSTER[k], a = refPose(k, P, -LANE_X, z);
+    if (!blocked(a, z)) return crop(a, k);
+    const S2 = SAGA_SHOT[k];                                   // from the other side
+    return crop(refPose(k, { fov: P.fov, eye: S2.eye, look: S2.look }, -LANE_X, z), k);
+  }
+
+  /* ── camera moves: cubic Hermite splines in time through keys { t, v: 10 numbers (eye, aim, frustum), pace } ── */
   const pose = { p: new THREE.Vector3(), q: new THREE.Quaternion(), f: [0, 0, 0, 0] };
+  const aimV = new THREE.Vector3(), upV = new THREE.Vector3(0, 1, 0), lookM = new THREE.Matrix4();
+  function keyOf(t, p, aim) {      // from a finished pose: the aim point lies `aim` metres along the view axis
+    const a = tmpV.set(0, 0, -1).applyQuaternion(p.q).multiplyScalar(aim).add(p.p);
+    return { t, v: [p.p.x, p.p.y, p.p.z, a.x, a.y, a.z, ...p.f], pace: 0 };
+  }
+  function keyAt(k, z, f) { return { t: k.t, v: [k.eye[0], k.eye[1], z + k.eye[2], k.aim[0], k.aim[1], z + k.aim[2], ...f], pace: k.pace }; }
+  function along(keys, t, out) {
+    const n = keys.length;
+    keys.forEach((k, i) => {
+      if (!k.pace || !i || i === n - 1) { k.m = k.v.map(() => 0); return; }
+      const a = keys[i - 1], b = keys[i + 1], h0 = k.t - a.t, h1 = b.t - k.t;
+      k.m = k.v.map((v, j) => k.pace * ((v - a.v[j]) / h0 * h1 + (b.v[j] - v) / h1 * h0) / (h0 + h1));
+    });
+    let i = 0; while (i < n - 2 && t > keys[i + 1].t) i++;
+    const a = keys[i], b = keys[i + 1], h = b.t - a.t, u = clamp((t - a.t) / h), u2 = u * u, u3 = u2 * u;
+    const A = 2 * u3 - 3 * u2 + 1, B = (u3 - 2 * u2 + u) * h, C = 3 * u2 - 2 * u3, D = (u3 - u2) * h;
+    const v = a.v.map((x, j) => A * x + B * a.m[j] + C * b.v[j] + D * b.m[j]);
+    out.p.set(v[0], v[1], v[2]);
+    out.q.setFromRotationMatrix(lookM.lookAt(out.p, aimV.set(v[3], v[4], v[5]), upV));
+    for (let j = 0; j < 4; j++) out.f[j] = v[6 + j];
+    return out;
+  }
+  /* a plain centred frustum with the given vertical field of view, shifted so that the road sits in the free area */
+  function frame(fov) {
+    const { w, h } = stage.size, s = safeRect(), t = Math.tan(fov * Math.PI / 360), a = w / h, cx = ((s.l + s.r) / w - 1) * t * a;
+    return [-t * a - cx, t * a - cx, t, -t];
+  }
+  const aimDepth = (p, z) => (z - p.p.z) / Math.min(tmpV.set(0, 0, -1).applyQuaternion(p.q).z, -0.2);
+  function filmPose(t, rest) {
+    const b = beautyPose(), zs = saga.group.position.z;
+    return along([keyOf(0, b, b.aim), ...FILM[kindOf()].map((k) => keyAt(k, zs, frame(k.fov))), keyOf(1, rest, aimDepth(rest, zs - 6))], t, pose);
+  }
+  function visitWay(name, t, rest) {
+    const to = visitPose(name), zs = saga.group.position.z, keys = [keyOf(0, rest, aimDepth(rest, zs - 6))];
+    if (to.p.z < zs + 1) {          // the way there leads past the Saga: go between the lanes
+      const f = rest.f.map((x, j) => (x + to.f[j]) / 2);
+      keys.push({ t: 0.6, v: [-0.45, 1.5, zs + 1.5, -1.4, 0.8, lerp(zs, carZ(Math.min(carM, cap)), 0.9), ...f], pace: 1 });
+    }
+    keys.push(keyOf(1, to, to.aim));
+    return along(keys, t, pose);
+  }
 
   /* ── one place that puts everything where the state says ── */
   function sync() {
@@ -148,20 +238,14 @@ export async function mount({ el, QN, mode }) {
     drawnKey = safeKey();
     if (view !== "intro") { litU = Math.min(carM, cap); litM = Math.min(S.monthsMY, cap); }
     const z = carZ(carM);
-    if (lastZ !== null && z !== lastZ) car.roll(z - lastZ);
+    if (lastZ !== null && z !== lastZ) cobalt.roll(z - lastZ);
     lastZ = z;
-    car.group.position.set(-LANE_X, 0, z);
+    cobalt.group.position.set(-LANE_X, 0, z);
     uz.set({ count: litU, from: 0, to: litU, tail: smooth(cap + 1, cap + 16, carM) });
     my.set({ count: litM, from: 0, to: litM, tail: 0 });
     labelItems.forEach((it, i) => labels.setAlpha(i, clamp(((it.lit === "u" ? litU : litM) - (it.k * 12 - 1.2)) / 1.2) * 0.92));
     const rest = restPose(carM);
-    if (camK >= 1) applyPose(camera, rest);
-    else {
-      /* the pull-back keeps aiming at the car's depth, so the car never leaves the frame, and rises over the board instead of brushing it */
-      const b = beautyPose(), fz = tmpV.set(0, 0, -1).applyQuaternion(rest.q).z;
-      aimPose(pose, b, rest, camK, b.aim, (z - rest.p.z) / Math.min(fz, -0.2), Math.sin(Math.PI * camK) * 1.6);
-      applyPose(camera, pose);
-    }
+    applyPose(camera, film < 1 ? filmPose(film, rest) : visit && visitK > 0 ? visitWay(visit, visitK, rest) : rest);
   }
   stage.onUpdate(sync);
   let ro = null;
@@ -175,53 +259,92 @@ export async function mount({ el, QN, mode }) {
     stage.tween({ key: "drive", dur: clamp(520 + span * 34, 700, 2300), ease: ease.inOut, update: (k) => { carM = lerp(from, to, k); } });
   }
   function toRest() {            // a cut: everything in its final place
-    stage.finishTweens(); view = "rest"; camK = 1; carM = targetM(S); stage.invalidate();
+    stage.finishTweens(); view = "rest"; film = 1; visit = null; visitK = 0; carM = targetM(S); stage.invalidate();
   }
   function intro() {
-    view = "intro"; camK = 0; litU = 0; litM = 0; carM = targetM(S);
-    const tu = Math.min(carM, cap), tm = Math.min(S.monthsMY, cap), run = 2050;
-    stage.tween({ key: "cam", delay: 380, dur: 2500, ease: ease.inOut, update: (k) => { camK = k; }, done: () => { view = "rest"; } });
-    stage.tween({ key: "litU", delay: 820, dur: run, ease: ease.inOutSine, update: (k) => { litU = tu * k; } });
-    stage.tween({ key: "litM", delay: 820, dur: Math.max(500, run * Math.min(1, tm / Math.max(tu, 1))), ease: ease.inOutSine, update: (k) => { litM = tm * k; } });
+    const tu = Math.min(carM, cap), tm = Math.min(S.monthsMY, cap), t0 = FILM.hold * 1000, T = FILM.dur * 1000;
+    const litAt = t0 + T * 0.40, run = t0 + T * 0.97 - litAt;      // both lanes light up at the same pace: eight slabs are soon done, the others go on and on
+    view = "intro"; film = 0; litU = 0; litM = 0; carM = targetM(S);
+    stage.tween({ key: "cam", delay: t0, dur: T, ease: ease.linear, update: (k) => { film = k; }, done: () => { view = "rest"; film = 1; } });
+    stage.tween({ key: "litU", delay: litAt, dur: run, ease: ease.inOutSine, update: (k) => { litU = tu * k; litM = Math.min(tm, litU); } });
   }
+  function goTo(name) {
+    const from = visitK, to = name ? 1 : 0;
+    if (name) { if (visit && visit !== name) { visitK = 0; } visit = name; }
+    stage.tween({ key: "visit", dur: VISIT_S * 1000 * (name ? 1 : 0.85), ease: ease.linear, update: (k) => { visitK = lerp(name ? visitK && from : from, to, k); }, done: () => { if (!to) visit = null; } });
+  }
+  const leave = () => { if (visit && visitK > 0) goTo(null); };
+
+  /* ── input ── */
   const introKeys = ["pointerdown", "keydown", "wheel", "touchstart", "input", "scroll"];
-  const skipIntro = () => { if (view === "intro") toRest(); };
+  let skipped = 0;
+  const skipIntro = () => { if (view === "intro") { skipped = performance.now(); toRest(); } };
   introKeys.forEach((t) => window.addEventListener(t, skipIntro, { passive: true, capture: true }));
-  const onCalc = (e) => { S = e.detail || QN.state(); if (view === "intro") toRest(); else drive(); };
+  const onCalc = (e) => { S = e.detail || QN.state(); if (view === "intro") toRest(); else { leave(); drive(); } };
   const onLang = () => { S = QN.state(); buildLabels(); if (view === "intro") toRest(); else stage.invalidate(); };
   document.addEventListener("qn:calc", onCalc);
   document.addEventListener("qn:lang", onLang);
 
+  /* a car under the pointer */
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), carBox = new THREE.Box3();
+  function carAt(e) {
+    const r = stage.canvas.getBoundingClientRect(); if (!r.width) return null;
+    ndc.set((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2);
+    ray.setFromCamera(ndc, camera);
+    let best = null, d = Infinity;
+    [cobalt, saga].forEach((c) => {
+      const p = c.group.position, far = camera.position.distanceTo(p) * 0.004;      // a small far car gets a little more room
+      if (c === cobalt && (S.over || S.bad)) return;
+      carBox.min.set(p.x - c.size.width / 2 - far, 0, p.z - c.size.length / 2); carBox.max.set(p.x + c.size.width / 2 + far, c.size.height + far, p.z + c.size.length / 2);
+      const hit = ray.ray.intersectBox(carBox, tmpV);
+      if (hit && hit.distanceTo(camera.position) < d) { d = hit.distanceTo(camera.position); best = c.name; }
+    });
+    return best;
+  }
+  const onMove = (e) => { if (e.pointerType === "mouse") stage.canvas.style.cursor = view !== "rest" ? "" : visitK > 0 ? "zoom-out" : carAt(e) ? "pointer" : ""; };
+  const onClick = (e) => {
+    if (view !== "rest" || performance.now() - skipped < 500) return;
+    if (visit) { leave(); return; }
+    const name = carAt(e); if (name) { goTo(name); stage.canvas.style.cursor = "zoom-out"; }
+  };
+  const onKey = (e) => { if (e.key === "Escape") leave(); };
+  stage.canvas.addEventListener("pointermove", onMove);
+  stage.canvas.addEventListener("click", onClick);
+  window.addEventListener("keydown", onKey);
+  window.addEventListener("scroll", leave, { passive: true });
+
   /* ── first frame: the beauty shot (equal to the poster), then the one orchestrated move ── */
   S = QN.state();
-  placeBoard(); buildLabels();
+  placeSaga(); buildLabels();
   carM = targetM(S); built = true;
   const playIntro = !stage.still && !S.bad && !S.over;
-  if (playIntro) { view = "intro"; camK = 0; litU = 0; litM = 0; }
+  if (playIntro) { view = "intro"; film = 0; litU = 0; litM = 0; }
   stage.drawNow();
   if (playIntro) intro();
 
-  /* two tool hooks: show("beauty" | "rest") cuts to a view; poster(kind) returns the beauty frame at poster size */
+  /* tool hooks: show("beauty" | "rest" | "cobalt" | "saga") cuts to a view; poster(kind) returns the beauty frame at poster size */
   hook.show = (v) => {
-    stage.finishTweens();
-    if (v === "beauty") { view = "intro"; camK = 0; litU = 0; litM = 0; } else { view = "rest"; camK = 1; }
+    stage.finishTweens(); visit = null; visitK = 0; view = "rest"; film = 1;
+    if (v === "beauty") { view = "intro"; film = 0; litU = 0; litM = 0; }
+    if (v === "cobalt" || v === "saga") { visit = v; visitK = 1; }
     carM = targetM(S); stage.tick(0);
   };
   hook.poster = (kind, type = "image/webp", quality = 0.84) => {
-    const P = POSTER[kind], r = stage.renderer, keep = { view, camK, litU, litM };
-    stage.finishTweens(); view = "intro"; camK = 0; litU = 0; litM = 0; carM = targetM(S); sync();
-    applyPose(camera, refPose(kind));
+    const P = POSTER[kind], r = stage.renderer, keep = { view, film, litU, litM, visit, visitK };
+    stage.finishTweens(); view = "intro"; film = 0; litU = 0; litM = 0; carM = targetM(S); sync();
+    applyPose(camera, refPose(kind, P, -LANE_X, carZ(carM)));
     r.setPixelRatio(1); r.setSize(P.w, P.h, false); r.render(scene, camera);
     const url = stage.canvas.toDataURL(type, quality);
     r.setPixelRatio(stage.size.dpr); r.setSize(stage.size.w, stage.size.h, false);
-    ({ view, camK, litU, litM } = keep); stage.tick(0);
+    ({ view, film, litU, litM, visit, visitK } = keep); stage.tick(0);
     return url;
   };
-  hook.dev = { stage, world, car, uz, my, labels, board, sync, THREE };
+  hook.dev = { stage, world, cobalt, saga, uz, my, labels, sync, THREE, FILM, POSTER, SAGA_SHOT };
 
   function destroy() {
     if (dead) return; dead = true;
     introKeys.forEach((t) => window.removeEventListener(t, skipIntro, { capture: true }));
+    window.removeEventListener("keydown", onKey); window.removeEventListener("scroll", leave);
     document.removeEventListener("qn:calc", onCalc); document.removeEventListener("qn:lang", onLang);
     if (ro) ro.disconnect();
     if (built) world.dispose();
