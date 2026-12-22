@@ -247,13 +247,14 @@
 .tl-row{scroll-margin-top:44px}      /* yillar qatori balandligi; sarlavha joyini html scroll-padding beradi */
 .tl-top{position:relative;display:grid;grid-template-columns:var(--th) var(--nm) minmax(0,1fr) var(--pl) var(--ch);column-gap:var(--g);align-items:center;height:var(--rowh)}
 .tl-th{align-self:stretch;min-height:0}
+.tl-track{grid-area:1/3}
+.tl-n{grid-area:1/4}
+.chev{grid-area:1/5}
 .tl-th img{width:100%;height:100%;object-fit:cover}
 .tl-name{font-size:var(--t-body);font-weight:600;line-height:1.2;text-wrap:balance}
-/* Butun qator bosiladi: tugma qaror nomida, bosish maydoni qator bo'ylab. */
-.tl-btn{padding:0;border:0;background:none;text-align:left;font-weight:600;line-height:inherit;cursor:pointer}
-.tl-btn::after{content:"";position:absolute;inset:0;z-index:3}
-.tl-btn:focus-visible{outline:none}
-.tl-btn:focus-visible::after{outline:3px solid var(--chiziq);outline-offset:-1px;border-radius:2px}
+/* Butun qator bosiladi: tugma qatorning o'zi, qaror nomi uning ichida nom ustuni ustida turadi. */
+.tl-btn{--pt:0px;--pb:0px;--l:calc(var(--th) + var(--g));--r:calc(100% - var(--lx) + var(--g));position:absolute;inset:0;z-index:3;display:flex;align-items:center;width:100%;padding:var(--pt) var(--r) var(--pb) var(--l);border:0;background:none;text-align:left;font-weight:600;line-height:inherit;cursor:pointer}
+.tl-btn:focus-visible{outline:3px solid var(--chiziq);outline-offset:-1px;border-radius:2px}
 .tl-track{position:relative;align-self:stretch}
 .rail{position:absolute;inset:0 var(--in)}
 /* Yo'laklar orasida uzuq oq chiziq, taxtada ingichka chiziq */
@@ -294,8 +295,8 @@ html[lang=en] .dc-n span:last-child{min-width:2.4em}      /* YEARS va YEARS SO F
 /* Ochilgan qator: tungi oyna, tepasida o'z yo'lagi. Kichik rasm o'rnini nom egallaydi, rasmning o'zi pastda katta. Sariq chiziq oynaning ortidan o'tadi. */
 .tl-row.is-on .tl-top{background:linear-gradient(var(--osmon-1),var(--osmon-1)) 0 0/var(--lx) 100% no-repeat,linear-gradient(var(--osmon-1),var(--osmon-1)) 100% 0/var(--rx) 100% no-repeat}
 .tl-row.is-on .tl-th{display:none}
-.tl-row.is-on .tl-name{grid-column:1/3;padding-left:var(--s5);font-family:var(--f-c);font-size:var(--t-h3);font-weight:800;line-height:1}
-.tl-row.is-on .tl-btn{font-weight:800}
+.tl-row.is-on .tl-name{font-family:var(--f-c);font-size:var(--t-h3);font-weight:800;line-height:1}
+.tl-row.is-on .tl-btn{--l:var(--s5);font-weight:800}
 .tl-card{position:relative;z-index:2;display:grid;grid-template-columns:30rem repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,auto) 1fr;column-gap:var(--s6);background:var(--osmon-1);font-size:var(--t-ui);line-height:1.5;animation:ochil .22s var(--ease)}
 .tl-pic{grid-area:1/1/5/2}
 .tl-pic img{width:100%;aspect-ratio:3/2;object-fit:cover}
@@ -344,14 +345,14 @@ html[lang=en] .dc-n span:last-child{min-width:2.4em}      /* YEARS va YEARS SO F
   .tl-row{scroll-margin-top:38px}
   .tl-top{grid-template-columns:var(--th) minmax(0,1fr) var(--pl) var(--ch);grid-template-rows:var(--rowh) 44px;row-gap:8px;height:auto;padding-top:10px}
   .tl-th{grid-area:1/1;align-self:center}
-  .tl-name{grid-area:1/2;justify-self:start;max-width:calc((100vw - 2*var(--pad))*.72 - var(--th) - 2*var(--g))}
+  .tl-btn{--pt:10px;--pb:52px;--r:calc(100% - var(--x16) + var(--g))}      /* 52 px: pastdagi yo'lak va oraliq */
   .tl-n{grid-area:1/3}
   .chev{grid-area:1/4}
   .tl-track{grid-area:2/1/3/-1;background:var(--asfalt)}
   .tl-row+.tl-row .tl-track::before{display:none}
   .tl-row+.tl-row .tl-top::before{top:0;height:var(--bw);background:var(--osmon-4)}
   .tl-row.is-on .tl-top{background:var(--osmon-1)}
-  .tl-row.is-on .tl-name{grid-area:1/1/2/3;max-width:calc((100vw - 2*var(--pad))*.72 - var(--g));padding-left:var(--s4)}
+  .tl-row.is-on .tl-btn{--l:var(--s4)}
   .rail>:is(.mk.d,.bar,.pre){top:31px}
   .yl{top:6px}
   .tl-card{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:none;gap:0 var(--s5)}
@@ -367,11 +368,12 @@ html[lang=en] .dc-n span:last-child{min-width:2.4em}      /* YEARS va YEARS SO F
 @media (max-width:640px){
   .tl{--th:84px;--g:10px;--in:8px;--bp:13px;--rowh:58px;--pl:71px;--ch:19px;--mk:11px;margin-inline:calc(6px - var(--pad));padding-top:18px;box-shadow:inset 0 0 0 5px var(--osmon-3),inset 0 0 0 6.5px var(--belgi)}
   .tl-top{column-gap:6px;row-gap:6px;padding-top:7px}
-  .tl-name{margin-left:3px}
+  .tl-btn{--pt:7px;--pb:50px;--l:calc(var(--th) + 9px)}
   .bar{height:13px}
   .bar.open::after{border-width:7px 0 7px 8px}
   .tl-name{font-size:var(--t-ui)}
-  .tl-row.is-on .tl-name{font-size:var(--t-lead);padding-left:var(--s3)}
+  .tl-row.is-on .tl-name{font-size:var(--t-lead)}
+  .tl-row.is-on .tl-btn{--l:var(--s3)}
   /* ikki qatorli raqam belgisi: so'z tepada, son pastda */
   .dc-n{display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:1px .28em;min-height:58px;padding:.35em 0 .25em}
   html[lang=en] .dc-n span:last-child{min-width:0}
@@ -387,10 +389,11 @@ html[lang=en] .dc-n span:last-child{min-width:2.4em}      /* YEARS va YEARS SO F
 @media (max-width:379px){      /* juda tor telefon: ochish belgisi nom yonida, raqam belgisi chiziqning o'ng tomonida butun qoladi */
   .tl{--th:66px;--pl:72px}
   .tl-top{grid-template-columns:var(--th) minmax(0,1fr) var(--pl);column-gap:6px}
-  .tl-name{max-width:calc((100vw - 38px)*.72 - var(--th) - 12px)}
+  .tl-btn{--r:calc(100% - var(--x16) + 6px)}
+  .dc-n b{font-size:1.625rem}
   .chev{grid-area:1/1;align-self:end;justify-self:end;width:8px;height:8px;margin:0 5px 8px 0;translate:0 0}
   .tl-row.is-on .chev{align-self:center;justify-self:start;width:10px;height:10px;margin:0 0 0 11px;translate:0 3px}
-  .tl-row.is-on .tl-name{padding-left:28px}
+  .tl-row.is-on .tl-btn{--l:28px}
 }
 .tl-rest{margin:var(--s4) 0 0;color:var(--ink-2);font-size:var(--t-ui)}
 .dc-credit{margin-top:var(--s3)}
@@ -614,9 +617,27 @@ html.try3d:not(.no3d-road) .tl-2016{display:none}
   .bar-track,.tl-rows,.tl-rows::after,.tl-track,.tl-axis,.kbar,.bar,.kf-n,.dc-n,.mk{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .bar-track,.tl-track{--ink-2:#b8c0d6;color:#f2f3f7}
   .panel,.caveat,.tl-row{break-inside:avoid}
-  /* qog'ozda hamma qator ochiq */
+  /* qog'ozda hamma qator ochiq: rasm chapda kichik, matn yonida, bir betga ikki qator sig'adi */
   .tl-card[hidden]{display:grid!important}
+  .tl-card{grid-template-columns:14rem repeat(2,minmax(0,1fr));grid-template-rows:none;gap:0 var(--s4);font-size:var(--t-note);line-height:1.35;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .tl-card>*{margin-inline:0!important}
+  .tl-card .tl-pic{grid-area:1/1/5/2;margin-top:var(--s3)}
+  .tl-card .tl-chips{grid-area:1/1/5/2;margin-top:calc(14rem*2/3 + var(--s3))}
+  .tl-what,.tl-say,.tl-notes{grid-column:2/4}
+  .tl-what{grid-row:1;margin-block:var(--s3) var(--s2)}
+  .tl-harm{grid-area:2/2;margin-block:0}
+  .tl-act{grid-area:2/3;margin-block:0}
+  .tl-say{grid-row:3}
+  .tl-notes{grid-row:4}
+  .tl-card .tl-help{grid-area:5/1/6/-1;margin-top:var(--s2);padding:var(--s2) 0;line-height:1.3}
   .tl-axis{position:static}
-  .tl-key .mk{box-shadow:inset 0 0 0 1px var(--asfalt)}
+  .tl-track{--ink:#f2f3f7}
+  /* oq belgilar oq qog'ozda ham ko'rinsin; sariq chiziq faqat yo'laklarda, bo'sh joyda emas */
+  :is(.tl-key,.tl-card) .mk{box-shadow:inset 0 0 0 1px var(--asfalt)}
+  .dc-n.soft{color:var(--asfalt);box-shadow:inset 0 0 0 1.5px var(--asfalt)}
+  .chip.yes::before{border-color:var(--ink)}
+  .ns-fork{stroke:var(--asfalt)}
+  .tl-rows::after{display:none}
+  .tl-track::after{content:"";position:absolute;inset-block:0;left:calc(var(--in) + (100% - 2*var(--in))*.72222);width:3px;translate:-2px 0;background:var(--chiziq);-webkit-print-color-adjust:exact;print-color-adjust:exact}
   details>*,.tl-card{animation:none!important}
 }
