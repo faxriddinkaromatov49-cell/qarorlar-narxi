@@ -1,15 +1,17 @@
 #!/usr/bin/env node
 /*
  * Qarorlar narxi · tools/stage/road_check.js · does the time road show what the page says?
- *   python3 -m http.server 8304 &   then   node tools/stage/road_check.js [--port 8304]
+ *   python3 -m http.server 8304 &   then   node tools/stage/road_check.js [--port 8304] [--only 1,1b,2,3,4]
  * For every decision, in both languages: state() equals QN.delay(), the number of lit slabs equals the years the card counts,
- * the caption equals the card. Then: keyboard, the link to the card, first drive, slabs behind the nose, wheels that roll,
+ * the caption equals the card. At six sizes: the bumper stands at the line of the end year, no sign or post covers the car, no sign or word covers another,
+ * the words of the yellow line and of the open decisions are there, every year is in the picture, scene, caption and buttons fit one screen. Then: keyboard, the link to the card, first drive, slabs behind the nose, wheels that roll,
  * reduced motion, 3D off, a stage that fails, mount → destroy → mount, graphics contexts, idle frames, budget.
  */
 const { chromium } = require("playwright");
 const arg = (n, d) => { const i = process.argv.indexOf("--" + n); return i > 0 ? process.argv[i + 1] : d; };
 const base = `http://localhost:${arg("port", "8304")}/index.html`;
 const GL = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"];
+const only = arg("only", ""), part = (k) => !only || only.split(",").includes(k);
 let bad = 0;
 const ok = (name, pass, info = "") => { if (!pass) bad++; console.log(`${pass ? "PASS" : "FAIL"}  ${name}${info ? "  " + info : ""}`); };
 
@@ -34,7 +36,7 @@ const toRoad = async (page) => {
   const browser = await chromium.launch({ args: GL });
 
   /* 1. ten decisions, two languages, two sizes */
-  for (const [w, h] of [[1280, 800], [390, 844]]) {
+  if (part("1")) for (const [w, h] of [[1280, 800], [390, 844]]) {
     const page = await open(browser, "?3d=force&clock=manual", w, h); await toRoad(page);
     for (const lang of ["uz", "en"]) {
       await page.click(`.lang button[data-lang="${lang}"]`); await page.waitForTimeout(150); await toRoad(page);
@@ -66,8 +68,54 @@ const toRoad = async (page) => {
     await page.close();
   }
 
+  /* 1b. what the picture shows, measured in px: ten decisions, two languages, six sizes */
+  if (part("1b")) for (const [w, h] of [[1440, 820], [1280, 800], [1024, 768], [768, 1024], [390, 844], [844, 390]]) {
+    const page = await open(browser, "?3d=force&clock=manual", w, h, w < 700 || h < 500 ? { isMobile: true, hasTouch: true } : {}); await toRoad(page);
+    for (const lang of ["uz", "en"]) {
+      await page.click(`.lang button[data-lang="${lang}"]`); await page.waitForTimeout(150); await toRoad(page);
+      const m = await page.evaluate(() => {
+        const S = window.__qnStage.road, out = [], k = QN.t("tl"), worst = { stop: 0, guide: 0, cover: 0 };
+        const hit = (a, b) => Math.max(0, Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0)) * Math.max(0, Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0)), area = (a) => (a.x1 - a.x0) * (a.y1 - a.y0);
+        const near = (p, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy))); return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy); };
+        const inside = (poly, x, y) => poly.every((a, i) => { const b = poly[(i + 1) % poly.length]; return (b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0]) >= 0; });
+        const share = (box, poly) => { let n = 0; for (let i = 0; i <= 20; i++) for (let j = 0; j <= 20; j++) if (inside(poly, box.x0 + (box.x1 - box.x0) * i / 20, box.y0 + (box.y1 - box.y0) * j / 20)) n++; return n / 441; };
+        QN.delay().forEach((r) => {
+          document.querySelector(`.tr-pick button[data-id="${r.id}"]`).click(); S.tick(3000); S.tick(4000);
+          const L = S.look(), no = (t) => out.push(r.id + ": " + t), wide = L.kind === "l", signs = [L.signE, L.signR].filter(Boolean), words = Object.values(L.words);
+          /* the bumper and the line of the end year: every point of the car's front edge against the line, and the outermost point of the car against the line at its height */
+          const stop = Math.min(...L.bumper.map((p) => Math.min(near(p, L.lineEnd[0], L.lineEnd[1]), near(p, L.lineEnd[1], L.lineEnd[2])))); worst.stop = Math.max(worst.stop, stop);
+          if (stop > 12) no(`bumper ${stop.toFixed(1)} px from the line of ${r.end}`);
+          if (wide) { const tip = L.car.reduce((a, b) => (b[0] > a[0] ? b : a)), gap = Math.abs(tip[0] - L.lineEnd[1][0]); worst.tip = Math.max(worst.tip || 0, gap); if (gap > 12) no(`the car's tip is ${gap.toFixed(1)} px beside the line`); }
+          /* signs: a post or a face in front of the car would cover it */
+          signs.forEach((s) => { const front = s.depth < L.carDepth, post = { x0: s.foot[0] - 2, x1: s.foot[0] + 2, y0: s.box.y1, y1: s.foot[1] };
+            const c = front ? share(s.box, L.car) * area(s.box) : 0; worst.cover = Math.max(worst.cover, c); if (c > 0) no("a sign covers the car"); if (front && post.y1 > post.y0 && share(post, L.car) > 0) no("a post crosses the car");
+            if (wide && front) no("a sign stands in front of the car"); if (s.turned > 0.01) no("a sign is turned away at rest"); if (s.box.x0 < 0 || s.box.x1 > L.w || s.box.y0 < 0) no("a sign is cut by the edge"); });
+          if (signs.length === 2 && hit(signs[0].box, signs[1].box) > 0) no("a sign covers a sign");
+          /* words: visible, in the picture, on nothing */
+          words.forEach((a, i) => { if (a.on < 0.99) no(`"${a.text}" is not visible`); if (a.x0 < 0 || a.x1 > L.w || a.y0 < 0 || a.y1 > L.h) no(`"${a.text}" leaves the picture`); if (share(a, L.car) > 0) no(`"${a.text}" lies on the car`);
+            signs.forEach((s) => { if (hit(a, s.box) > 0) no(`"${a.text}" lies on a sign`); }); words.forEach((b, j) => { if (j > i && hit(a, b) > 0) no(`"${a.text}" lies on "${b.text}"`); }); L.stencils.forEach((s) => { if (s.shown && hit(a, s.box) > 0) no(`"${a.text}" lies on ${s.y}`); }); });
+          if (L.words.G.text !== k.guide || L.words.E.text !== k.keyE || L.words.R.text !== (r.open ? k.keyOpen : r.noAct ? k.keyNoAct : k.keyR)) no("a word is not the word of the page");
+          const g = L.words.G, d = Math.min(...L.guide.map((p) => Math.hypot(Math.max(g.x0 - p[0], 0, p[0] - g.x1), Math.max(g.y0 - p[1], 0, p[1] - g.y1)))); worst.guide = Math.max(worst.guide, d); if (d > 14) no(`the words of ${QN.tl.guide} hang ${d.toFixed(0)} px from the yellow line`);
+          if (r.open) { const o = L.words.R, e = Math.min(...L.arrows.map((p) => Math.hypot(Math.max(o.x0 - p[0], 0, p[0] - o.x1), Math.max(o.y0 - p[1], 0, p[1] - o.y1)))); worst.open = Math.max(worst.open || 0, e); if (e > 90) no(`"${o.text}" stands ${e.toFixed(0)} px from the arrows`);
+            if (wide && L.car.reduce((a, b) => Math.max(a, b[0]), 0) < L.lineE[1][0]) no("the car stands before the first report"); }
+          if (wide) { L.years.flat().concat(L.stencils.flatMap((s) => [[s.box.x0], [s.box.x1]])).forEach((p) => { if (p[0] < 0 || p[0] > L.w) no("a year lies outside the picture"); }); if (L.stencils.some((s) => !s.shown)) no("a painted year is hidden"); }
+        });
+        const sec = document.querySelector("#qarorlar").getBoundingClientRect().top, top = document.querySelector("header.top").offsetHeight, end = document.querySelector(".tr-pick").getBoundingClientRect().bottom - sec, cap = document.querySelector(".tr-cap").getBoundingClientRect().bottom - sec, st = document.querySelector("#stage-road").getBoundingClientRect().top - sec;
+        return { out: [...new Set(out)], worst, end: Math.round(end), cap: Math.round(cap - st), top, line: document.querySelector(".road-ui .road-2016").textContent === QN.t("tl_2016") && document.querySelector(".road-ui .road-key").textContent === QN.t("troad_key") };
+      });
+      const n = (v) => (v || 0).toFixed(1);
+      ok(`${w}x${h} ${lang}: stop, signs, words, years`, !m.out.length, m.out.length ? m.out.slice(0, 12).join("; ") : `bumper to line at most ${n(m.worst.stop)} px${m.worst.tip != null ? ", tip " + n(m.worst.tip) : ""}, words of the yellow line at most ${n(m.worst.guide)} px from it, "${lang === "uz" ? "hali bekor qilinmagan" : "not yet repealed"}" at most ${n(m.worst.open)} px from the arrows`);
+      const room = w < 700 ? h : h - m.top;      // on phones the page's header hides while one scrolls down
+      if (h > 500 && w >= 1000 || w < 700) ok(`${w}x${h} ${lang}: scene, caption and buttons on one screen`, m.end <= room, `${m.end} of ${room} px`);
+      if (h < 500) ok(`${w}x${h} ${lang}: scene and caption on one screen`, m.cap <= h, `${m.cap} of ${h} px`);
+      ok(`${w}x${h} ${lang}: the reading key and the sentence of the yellow line stand under the scene`, m.line);
+    }
+    ok(`${w}x${h}: no errors`, !page.logs.length, page.logs.join(" | "));
+    await page.close();
+  }
+
   /* 2. first choice, first drive, slabs behind the nose, wheels */
-  {
+  if (part("2")) {
     const page = await open(browser, "?3d=force&clock=manual"); await toRoad(page);
     const first = await page.evaluate(() => { const s = window.__qnStage.road.state(), closed = QN.delay().filter((r) => !r.open && !r.noAct); return { s, best: Math.max(...closed.map((r) => r.end - r.E)) }; });
     ok("first choice is the longest closed decision", first.s.end - first.s.E === first.best, `${first.s.id}, ${first.best} years`);
@@ -80,8 +128,8 @@ const toRoad = async (page) => {
       for (let i = 0; i < 900 && S.state().moving; i++) {
         S.tick(20); S.dev.stage.renderer.getContext().finish(); /* the software renderer must not pile up frames */ const a = angle(); let d = a - last; d = Math.atan2(Math.sin(d), Math.cos(d)); last = a;
         const dz = Math.abs(car.group.position.z - z); z = car.group.position.z; turned += Math.abs(d);
-        const nose = (z - car.size.length / 2) / -0.7 + QN.tl.from, s = S.state();
-        slip = Math.max(slip, Math.abs(Math.abs(d) - dz / 0.316)); out.push(Math.abs(nose - s.lit[1]));
+        const s = S.state(), want = S.dev.at(s.lit[1], car.group.position.x) + 0.12;      // the bumper stands 12 cm before the line of the year up to which the slabs are lit
+        slip = Math.max(slip, Math.abs(Math.abs(d) - dz / 0.316)); out.push(Math.abs(z - car.size.length / 2 - want) / 0.7);
       }
       return { gap: Math.max(...out), steps: out.length, slip, turned };
     });
@@ -102,7 +150,7 @@ const toRoad = async (page) => {
   }
 
   /* 3. mount → destroy → mount, contexts */
-  {
+  if (part("3")) {
     const page = await open(browser, "?3d=force&clock=manual"); await toRoad(page);
     const res = await page.evaluate(async () => {
       const m = await import("./js/stage/road.js"), el = document.querySelector("#stage-road"), html = document.querySelector(".road").outerHTML.length;
@@ -124,6 +172,7 @@ const toRoad = async (page) => {
   }
 
   /* 4. real clock: rests without frames; reduced motion; 3D off; failure */
+  if (part("4")) {
   {
     const page = await open(browser, "?3d=force", 900, 600); await toRoad(page);
     await page.waitForFunction(() => !window.__qnStage.road.state().moving, null, { timeout: 90000 }); await page.waitForTimeout(500);
@@ -154,6 +203,7 @@ const toRoad = async (page) => {
     const r = await page.evaluate(() => { const vis = (s) => { const e = document.querySelector(s); return !!e && e.getClientRects().length > 0; }; return vis(".road > picture img") && vis("#delay-h") && !vis("#stage-road") && !vis(".road-ui"); });
     ok("a stage that cannot load: the illustration comes back", r);
     await page.close();
+  }
   }
   await browser.close();
   console.log(bad ? `\n${bad} check(s) failed` : "\nall checks passed"); process.exit(bad ? 1 : 0);

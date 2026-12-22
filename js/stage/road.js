@@ -564,6 +564,17 @@ export async function mount({ el, QN, mode, first = true }) {
     io.observe(el);
   }
 
+  /* tool hook: where things stand in the picture now, in px of the stage (tools/stage/road_check.js) */
+  hook.look = () => {
+    const r = row(), S0 = SLAB.x - SLAB.w / 2, S1 = SLAB.x + SLAB.w / 2, eye = camera.position, bumper = [], body = car.group.children[0].geometry.attributes.position, all = [], q = new THREE.Vector3();
+    car.group.updateMatrixWorld(true);
+    for (let i = 0; i < body.count; i++) { q.fromBufferAttribute(body, i); const front = q.z > half - 0.04; q.applyMatrix4(car.group.matrixWorld); const p = px(q.x, q.y, q.z); all.push(p); if (front) bumper.push(p); }
+    const across = (y) => [S0, CAR_X, SIGN.far].map((x) => px(x, 0, at(y, x))), sign = (s) => ({ box: discBox(s), foot: px(s.group.position.x, 0, s.group.position.z), depth: Math.hypot(s.group.position.x - eye.x, s.group.position.z - eye.z), turned: Math.abs(s.plate.rotation.y) }), p = decades.mesh.geometry.attributes.position;
+    const word = (n) => { const a = n.getBoundingClientRect(), b = el.getBoundingClientRect(); return { text: n.textContent, on: +(n.style.opacity || 1), x0: a.left - b.left, x1: a.right - b.left, y0: a.top - b.top, y1: a.bottom - b.top }; };
+    return { w: stage.size.w, h: stage.size.h, kind, car: hull(all), bumper, carDepth: Math.hypot(CAR_X - eye.x, car.group.position.z - eye.z), lineE: across(r.E), lineEnd: across(r.end), signE: sign(signE), signR: r.open ? null : sign(signR),
+      guide: [px(guideEnd(), 0, at(tl.guide, guideEnd())), px(-ROAD.edgeX + 0.25, 0, at(tl.guide, -ROAD.edgeX + 0.25))], words: { E: word(wordE), R: word(wordR), G: word(wordG) }, arrows: [1, 3.6].map((k) => px(SLAB.x, 0, at(tl.to + k / PITCH, SLAB.x))),
+      years: [tl.from, tl.to].map((y) => [S0, S1].map((x) => px(x, 0, at(y, x)))), stencils: decadeYears.map((y, i) => ({ y, shown: shownYears[i] !== false, box: boxOf([0, 1, 2, 3].map((j) => px(p.getX(i * 4 + j), 0, p.getZ(i * 4 + j)))) })) };
+  };
   /* tool hook: the first live frame of a camera at poster size (tools/stage/road_posters.js) */
   hook.poster = (k, type = "image/webp", quality = 0.8, scale = 1) => {
     const P = POSTER[k], rn = stage.renderer, keep = { sel, carYear, camYear }, size = Object.assign({}, stage.size);
