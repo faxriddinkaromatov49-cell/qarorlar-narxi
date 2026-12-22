@@ -388,7 +388,7 @@
 #about-h{margin-bottom:var(--s5)}
 .about>div>p:last-child{margin:0}
 .voice{margin:0}
-.voice p{max-width:34ch;margin:0;font-size:clamp(1.25rem,1.9vw,1.5rem);line-height:1.45;text-indent:-.42em}
+.voice p{max-width:34ch;margin:0;font-size:clamp(1.25rem,1.9vw,1.5rem);line-height:1.6;text-indent:-.42em}
 .voice p::before{content:"\201C"}
 .voice p::after{content:"\201D"}
 .voice footer{margin-top:var(--s3);color:var(--ink-2);font-family:var(--f-ui);font-size:1rem;line-height:1.4}
