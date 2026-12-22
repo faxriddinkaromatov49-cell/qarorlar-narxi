@@ -13,7 +13,7 @@
  * so that the first live frame equals the poster.
  *
  * The camera: "rest" frames a list of points by itself (restPose). The intro is one spline through a few keys (filmPose, FILM):
- * the Cobalt's beauty shot = the poster, back along the road, past the Saga (over its roof on tall pictures), rest. A click on a car
+ * the Cobalt's beauty shot = the poster, back along the road while the Saga comes up from behind and takes its place (COME), rest. A click on a car
  * goes to its close view and back (goTo, visitWay); the scene is aria-hidden, so this is an extra for the eye only.
  * Nothing here writes to the page.
  *
@@ -46,9 +46,8 @@ const SAGA_SHOT = {
   p: { fov: 44, eye: [-5.0, 1.25, 10.4], look: [0.35, 1.95, 0.0] }
 };
 /* The intro between the two ends. t: share of the move. eye and aim in metres: x on the road, z from the Saga's middle.
-   fov: of the visible picture height. pace: how much speed is kept while passing this key. Two keys: passing the Saga (fast, so that
-   the frame edge cuts it for a moment only), then the slow moment in front of it. Wide: past its flank. Tall: over its roof, because a
-   narrow picture would show empty asphalt for half a second and then a cut car. */
+   fov: of the visible picture height. pace: how much speed is kept while passing this key. Two keys: fast past the place where the Saga
+   will stand, then the slow moment in which it arrives in front of the camera (see COME). */
 const FILM = {
   hold: 0.28, dur: 3.40,     // seconds
   l: [
@@ -56,10 +55,14 @@ const FILM = {
     { t: 0.45, eye: [-0.95, 1.18, 9.0], aim: [1.75, 0.80, -4], fov: 33.5, pace: 0.5 }
   ],
   p: [
-    { t: 0.265, eye: [0.90, 2.30, -0.6], aim: [-0.25, 1.30, -13], fov: 54, pace: 1 },
-    { t: 0.455, eye: [1.00, 2.75, 8.2], aim: [1.45, 1.30, -3.6], fov: 52, pace: 0.6 }
+    { t: 0.265, eye: [0.60, 2.05, -0.6], aim: [-0.10, 1.25, -13], fov: 54, pace: 1 },
+    { t: 0.455, eye: [0.45, 2.65, 8.2], aim: [0.62, 1.30, -3.6], fov: 52, pace: 0.6 }
   ]
 };
+/* In the intro the Saga comes from far behind the Cobalt, passes it and stops at the end of its slabs while the camera moves back: so it is
+   whole in the picture from the first moment. (When it stood parked, the camera had to pass it, and the frame edge cut it for a third of a second.)
+   way: how far behind its place it starts, metres; till: when it stands, a share of the move; brake: how much it slows down. */
+const COME = { way: 60, till: 0.70, brake: 1.7 };
 const VISIT_S = 1.25;
 
 /* ───────── the roadside, after the owner's road illustration: white marker posts with a black band, cotton rows ─────────
@@ -92,18 +95,24 @@ function markerPosts({ x = 5.5, from = -20, to = -350, step = 11 } = {}) {
 /* The far band of core.js, seen here through a long lens: turned so that poplars and lamp posts, not low buildings, stand
    at the end of the road, and drawn as one flat paper-cut layer (nearest shapes first, each pixel once), as in the illustration. */
 function farBand(scene) {
+  const sink = { value: 0 };         // metres by which the faded foot of every shape reaches down into the haze
   scene.children.forEach((o) => {
     if (o.renderOrder !== -150 && o.renderOrder !== -149) return;
     o.rotation.y = 162 * Math.PI / 180;
     if (!o.isMesh) return;
     o.geometry.setIndex(Array.from({ length: o.geometry.attributes.position.count }, (_, i) => i).reverse());
     Object.assign(o.material, { depthWrite: true, depthTest: true, depthFunc: THREE.LessDepth });
-    o.material.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace("#include <project_vertex>", "#include <project_vertex>\n gl_Position.z = gl_Position.w * 0.99999; vColor.a *= smoothstep( 0.8, 5.0, position.y );"); };
+    o.material.onBeforeCompile = (s) => {
+      s.uniforms.uSink = sink;
+      s.vertexShader = "uniform float uSink;\n" + s.vertexShader.replace("#include <project_vertex>", "transformed.y -= uSink * step( position.y, 0.5 );\n#include <project_vertex>\n gl_Position.z = gl_Position.w * 0.99999; vColor.a *= smoothstep( 0.8, 5.0, position.y );");
+    };
   });
+  return { tall(on) { sink.value = on ? 9 : 0; } };
 }
 
-/* Cotton: plants in rows along the road, drawn as upright sprites from far to near. One draw call. */
-function cottonField(stage, { x0 = 6.9, rows = 30, row = 1.34, from = 14, to = -250 } = {}) {
+/* Cotton: plants in rows along the road, drawn as upright sprites from far to near. One draw call.
+   In a tall frame (phones) the camera stands higher and sees farther: there the field runs on, thinning out, until the haze takes it below the trees. */
+function cottonField(stage, { x0 = 6.9, rows = 30, row = 1.34, from = 14, to = -250, deep = -600 } = {}) {
   const S = 160, V = 4, cv = document.createElement("canvas"); cv.width = S * V; cv.height = S;
   const g = cv.getContext("2d"), r = rng(7);
   for (let v = 0; v < V; v++) {
@@ -127,6 +136,11 @@ function cottonField(stage, { x0 = 6.9, rows = 30, row = 1.34, from = 14, to = -
       plants.push([side * (x + (r() - 0.5) * 0.16), z, (0.66 + r() * 0.26) * (1 + 0.2 * far), Math.floor(r() * V), 0.78 + r() * 0.24]);
     }
   }
+  /* the last stretch: one sprite stands for a clump of plants, the rows spread out with the distance so that they fill the picture */
+  for (let z = to + 95; z > deep; z -= 3.4 + r() * 1.6 - z * 0.004) for (const side of [-1, 1]) {
+    const wide = 15 - z * 0.19, n = 15;
+    for (let i = 0; i < n; i++) { const x = x0 + 0.4 + (i + r() * 0.9) / n * wide; plants.push([side * x, z - r() * 4, 1.05 + r() * 0.5 - z * 0.0016, V + Math.floor(r() * V), 0.72 + r() * 0.2]); }      // V and up: tall frame only
+  }
   plants.sort((a, b) => a[1] - b[1]);
   const pos = new Float32Array(plants.length * 3), inf = new Float32Array(plants.length * 3);
   plants.forEach(([x, z, h, v, b], i) => { pos.set([x, h * 0.47, z], i * 3); inf.set([h, v, b], i * 3); });
@@ -134,15 +148,16 @@ function cottonField(stage, { x0 = 6.9, rows = 30, row = 1.34, from = 14, to = -
   geo.setAttribute("position", new THREE.BufferAttribute(pos, 3)); geo.setAttribute("aInfo", new THREE.BufferAttribute(inf, 3));
   const mat = new THREE.ShaderMaterial({
     transparent: true, premultipliedAlpha: true, depthWrite: false, fog: true,
-    uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uMap: { value: null }, uH: { value: 1 }, uEnd: { value: new THREE.Vector2(to + 90, to) } }]),
+    uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uMap: { value: null }, uH: { value: 1 }, uTall: { value: 0 }, uEnd: { value: new THREE.Vector2(to + 90, to) } }]),
     vertexShader: /* glsl */`
-      attribute vec3 aInfo; uniform float uH; uniform vec2 uEnd; varying vec3 vInfo;
+      attribute vec3 aInfo; uniform float uH, uTall; uniform vec2 uEnd; varying vec3 vInfo;
       #include <fog_pars_vertex>
       void main() {
         vec4 mvPosition = modelViewMatrix * vec4( position, 1.0 );
         gl_Position = projectionMatrix * mvPosition;
-        gl_PointSize = aInfo.x * projectionMatrix[ 1 ][ 1 ] * uH * 0.5 / max( - mvPosition.z, 0.1 );
-        vInfo = vec3( aInfo.y, aInfo.z, smoothstep( uEnd.y, uEnd.x, position.z ) );
+        float last = step( ${(V - 0.5).toFixed(1)}, aInfo.y ), on = mix( 1.0, uTall, last );
+        gl_PointSize = on * aInfo.x * projectionMatrix[ 1 ][ 1 ] * uH * 0.5 / max( - mvPosition.z, 0.1 );
+        vInfo = vec3( aInfo.y - ${V.toFixed(1)} * last, aInfo.z, on * smoothstep( uEnd.y, uEnd.x, position.z ) );
         #include <fog_vertex>
       }`,
     fragmentShader: /* glsl */`
@@ -160,7 +175,8 @@ function cottonField(stage, { x0 = 6.9, rows = 30, row = 1.34, from = 14, to = -
   const points = new THREE.Points(geo, mat); points.frustumCulled = false; points.renderOrder = -90; points.name = "cotton";
   const fit = () => { mat.uniforms.uH.value = stage.size.h * stage.size.dpr; };
   fit(); stage.onResize(fit);
-  return { points, setHeight(px) { mat.uniforms.uH.value = px; }, fit };
+  const tall = (on) => { mat.uniforms.uTall.value = on ? 1 : 0; mat.uniforms.uEnd.value.set(on ? deep + 330 : to + 90, on ? deep : to); };
+  return { points, setHeight(px) { mat.uniforms.uH.value = px; }, fit, tall };
 }
 
 export async function mount({ el, QN, mode }) {
@@ -177,7 +193,7 @@ export async function mount({ el, QN, mode }) {
   let litU = 0, litM = 0;   // lit slabs in each lane
   let film = 1;             // the intro: 0 = beauty shot, 1 = rest view
   let visit = null, visitK = 0;   // the car being looked at closely, and how far the camera is on its way there
-  let lastZ = null, labelItems = [], cobHalf = 2.24, sagaHalf = 2.17;
+  let lastZ = null, lastS = null, labelItems = [], cobHalf = 2.24, sagaHalf = 2.17;
   const cap = S.cap || 120;
   const targetM = (s) => (s.bad ? 0 : s.over ? HAZE_M : s.months);
   const laneEnd = (m) => -(Z0 + m * PITCH);
@@ -202,8 +218,7 @@ export async function mount({ el, QN, mode }) {
   const world = createDuskWorld(stage, { fogNear: 18, fogFar: 400, road: { start: { z: 0, w: 0.30, half: 4.3 }, dash: { len: 3, gap: 4.5, w: 0.12, x: 0, to: -1.4 } } });
   const cobalt = makeCobalt(), saga = makeSaga();
   [cobalt, saga].forEach((c) => c.group.children.forEach((o) => { if (o.isSprite && o.position.z < 0) o.visible = false; }));      // the cars are seen from the front only: the glare of the tail lamps is not needed here
-  farBand(scene);
-  const cotton = cottonField(stage);
+  const band = farBand(scene), cotton = cottonField(stage), land = (kind) => [band, cotton].forEach((o) => o.tall(kind === "p"));
   scene.add(cobalt.group, saga.group, markerPosts(), cotton.points); cobHalf = cobalt.size.length / 2; sagaHalf = saga.size.length / 2;
   const laneOpts = { z0: -Z0, pitch: PITCH, gap: GAP, width: SLAB_W, max: cap, yearEvery: 12 };
   const uz = createSlabLane(Object.assign({ x: -LANE_X, color: token("--uz", "#4d97ee"), markLeft: LABEL.w + LABEL.gap + 0.12, markRight: 0.12 }, laneOpts));
@@ -212,7 +227,6 @@ export async function mount({ el, QN, mode }) {
   const labels = createGroundLabels(stage, { max: 12 });
   scene.add(labels.mesh);
 
-  function placeSaga() { saga.group.position.set(LANE_X, 0, sagaZ()); }
   function buildLabels() {
     labelItems = [];
     const add = (sign, lit, n) => {
@@ -230,6 +244,7 @@ export async function mount({ el, QN, mode }) {
   const css = () => getComputedStyle(el);
   const num = (name, d) => { const v = parseFloat(css().getPropertyValue(name)); return isFinite(v) ? v : d; };
   const kindOf = () => (css().getPropertyValue("--poster").trim() === "l" ? "l" : "p");
+  land(kindOf()); stage.onResize(() => land(kindOf()));
   function safeRect() {            // in stage pixels
     const { w, h } = stage.size;
     if (safeEl) {
@@ -255,7 +270,7 @@ export async function mount({ el, QN, mode }) {
     const vx = lerp(safe.x0, safe.x1, num("--vanish", 0.5));                                 // the road's vanishing point
     const yaw = Math.atan(vx * tv * aspect * Math.cos(pitch));
     const pts = [new THREE.Vector3(-HALF, 0, 0.42), new THREE.Vector3(HALF, 0, 0.42)];         // the start line with both lane feet
-    boxPoints(pts, saga, saga.group.position.z);
+    boxPoints(pts, saga, sagaZ());
     boxPoints(pts, cobalt, carZ(mm));
     return fitPose({ points: pts, yaw: yaw * 180 / Math.PI, pitch: pitch * 180 / Math.PI, fov: 2 * Math.atan(tv) * 180 / Math.PI, aspect, safe });
   }
@@ -279,7 +294,7 @@ export async function mount({ el, QN, mode }) {
   const beautyPose = () => { const k = kindOf(); return crop(refPose(k, POSTER[k], -LANE_X, carZ(carM)), k); };
   /* can the camera see the Cobalt from there, or does the Saga stand in between? */
   function blocked(pose, z) {
-    const box = new THREE.Box3(new THREE.Vector3(LANE_X - saga.size.width / 2 - 0.5, 0, saga.group.position.z - sagaHalf - 0.7), new THREE.Vector3(LANE_X + saga.size.width / 2 + 0.5, 1.9, saga.group.position.z + sagaHalf + 0.7));
+    const box = new THREE.Box3(new THREE.Vector3(LANE_X - saga.size.width / 2 - 0.5, 0, sagaZ() - sagaHalf - 0.7), new THREE.Vector3(LANE_X + saga.size.width / 2 + 0.5, 1.9, sagaZ() + sagaHalf + 0.7));
     if (box.containsPoint(pose.p)) return true;
     const ray = new THREE.Ray(), hit = new THREE.Vector3();
     return [[-0.9, 2.2], [0.9, 2.2], [0.9, -2.2]].some(([dx, dz]) => {
@@ -290,7 +305,7 @@ export async function mount({ el, QN, mode }) {
   }
   function visitPose(name) {
     const k = kindOf();
-    if (name === "saga") return crop(refPose(k, SAGA_SHOT[k], LANE_X, saga.group.position.z), k);
+    if (name === "saga") return crop(refPose(k, SAGA_SHOT[k], LANE_X, sagaZ()), k);
     const z = carZ(Math.min(carM, cap)), P = POSTER[k], a = refPose(k, P, -LANE_X, z);
     if (!blocked(a, z)) return crop(a, k);
     const S2 = SAGA_SHOT[k];                                   // from the other side
@@ -328,11 +343,11 @@ export async function mount({ el, QN, mode }) {
   }
   const aimDepth = (p, z) => (z - p.p.z) / Math.min(tmpV.set(0, 0, -1).applyQuaternion(p.q).z, -0.2);
   function filmPose(t, rest) {
-    const b = beautyPose(), zs = saga.group.position.z;
+    const b = beautyPose(), zs = sagaZ();
     return along([keyOf(0, b, b.aim), ...FILM[kindOf()].map((k) => keyAt(k, zs, frame(k.fov))), keyOf(1, rest, aimDepth(rest, zs - 6))], t, pose);
   }
   function visitWay(name, t, rest) {
-    const to = visitPose(name), zs = saga.group.position.z, keys = [keyOf(0, rest, aimDepth(rest, zs - 6))];
+    const to = visitPose(name), zs = sagaZ(), keys = [keyOf(0, rest, aimDepth(rest, zs - 6))];
     if (to.p.z < zs + 1) {          // the way there leads past the Saga: go between the lanes
       const f = rest.f.map((x, j) => (x + to.f[j]) / 2);
       keys.push({ t: 0.6, v: [-0.45, 1.5, zs + 1.5, -1.4, 0.8, lerp(zs, carZ(Math.min(carM, cap)), 0.9), ...f], pace: 1 });
@@ -350,6 +365,9 @@ export async function mount({ el, QN, mode }) {
     if (lastZ !== null && z !== lastZ) cobalt.roll(z - lastZ);
     lastZ = z;
     cobalt.group.position.set(-LANE_X, 0, z);
+    const zs = sagaZ() - (film < 1 ? COME.way * Math.pow(1 - clamp(film / COME.till), COME.brake) : 0);      // in the film the Saga is still on its way
+    if (lastS !== null && zs !== lastS) saga.roll(zs - lastS);
+    lastS = zs; saga.group.position.set(LANE_X, 0, zs);
     uz.set({ count: litU, from: 0, to: litU, tail: smooth(cap + 1, cap + 16, carM) });
     my.set({ count: litM, from: 0, to: litM, tail: 0 });
     labelItems.forEach((it, i) => labels.setAlpha(i, clamp(((it.lit === "u" ? litU : litM) - (it.k * 12 - 1.2)) / 1.2) * 0.92));
@@ -440,7 +458,7 @@ export async function mount({ el, QN, mode }) {
 
   /* ── first frame: the beauty shot (equal to the poster), then the one orchestrated move ── */
   S = QN.state();
-  placeSaga(); buildLabels();
+  buildLabels();
   carM = targetM(S); built = true;
   const playIntro = !stage.still && !S.bad && !S.over && carZ(carM) < sagaZ() - 11;      // the film needs the Cobalt well behind the Saga (an income kept by the browser may not give that)
   if (playIntro) { view = "intro"; film = 0; litU = 0; litM = 0; }
@@ -458,9 +476,9 @@ export async function mount({ el, QN, mode }) {
     const P = POSTER[kind], r = stage.renderer, keep = { view, film, litU, litM, visit, visitK };
     stage.finishTweens(); view = "intro"; film = 0; litU = 0; litM = 0; carM = targetM(S); sync();
     applyPose(camera, refPose(kind, P, -LANE_X, carZ(carM)));
-    r.setPixelRatio(1); r.setSize(P.w, P.h, false); cotton.setHeight(P.h); r.render(scene, camera);
+    r.setPixelRatio(1); r.setSize(P.w, P.h, false); land(kind); cotton.setHeight(P.h); r.render(scene, camera);
     const url = stage.canvas.toDataURL(type, quality);
-    r.setPixelRatio(stage.size.dpr); r.setSize(stage.size.w, stage.size.h, false); cotton.fit();
+    r.setPixelRatio(stage.size.dpr); r.setSize(stage.size.w, stage.size.h, false); land(kindOf()); cotton.fit();
     ({ view, film, litU, litM, visit, visitK } = keep); stage.tick(0);
     return url;
   };
