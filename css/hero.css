@@ -78,7 +78,6 @@ html:not(.try3d) .hero .lede { min-height: 8em; }
   .hero > .calc { min-height: 12.9rem; }
   html.try3d .hero > .cars { min-height: 12.9rem; }
   html:not(.try3d) .hero h1 { min-height: calc(2.76em + var(--s2)); }
-  html:not(.try3d):lang(en) .hero h1 { min-height: calc(3.68em + var(--s2)); }
   html:not(.try3d):lang(uz) .hero .lede { min-height: 9.6em; }
 }
 @media (min-width: 70rem) and (max-width: 84rem) { html:not(.try3d) .hero .lede { min-height: 9.6em; } html:not(.try3d):lang(uz) .hero .lede { min-height: 11.2em; } }
@@ -169,10 +168,10 @@ html.try3d .hero .hero-again { grid-row: 4; grid-column: 1 / -1; }
 }
 
 /* ───────── yo'l ustidagi doira tugmalar va namuna raqam yozuvi: joyini js/stage/hero.js har kadrda qo'yadi ───────── */
-.hero > .road-tools { grid-area: auto; position: absolute; z-index: 2; left: 0; top: 0; width: 0; height: 0; opacity: 0; visibility: hidden; transition: opacity .25s linear, visibility 0s .25s; }
+.hero > .road-tools { grid-area: auto; position: absolute; z-index: 2; inset: 0; overflow: hidden; overflow: clip; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .25s linear, visibility 0s .25s; }
 .hero > .stage.is-live ~ .road-tools.on { opacity: 1; visibility: visible; transition: opacity .25s linear; }
 html:not(.try3d) .hero > .road-tools, html:not(.try3d) .hero .hero-again { display: none; }
-.hero .car-btn { position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 44px; height: 44px; margin: 0; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+.hero .car-btn { pointer-events: auto; position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 44px; height: 44px; margin: 0; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
 .hero .car-btn svg { width: 32px; height: 32px; fill: rgb(13 19 38 / .78); stroke: var(--belgi); stroke-width: 2.5; stroke-linecap: round; transition: rotate .2s var(--ease), fill .12s linear; }
 .hero .car-btn:hover svg { fill: var(--osmon-3); }
 .hero .car-btn.back svg { rotate: 45deg; }

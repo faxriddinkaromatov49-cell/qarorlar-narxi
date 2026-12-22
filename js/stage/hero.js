@@ -13,9 +13,15 @@
  * so that the first live frame equals the poster.
  *
  * The camera: "rest" frames a list of points by itself (restPose). The intro is one spline through a few keys (filmPose, FILM):
- * the Cobalt's beauty shot = the poster, back along the road while the Saga comes up from behind and takes its place (COME), rest. A click on a car
- * goes to its close view and back (goTo, visitWay); the scene is aria-hidden, so this is an extra for the eye only.
- * Nothing here writes to the page.
+ * the Cobalt's beauty shot = the poster, held for 1.3 s in a very slow glide, then back along the road while the Saga comes up from behind and
+ * takes its place (COME), rest. Any input ends it, except the two language buttons. A click on a car, or on the round button beside it, goes to
+ * its close view and back (goTo, visitWay).
+ *
+ * On the road, from the page's own words: the number plates of both cars show the text of #res-uz and #res-my (carPlate); when another income
+ * than the sample is typed, a faint outline of the Cobalt and of its slabs stays at the sample position, QN.sample() months out (fairPair).
+ *
+ * What this module writes to the page (nothing else): the place, label and state of the two round buttons and of the small tag in .road-tools,
+ * and whether .hero-again (the opening once more) is shown. On narrow touch screens it scrolls once when the income field gets the focus.
  *
  * When the look changes, or a car file: node tools/stage/make_posters.js (the poster is the first live frame).
  */
@@ -672,7 +678,7 @@ export async function mount({ el, QN, mode }) {
   carM = targetM(S); built = true;
   const playIntro = canPlay();      // (an income kept by the browser may not allow it)
   if (playIntro) { view = "intro"; film = 0; litU = 0; litM = 0; }
-  stage.onResize(() => { if (kindOf() !== labelKind) buildLabels(); });
+  stage.onResize(() => { if (kindOf() !== labelKind) buildLabels(); sync(); });      // also when nothing is drawn (out of sight): the buttons must not keep places of another width
   stage.drawNow();
   if (playIntro) intro();
   /* the page's result appears softly on the two plates, as soon as the letters are there */
