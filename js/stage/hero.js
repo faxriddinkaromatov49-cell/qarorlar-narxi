@@ -52,12 +52,12 @@ const DASH_Z = -8.9;        // the centre line of the road begins here: its firs
 /* The Cobalt's beauty shot is also the poster. Reference frames (px) and cameras, relative to the parked car. */
 export const POSTER = {
   l: { w: 1920, h: 1010, fov: 30, eye: [3.6, 1.0, 8.6], look: [-3.2, 0.62, -2.6] },
-  p: { w: 900, h: 1700, fov: 44, eye: [5.0, 1.25, 10.4], look: [-0.15, 1.95, 0.0] }
+  p: { w: 900, h: 1700, fov: 44, eye: [3.54, 1.1, 8.74], look: [-0.3, 1.37, 0.0] }      // lower and closer than the wide shot: on a phone the car fills the window under the words, and its wheels stay inside it on short screens too
 };
 /* The Saga's own beauty shot (on a click), same frames. */
 const SAGA_SHOT = {
   l: { fov: 30, eye: [-3.3, 1.0, 9.6], look: [-2.88, 0.70, 0.6] },      // the Cobalt stands between the headline and the Saga
-  p: { fov: 44, eye: [-5.0, 1.25, 10.4], look: [0.35, 1.95, 0.0] }
+  p: { fov: 44, eye: [-3.54, 1.1, 8.74], look: [0.5, 1.37, 0.0] }
 };
 /* The intro between the two ends. t: share of the move. First beat (glide): for 1.3 s the camera draws back a little from the Cobalt, which
    stays large. Then the journey: eye and aim in metres, x on the road, z from the Saga's middle; fov: of the visible picture height; pace: how
