@@ -12,6 +12,8 @@ html.try3d:not(.no3d-road) .road{padding-top:calc(var(--bosh) - 1.5rem)}   /* te
   background:url(../img/poster/road-p.webp) var(--poster-x) var(--poster-y)/cover no-repeat,linear-gradient(180deg,#162039 0,#27345a 14%,#4a5488 24%,var(--ufq-1) 31%,#1a2032 40%,var(--asfalt) 62%);
   --niqob:linear-gradient(180deg,transparent 0,#000 var(--son),#000 calc(100% - var(--tag-1)),transparent calc(100% - var(--tag-2)));-webkit-mask-image:var(--niqob);mask-image:var(--niqob)}
 .road>.stage canvas{position:absolute;inset:0;width:100%;height:100%;max-width:none;opacity:0;transition:opacity .4s linear}
+/* Telefon: yo'l tepadan, uzoq obyektiv bilan ko'rinadi, osmon kadrga sig'maydi. Shom yorug'i rasmning tepasidan tushadi (rasm ham, jonli sahna ham shu qatlam ostida). */
+@media (max-width:43.99rem){.road>.stage::after{content:"";position:absolute;inset:0;background:linear-gradient(172deg,rgb(214 132 150/.36) 0,rgb(128 100 170/.15) 24%,rgb(128 100 170/0) 46%);mix-blend-mode:screen}}
 .road>.stage.is-live canvas{opacity:1}
 html.try3d:not(.no3d-road) :is(.road>picture,.road-credit){display:none}
 :is(html.no3d,html.no3d-road,html:not(.try3d)) :is(.road>.stage,.road-ui,.tr-words){display:none}
@@ -40,7 +42,7 @@ html.try3d:not(.no3d-road) #qarorlar>.wrap{padding-top:var(--s8)}
 @media (max-width:43.99rem){html[lang="en"] .road{--joy:25.9rem}}      /* --joy: tugmalar va ikki gap uchun oldindan band joy, sahna kelganda sahifa siljimasin; o'zbekcha matn bir qator uzunroq */
 @media (min-width:26.1rem) and (max-width:43.99rem){html .road.road{--joy:24.7rem}}
 @media (max-width:21.2rem){html .road.road{--joy:28.5rem}}
-@media (min-width:34rem){.road{--poster-y:56%}}      /* keng telefon: rasm pastroqdan kesiladi, belgi va yo'l to'liq qoladi */
+@media (min-width:27rem) and (max-width:43.99rem){.road{--sahna:calc(6.75rem + 116vw)}}      /* keng telefon va kichik planshet: rasm enga qarab kattalashadi, 1990 dan 2026 gacha hamma yil va belgilar sig'ishi uchun sahna ham shuncha uzayadi */
 @media (max-width:22.9rem){.tr-n{font-size:1.0625rem}.tr-cap{column-gap:var(--s4)}}
 
 /* O'nta tugma */

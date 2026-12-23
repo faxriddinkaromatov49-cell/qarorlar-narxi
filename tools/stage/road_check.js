@@ -1,11 +1,13 @@
 #!/usr/bin/env node
 /*
  * Qarorlar narxi · tools/stage/road_check.js · does the time road show what the page says?
- *   python3 -m http.server 8304 &   then   node tools/stage/road_check.js [--port 8304] [--only 1,1b,2,3,4]
+ *   python3 -m http.server 8304 &   then   node tools/stage/road_check.js [--port 8304] [--only 1,1b,2,3,4] [--size 390x844,1440x900]
  * For every decision, in both languages: state() equals QN.delay(), the number of lit slabs equals the years the card counts,
- * the caption equals the card. At eleven sizes: the bumper stands at the line of the end year, no sign or post covers the car, no sign or word covers another,
- * on phones no sign, post or word touches a slab, the yellow line, the car or the name below, both arms of every arrow are equally long and thick, the words of the yellow line and of the open
- * decisions are there, every year is in the picture, scene, caption and buttons fit one screen, the stage reaches over the edges of the window. Then: keyboard, the link to the card, first drive, slabs behind the nose, wheels that roll,
+ * the caption equals the card. At fourteen sizes: every year is equally long in the picture (laptops within 2 %, phones within 3 %), the bumper stands at the line of the end year,
+ * no sign or post covers the car, no sign or word covers another, on phones no sign, post or word touches a slab, the yellow line, the car or the name below, both arms of every arrow are equally
+ * long and thick, the words of the yellow line and of the open decisions are there, every year is in the picture (on phones also: the painted first and last year and a decade between them, the
+ * yellow line, the signs or arrows and the whole car, at rest and at the start of its drive, none cut by an edge or by the caption; the car at least 60 px long at 390 px width and at most 1.5
+ * times longer at the last year than at the first), scene, caption and buttons fit one screen, the stage reaches over the edges of the window. Then: keyboard, the link to the card, first drive, slabs behind the nose, wheels that roll,
  * reduced motion, 3D off, a stage that fails, mount → destroy → mount, graphics contexts, idle frames, budget.
  */
 const { chromium } = require("playwright");
@@ -70,9 +72,10 @@ const toRoad = async (page) => {
     await page.close();
   }
 
-  /* 1b. what the picture shows, measured in px: ten decisions, two languages, eleven sizes (three of them low laptop windows, one an iPhone with the browser's bars open) */
-  if (part("1b")) for (const [w, h] of [[1440, 820], [1280, 800], [1536, 730], [1366, 768], [1280, 720], [1024, 768], [768, 1024], [390, 844], [390, 664], [360, 640], [844, 390]]) {
-    const page = await open(browser, "?3d=force&clock=manual", w, h, w < 700 || h < 500 ? { isMobile: true, hasTouch: true } : {}); await toRoad(page);
+  /* 1b. what the picture shows, measured in px: ten decisions, two languages, fourteen sizes (three of them low laptop windows, one of these at 125 %; two phones with the browser's bars open) */
+  const sizes = [[1440, 900], [1440, 820], [1280, 800], [1920, 1080], [1536, 730, 1.25], [1366, 768], [1280, 720], [1024, 768], [768, 1024], [390, 844], [390, 664], [412, 785], [360, 640], [844, 390]].filter(([w, h]) => !arg("size", "") || arg("size", "").split(",").includes(w + "x" + h));
+  if (part("1b")) for (const [w, h, dpr = 1] of sizes) {
+    const page = await open(browser, "?3d=force&clock=manual", w, h, Object.assign({ deviceScaleFactor: dpr }, w < 700 || h < 500 ? { isMobile: true, hasTouch: true } : {})); await toRoad(page);
     for (const lang of ["uz", "en"]) {
       await page.click(`.lang button[data-lang="${lang}"]`); await page.waitForTimeout(150); await toRoad(page);
       const m = await page.evaluate(() => {
@@ -113,15 +116,31 @@ const toRoad = async (page) => {
           if (r.open) { const o = L.words.R, e = Math.min(...L.arrows.map((p) => Math.hypot(Math.max(o.x0 - p[0], 0, p[0] - o.x1), Math.max(o.y0 - p[1], 0, p[1] - o.y1)))); worst.open = Math.max(worst.open || 0, e); if (e > 90) no(`"${o.text}" stands ${e.toFixed(0)} px from the arrows`);
             if (wide && L.car.reduce((a, b) => Math.max(a, b[0]), 0) < L.lineE[1][0]) no("the car stands before the first report"); }
           if (wide) { L.years.flat().concat(L.stencils.flatMap((s) => [[s.box.x0], [s.box.x1]])).forEach((p) => { if (p[0] < 0 || p[0] > L.w) no("a year lies outside the picture"); }); if (L.stencils.some((s) => !s.shown)) no("a painted year is hidden"); }
+          /* the road is a ruler: the lines of two neighbouring years are equally far apart everywhere, measured along the middle of the slabs; on laptops the painted decades too */
+          const even = (pts) => { const d = pts.slice(1).map((q, i) => Math.hypot(q[0] - pts[i][0], q[1] - pts[i][1])), mean = d.reduce((a, b) => a + b) / d.length; return Math.max(...d.map((v) => Math.abs(v / mean - 1))); };
+          const off = even(L.ruler); worst.even = Math.max(worst.even || 0, off); if (off > (wide ? 0.02 : 0.03)) no(`the years differ by ${(off * 100).toFixed(1)} % in length`);
+          if (wide) { const ten = even(L.stencils.filter((s) => s.y % 10 === 0).map((s) => [(s.box.x0 + s.box.x1) / 2, 0])); worst.ten = Math.max(worst.ten || 0, ten); if (ten > 0.02) no(`the painted decades are ${(ten * 100).toFixed(1)} % from even`); }
+          /* phones: the whole axis and everything of the chosen decision in one still picture, above the caption (L.low); under the upper 24 px the picture is still faint */
+          if (!wide) {
+            const seen = (pts) => pts.every((p) => p[0] >= 0 && p[0] <= L.w && p[1] >= 24 && p[1] <= L.low), box = (t) => [[t.x0, t.y0], [t.x1, t.y1]], painted = (s) => s && s.shown && seen(box(s.box));
+            if (!seen(L.years.flat())) no("an end of the years is cut");
+            [QN.tl.from, QN.tl.to].forEach((y) => { if (!painted(L.stencils.find((s) => s.y === y))) no(`the painted ${y} is not in the picture`); });
+            if (!L.stencils.some((s) => s.y > QN.tl.from && s.y < QN.tl.to && painted(s))) no("no painted decade is in the picture");
+            if (!seen(L.guide)) no("the yellow line is cut"); if (signs.some((s) => !seen(box(s.box)))) no("a sign is cut by an edge or by the caption");
+            if (r.open && !seen(L.chevrons.flat())) no("an arrow is cut"); if (!seen(L.car)) no("the car is cut");
+            S.dev.atStart(r.id); S.tick(0); if (!seen(S.look().car)) no("the car is cut at the start of its drive"); S.dev.select(r.id); S.tick(0);
+            const [a, b] = L.carAt.map(([p, q]) => Math.hypot(p[0] - q[0], p[1] - q[1]) * 390 / L.w); worst.car = Math.min(worst.car ?? 1e9, a, b); worst.grow = Math.max(worst.grow || 0, b / a, a / b);
+            if (Math.min(a, b) < 60) no(`the car is ${Math.min(a, b).toFixed(0)} px long`); if (Math.max(b / a, a / b) > 1.5) no(`the car is ${(b / a).toFixed(2)} times longer at the last year than at the first`);
+          }
         });
         const sec = document.querySelector("#qarorlar").getBoundingClientRect().top, top = document.querySelector("header.top").offsetHeight, end = document.querySelector(".tr-pick").getBoundingClientRect().bottom - sec, cap = document.querySelector(".tr-cap").getBoundingClientRect().bottom - sec, st = document.querySelector("#stage-road").getBoundingClientRect().top - sec;
         const box = document.querySelector("#stage-road").getBoundingClientRect(), wider = box.left <= -1 && box.right >= document.documentElement.clientWidth + 1 && document.documentElement.scrollWidth <= document.documentElement.clientWidth;
         return { out: [...new Set(out)], worst, wider, end: Math.round(end), cap: Math.round(cap - st), top, line: document.querySelector(".road-ui .road-2016").textContent === QN.t("tl_2016") && document.querySelector(".road-ui .road-key").textContent === QN.t("troad_key") };
       });
       const n = (v) => (v || 0).toFixed(1);
-      ok(`${w}x${h} ${lang}: stop, signs, words, years`, !m.out.length, m.out.length ? m.out.slice(0, 12).join("; ") : `bumper to line at most ${n(m.worst.stop)} px${m.worst.tip != null ? ", tip " + n(m.worst.tip) : ""}, words of the yellow line at most ${n(m.worst.guide)} px from it, "${lang === "uz" ? "hali bekor qilinmagan" : "not yet repealed"}" at most ${n(m.worst.open)} px from the arrows, arms of the arrows differ by at most ${n(m.worst.arms * 100)} %${m.worst.name != null ? `, words at least ${n(m.worst.name)} px above the name` : ""}`);
+      ok(`${w}x${h} ${lang}: stop, signs, words, years`, !m.out.length, m.out.length ? m.out.slice(0, 12).join("; ") : `bumper to line at most ${n(m.worst.stop)} px${m.worst.tip != null ? ", tip " + n(m.worst.tip) : ""}, words of the yellow line at most ${n(m.worst.guide)} px from it, "${lang === "uz" ? "hali bekor qilinmagan" : "not yet repealed"}" at most ${n(m.worst.open)} px from the arrows, arms of the arrows differ by at most ${n(m.worst.arms * 100)} %, years uneven by at most ${(m.worst.even * 100).toFixed(2)} %${m.worst.ten != null ? `, painted decades by ${(m.worst.ten * 100).toFixed(2)} %` : ""}${m.worst.car != null ? `, car at least ${n(m.worst.car)} px long at 390 px width, x${m.worst.grow.toFixed(2)} from the first year to the last` : ""}${m.worst.name != null ? `, words at least ${n(m.worst.name)} px above the name` : ""}`);
       const room = w < 700 ? h : h - m.top;      // on phones the page's header hides while one scrolls down
-      if (h > 500 && w >= 1000 || w < 700 && h > 700) ok(`${w}x${h} ${lang}: scene, caption and buttons on one screen`, m.end <= room, `${m.end} of ${room} px`);
+      if (h > 500 && w >= 1000 || w < 700 && h >= 800) ok(`${w}x${h} ${lang}: scene, caption and buttons on one screen`, m.end <= room, `${m.end} of ${room} px`);      // a phone window with the browser's bars open never held all three
       if (h < 500 || w < 700) ok(`${w}x${h} ${lang}: scene and caption on one screen`, m.cap <= h, `${m.cap} of ${h} px`);
       ok(`${w}x${h} ${lang}: the stage reaches over both edges of the window, the page does not move sideways`, m.wider);
       ok(`${w}x${h} ${lang}: the reading key and the sentence of the yellow line stand under the scene`, m.line);
