@@ -444,9 +444,11 @@ export async function mount({ el, QN, mode, first = true }) {
       return [...[-5, 8].map((o) => { const x = Math.max(8 + bw, g0[0] + o); return [x - bw, Math.max(o < 0 ? g0[1] - bh / 2 : g0[1] + 5, under(x))]; }),
         ...[4, 14, 24].map((o) => [g1[0] - o - bw, on(g0, g1, g1[0] - o) - 5 - bh]), [g1[0] + 5, Math.min(g1[1] - bh / 2, carBox.y0 - 7 - bh)]];
     });
-    /* the three words that together stand best */
-    const close = (p, q) => Math.max(0, 4 - gap(p.t, outline(q.t))) * 60; let best = null;
-    atE.forEach((e) => atR.forEach((q) => { const two = e.cost + q.cost + close(e, q); if (!best || two < best.cost) atG.forEach((g) => { const cost = two + g.cost + close(e, g) + close(q, g); if (!best || cost < best.cost) best = { cost, all: [e, q, g] }; }); }));
+    /* the three words that together stand best. The words of the two signs look alike: one under the other, with less than two lines between them, they read as one text,
+       and the lower one is taken for the second sentence of the upper sign. Such a pair costs as much as a word that stands 7 px deep in the picture. */
+    const close = (p, q) => Math.max(0, 4 - gap(p.t, outline(q.t))) * 60, apart = 2 * parseFloat(getComputedStyle(wordE).fontSize) || 30; let best = null;
+    const asOne = (p, q) => (Math.min(p.t.x1, q.t.x1) - Math.max(p.t.x0, q.t.x0) > 8 && Math.max(q.t.y0 - p.t.y1, p.t.y0 - q.t.y1) < apart ? 420 : 0);
+    atE.forEach((e) => atR.forEach((q) => { const two = e.cost + q.cost + close(e, q) + asOne(e, q); if (!best || two < best.cost) atG.forEach((g) => { const cost = two + g.cost + close(e, g) + close(q, g); if (!best || cost < best.cost) best = { cost, all: [e, q, g] }; }); }));
     best.all.forEach(({ node, wide, width, t }) => { node.style.maxWidth = wide; node.style.width = width; node.style.transform = `translate(${t.x0.toFixed(1)}px, ${t.y0.toFixed(1)}px)`; });
     decadeYears.forEach((_, i) => { if (best.all.some(({ t }) => hit(t, years[i]) > 0)) shownYears[i] = false; decades.setAlpha(i, shownYears[i] ? 0.78 : 0); });
   }

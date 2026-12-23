@@ -100,6 +100,9 @@ const toRoad = async (page) => {
           /* words: visible, in the picture, on nothing */
           words.forEach((a, i) => { if (a.on < 0.99) no(`"${a.text}" is not visible`); if (a.x0 < 0 || a.x1 > L.w || a.y0 < 0 || a.y1 > L.h) no(`"${a.text}" leaves the picture`); if (share(a, L.car) > 0) no(`"${a.text}" lies on the car`);
             signs.forEach((s) => { if (hit(a, s.box) > 0) no(`"${a.text}" lies on a sign`); }); words.forEach((b, j) => { if (j > i && hit(a, b) > 0) no(`"${a.text}" lies on "${b.text}"`); }); L.stencils.forEach((s) => { if (s.shown && hit(a, s.box) > 0) no(`"${a.text}" lies on ${s.y}`); }); });
+          /* the words of the two signs look alike: one under the other with less than two lines between them, the lower one reads as the second sentence of the upper sign */
+          { const a = L.words.E, b = L.words.R, apart = 2 * parseFloat(getComputedStyle(document.querySelector(".tr-w")).fontSize);
+            if (Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0) > 8 && Math.max(b.y0 - a.y1, a.y0 - b.y1) < apart) no(`"${b.text}" stands under "${a.text}" like its second sentence`); }
           /* phones: the picture is small, so nothing may stand on the data */
           if (!wide) {
             [["the first sign", L.signE.box], ...(L.signR ? [["the last sign", L.signR.box]] : []), ...words.map((a) => [`"${a.text}"`, a])].forEach(([n, t]) => { if (share(t, L.strip) > 0) no(n + " lies on the slabs"); if (share(t, L.car) > 0) no(n + " lies on the car"); if (along(L.guide).some((p) => within(t, p))) no(n + " lies on the yellow line"); });
