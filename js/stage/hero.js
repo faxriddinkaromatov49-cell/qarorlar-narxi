@@ -46,6 +46,7 @@ const HALF = { l: [2.8, 2.7], p: [3.12, 2.6] };
 const LABEL = { l: { w: 1.45, gap: 0.2, mw: 1.05, mgap: 0.25 }, p: { w: 1.08, gap: 0.12, mw: 0.9, mgap: 0.32 } };      // the year stencils, metres across the road (mw, mgap: the Malaysian duration, see buildLabels); along it each fills the same share of its year:
 const STENCIL = { foot: 0.8, top: 0.6, low: 1.35, most: 0.1 };      // months left free under it and up to its yellow line; where a month is lower than `low` px, every second year is painted, twice as tall; most: the Malaysian duration is never higher than this share of the free area
 const LINE_PX = 1.5;        // the yellow line after each full year: px at rest, up close 10 cm like the others on the road
+const CUT = 0.09;           // in a close view a strip fades out over this share of the free area's height, above its lower edge
 const DASH_Z = -8.9;        // the centre line of the road begins here: its first dash (z -1.4 to -4.4) would lie where the Malaysian duration is painted
 
 /* The Cobalt's beauty shot is also the poster. Reference frames (px) and cameras, relative to the parked car. */
@@ -241,6 +242,10 @@ export async function mount({ el, QN, mode }) {
   const beds = [uz, my].map((lane) => {
     const m = new THREE.Mesh(bedGeo, new THREE.MeshBasicMaterial({ color: 0x131722, transparent: true, opacity: 0.94, depthWrite: false, toneMapped: false }));
     m.position.set(lane.mesh.position.x, 0.0065, -Z0); m.renderOrder = 0.8; m.frustumCulled = false; m.name = "bed"; scene.add(m);
+    m.material.onBeforeCompile = (sh) => {      // it ends where its lane ends (lane.cut)
+      sh.uniforms.uCut = lane.mesh.material.uniforms.uCut;
+      sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nuniform vec3 uCut;").replace("#include <dithering_fragment>", "#include <dithering_fragment>\ngl_FragColor.a *= mix( 1.0, smoothstep( uCut.x, uCut.x + uCut.y, gl_FragCoord.y ), uCut.z );");
+    };
     return (n) => { m.visible = n > 0.02; m.scale.z = Math.max(0.01, -Z0 - lane.endZ(n)); };
   });
   const aniso = stage.renderer.capabilities.getMaxAnisotropy();
@@ -281,7 +286,7 @@ export async function mount({ el, QN, mode }) {
       const lane = it.lit === "u" ? uz : my, near = lane.zAt(it.k ? (it.k - every) * 12 + STENCIL.foot : foot), far = it.k ? lane.zAt(it.k * 12 - STENCIL.top) : Math.max(lane.zAt(foot + tall), DASH_Z + 2.4);
       it.z = (near + far) / 2; it.l = near - far;
       it.on = !it.k ? clamp((litM - (S.monthsMY - 1.2)) / 1.2) : every > 1 && (it.k < 2 || (lastYear - it.k) % 2) ? 0 : clamp(((it.lit === "u" ? litU : litM) - (it.k * 12 - 1.2)) / 1.2);
-      labels.setAlpha(i, it.on * 0.92 * (1 - smooth(0, 0.6, visitK)));      // up close the letters nearest the camera would be smeared: they fade on the way to a car
+      labels.setAlpha(i, it.on * 0.92 * (1 - smooth(0, 0.5, visitK)));      // up close the letters nearest the camera would be smeared: they fade on the way to a car (as fast as the strips end at the edge of the free area, see sync)
     });
     labels.place();
   }
@@ -436,6 +441,9 @@ export async function mount({ el, QN, mode }) {
     if (lastS !== null && zs !== lastS) saga.roll(zs - lastS);
     lastS = zs; saga.group.position.set(LANE_X, 0, zs);
     beds[0](litU); beds[1](litM); plates.forEach((p) => p && p.show(plateK));
+    /* a close view looks along the road from low down: the near end of a strip would run on under the page below the picture. There it ends at the lower edge of the free area */
+    const free = safeRect(), shut = visit ? smooth(0, 0.5, visitK) : 0;
+    [uz, my].forEach((lane) => lane.cut.set((stage.size.h - free.b) * stage.size.dpr, CUT * (free.b - free.t) * stage.size.dpr, shut));
     uz.set({ count: litU, from: 0, to: litU, tail: smooth(cap + 1, cap + 16, carM) });
     my.set({ count: litM, from: 0, to: litM, tail: 0 });
     placeLabels();

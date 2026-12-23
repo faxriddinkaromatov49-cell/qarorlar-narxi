@@ -38,7 +38,8 @@
  *     bend(a, b): from then on slab n does not end n * pitch metres from z0 but v metres, with
  *     a v / (1 + b v) = n * pitch. A camera's view of a line on the ground is such a map, so the slabs can be
  *     made equally high in one picture (hero.js does it). Without a call the lane is even, as if (1, 0).
- *     → { mesh, set(values), values, bend(a, b), zAt(n), endZ(n) }   zAt: after n pitches, endZ: where the last slab ends
+ *     → { mesh, set(values), values, bend(a, b), zAt(n), endZ(n), cut }   zAt: after n pitches, endZ: where the last slab ends;
+ *     cut: Vector3 (line in canvas pixels from the bottom, height of the fade above it, strength 0..1): nothing of the lane is drawn below that line
  * createGroundLabels(stage, { max, color, font }) → { mesh, set(items), place(), setAlpha(i, a) }
  *     Stencil texts painted on the asphalt. items: [{ text, x, z, w, l, color, own }] (centre, width across the road,
  *     length along it; color: its own paint; own: as high as the others, but set as wide as its own place allows).
@@ -542,6 +543,7 @@ export function createSlabLane(opts = {}) {
       uOff: { value: new THREE.Vector4(...rgb01(o.offColor), o.off) },
       uMark: { value: new THREE.Vector4(o.yearEvery, o.markW / 2, o.markLeft, o.markRight) },
       uBend: { value: new THREE.Vector2(1, 0) },
+      uCut: { value: new THREE.Vector3(0, 1, 0) },
       uMarkColor: { value: new THREE.Vector3(...rgb01(o.markColor)) }
     }]),
     vertexShader: /* glsl */`
@@ -555,7 +557,7 @@ export function createSlabLane(opts = {}) {
       }`,
     fragmentShader: /* glsl */`
       varying vec2 vL; varying vec3 vV;
-      uniform vec4 uDim; uniform vec4 uState; uniform vec3 uColor; uniform vec4 uOff; uniform vec4 uMark; uniform vec2 uBend; uniform vec3 uMarkColor;
+      uniform vec4 uDim; uniform vec4 uState; uniform vec3 uColor; uniform vec4 uOff; uniform vec4 uMark; uniform vec2 uBend; uniform vec3 uCut; uniform vec3 uMarkColor;
       ${SKY_GLSL}
       #include <fog_pars_fragment>
       ${NOISE_GLSL}
@@ -612,13 +614,13 @@ export function createSlabLane(opts = {}) {
           col = mix( col, qnHorizon( normalize( vQnDir ) ) * alpha, f );
           spill *= 1.0 - f;
         #endif
-        gl_FragColor = vec4( col + uColor * spill, alpha );
+        gl_FragColor = vec4( col + uColor * spill, alpha ) * mix( 1.0, smoothstep( uCut.x, uCut.x + uCut.y, gl_FragCoord.y ), uCut.z );
       }`
   });
   const mesh = new THREE.Mesh(geo, mat); mesh.position.set(o.x, o.y, o.z0); mesh.renderOrder = 1; mesh.frustumCulled = false;
   const scale = mat.uniforms.uBend.value, zOf = (d) => o.z0 - d / (scale.x - scale.y * d);      // d: metres in the lane's own scale
   return {
-    mesh, values, opts: o,
+    mesh, values, opts: o, cut: mat.uniforms.uCut.value,
     set(v) { Object.assign(values, v); mat.uniforms.uState.value.set(values.count, values.from, values.to, values.tail); },
     bend(a, b) { scale.set(a, b); },
     zAt(n) { return zOf(n * o.pitch); },
