@@ -1,0 +1,75 @@
+/* Qarorlar narxi. Dizayn: "Narx = masofa". Kechki yo'l: to'q ko'k osmon, ufqda och pushti chiziq, asfalt,
+   yo'l bo'yog'i sarig'i, raqam belgisi oqi. Bu fayl: ranglar, shrift, sahifa foni va umumiy qoidalar.
+   Bo'limlar: css/sections.css. Bosh blok va kalkulyator: css/hero.css. Vaqt yo'li: css/road.css. */
+/* Shriftlar saytning o'zida turadi (fonts/, SIL Open Font License): boshqa serverga so'rov yo'q, sahifa uni kutib qolmaydi.
+   Kirill fayllari faqat ruscha iqtibos ko'ringanda yuklanadi. */
+@font-face{font-family:"Sofia Sans";font-weight:400;font-display:swap;src:url(../fonts/sofia-sans-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Sofia Sans";font-weight:600;font-display:swap;src:url(../fonts/sofia-sans-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Sofia Sans";font-weight:800;font-display:swap;src:url(../fonts/sofia-sans-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Sofia Sans";font-weight:400;font-display:swap;src:url(../fonts/sofia-sans-cyrillic.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"Sofia Sans";font-weight:600;font-display:swap;src:url(../fonts/sofia-sans-cyrillic.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"Sofia Sans";font-weight:800;font-display:swap;src:url(../fonts/sofia-sans-cyrillic.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"Sofia Sans Condensed";font-weight:800;font-display:swap;src:url(../fonts/sofia-sans-condensed-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Sofia Sans Extra Condensed";font-weight:800;font-display:swap;src:url(../fonts/sofia-sans-extra-condensed-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Source Serif 4";font-weight:400;font-display:swap;src:url(../fonts/source-serif-4-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Source Serif 4";font-weight:600;font-display:swap;src:url(../fonts/source-serif-4-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Source Serif 4";font-weight:400;font-display:swap;src:url(../fonts/source-serif-4-cyrillic.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"Source Serif 4";font-weight:600;font-display:swap;src:url(../fonts/source-serif-4-cyrillic.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+:root{
+  color-scheme:dark;
+  /* osmon va yer */
+  --osmon-0:#0c1326; --osmon-1:#151b30; --osmon-2:#1b2340; --osmon-3:#252e52; --osmon-4:#33406b;
+  --tuman:#5a6398; --ufq-1:#8a78a8; --ufq-2:#e0a98f; --asfalt:#12151d;
+  /* matn */
+  --ink:#f2f3f7; --ink-2:#b8c0d6; --ink-3:#8e97b4;
+  /* belgilar */
+  --chiziq:#f4c20d; --belgi:#f4f5f3;
+  /* davlat ranglari: butun saytda bir xil ma'noda */
+  --uz:#4d97ee; --my:#aab4c8; --th:#1ec7a2;
+  /* app.js chizadigan grafiklar shu ikki nomni ishlatadi */
+  --line:#33406b; --paint:#151b30;
+  --f-xc:"Sofia Sans Extra Condensed","Arial Narrow",system-ui,sans-serif;
+  --f-c:"Sofia Sans Condensed","Arial Narrow",system-ui,sans-serif;
+  --f-ui:"Sofia Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-body:"Source Serif 4",Georgia,serif;
+  /* matn o'lchamlari: oltita pog'ona. Bosh ekran sarlavhasi va raqam belgilari bunga kirmaydi. */
+  --t-note:.875rem; --t-ui:1rem; --t-body:1.125rem; --t-lead:1.3125rem; --t-h3:clamp(1.5rem,2.3vw,2rem); --t-h2:clamp(1.9rem,3.6vw,3rem);
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px; --s7:48px; --s8:72px; --s9:112px;
+  --pad:clamp(1rem,5vw,4rem); --max:76rem;
+  --r-plate:6px; --r-panel:12px; --r-input:8px; --bw:1.5px;
+  --ease:cubic-bezier(.2,.7,.2,1); --hh:56px;
+}
+@media (max-width:640px){:root{--t-body:1.0625rem;--t-lead:1.1875rem}}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:calc(var(--hh) + 8px);background:var(--osmon-0)}
+/* Sahifa pastga tushgan sari tun quyuqlashadi. */
+body{margin:0;min-height:100vh;color:var(--ink);
+  background:linear-gradient(180deg,var(--osmon-2) 0,var(--osmon-1) 30%,var(--osmon-1) 64%,var(--osmon-0) 100%) no-repeat var(--osmon-0);
+  font-family:var(--f-body);font-size:var(--t-body);line-height:1.65;font-optical-sizing:auto;
+  -webkit-text-size-adjust:100%;text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4{margin:0;font-family:var(--f-ui);font-weight:800;line-height:1.15;text-wrap:balance}
+h1{font-family:var(--f-xc);font-size:clamp(3.25rem,8.6vw,7.5rem);line-height:.92;letter-spacing:.005em}
+h2{font-family:var(--f-c);font-size:var(--t-h2);line-height:1.04}
+h3{font-size:var(--t-lead)}
+p{margin:0 0 1rem;max-width:68ch}
+small{font-size:.8125em}
+img,svg,canvas{display:block;max-width:100%}
+img{height:auto}
+a{color:inherit;text-decoration-line:underline;text-decoration-color:var(--chiziq);text-decoration-thickness:1.5px;text-underline-offset:.2em}
+a:hover{color:var(--chiziq)}
+:focus-visible{outline:3px solid var(--chiziq);outline-offset:3px;border-radius:2px}
+::selection{background:var(--chiziq);color:var(--asfalt)}
+button,input{font:inherit;color:inherit}
+table{border-collapse:collapse;font-variant-numeric:tabular-nums}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
+html.try3d .only2d,html:not(.try3d) .only3d{display:none}      /* 3D sahnalar bor yoki yo'qligiga qarab bitta gap */
+.wrap{width:100%;max-width:calc(var(--max) + 2*var(--pad));margin-inline:auto;padding-inline:var(--pad)}
+.skip{position:absolute;left:var(--pad);top:-4rem;z-index:100;padding:.5rem .9rem;border-radius:var(--r-input);background:var(--chiziq);color:var(--asfalt);font-family:var(--f-ui);font-weight:800;text-decoration:none}
+.skip:focus{top:.5rem}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+html.motion-off{scroll-behavior:auto}
+html.motion-off *,html.motion-off *::before,html.motion-off *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}

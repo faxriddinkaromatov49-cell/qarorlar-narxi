@@ -1,0 +1,5 @@
+# One regular expression per line (case does not matter). Lines that start with # are ignored.
+# THIS FILE IS PUBLIC: it is published with the site. Never write a name, the paper title or the journal here.
+# Put those in a private file outside the repo and pass it with --patterns FILE.
+# The brackets keep the pattern from being found by a search for the id itself (and by its own check).
+mpj[c]9

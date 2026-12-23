@@ -15,14 +15,76 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Sun'iy intellekt chizgan illyustratsiya: oq sedan, paxta dalasi va Toshkent">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Sofia+Sans:wght@400;600;800&family=Sofia+Sans+Condensed:wght@800&family=Sofia+Sans+Extra+Condensed:wght@800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
-<link rel="preload" as="image" type="image/webp" href="img/cobalt-480.webp" imagesrcset="img/cobalt-480.webp 480w, img/cobalt-960.webp 960w, img/cobalt-1600.webp 1600w" imagesizes="(max-width: 860px) 46vw, 27vw" fetchpriority="high">
-<link rel="stylesheet" href="style.css">
+<link rel="preload" as="font" type="font/woff2" href="fonts/sofia-sans-extra-condensed-latin.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="fonts/sofia-sans-latin.woff2" crossorigin>
+<!-- HERO-HEAD:start (egasi: A. Bosh rasm uchun preload shu yerda) -->
+<script>
+/* Birinchi rasm: 3D sinab ko'rilsa sahna afishasi, aks holda Cobalt rasmi. Qaror pastdagi skriptda chiqadi,
+   shuning uchun <html> klassi qo'yilishi bilan to'g'ri preload shu yerda qo'shiladi. */
+(function () {
+  var d = document.documentElement;
+  /* Boshlang'ich til, birinchi chizishdan oldin (app.js ham shu qarorni oladi, css/hero.css qatorlar joyini shunga qarab band qiladi):
+     1) o'quvchi avval tanlagan til, 2) manzildagi ?lang=en yoki ?lang=uz, 3) brauzerning birinchi tili inglizcha va soat mintaqasi
+     Toshkent yoki Samarqand emas bo'lsa inglizcha, 4) qolgan hamma holatda o'zbekcha. */
+  var ok = function (x) { return x === "en" || x === "uz"; }, til = null;
+  try { til = localStorage.getItem("qn-lang"); } catch (e) {}
+  if (!ok(til)) til = new URLSearchParams(location.search).get("lang");
+  if (!ok(til)) {
+    var zona = ""; try { zona = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (e) {}
+    til = /^en(-|$)/i.test((navigator.languages || [])[0] || navigator.language || "") && zona !== "Asia/Tashkent" && zona !== "Asia/Samarkand" ? "en" : "uz";
+  }
+  window.QN_LANG = d.lang = til;
+  if (!window.MutationObserver) return;
+  new MutationObserver(function (m, o) {
+    var on = d.classList.contains("try3d");
+    if (!on && !d.classList.contains("no3d")) return;
+    o.disconnect();
+    var l = document.createElement("link");
+    l.rel = "preload"; l.as = "image"; l.type = "image/webp"; l.setAttribute("fetchpriority", "high");
+    if (on) l.href = "img/poster/hero-" + (window.matchMedia && matchMedia("(min-width: 62rem), (min-width: 40rem) and (max-height: 30rem)").matches ? "l" : "p") + ".webp";
+    else { l.setAttribute("imagesrcset", "img/cobalt-480.webp 480w, img/cobalt-960.webp 960w, img/cobalt-1600.webp 1600w"); l.setAttribute("imagesizes", "(max-width: 700px) 46vw, 20rem"); l.href = "img/cobalt-480.webp"; }
+    document.head.appendChild(l);
+  }).observe(d, { attributes: true, attributeFilter: ["class"] });
+})();
+</script>
+<!-- HERO-HEAD:end -->
+<script>
+/* 3D yoqiladimi: birinchi chizishdan oldin hal qilinadi, shunda sahifa keyin sakramaydi.
+   ?3d=off o'chiradi, ?3d=force majburan yoqadi (sinov uchun), ?motion=off harakatsiz, ?clock=manual sinov soati. */
+(function () {
+  var d = document.documentElement, q = new URLSearchParams(location.search), f = q.get("3d"), mode = "off", forced = f === "force";
+  try {
+    var still = q.get("motion") === "off" || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+    if (q.get("motion") === "off") d.classList.add("motion-off");
+    if (f !== "off" && window.CSS && CSS.supports("width", "1cqi")) {      // sahna yozuvlari rasm eniga qarab o'lchanadi (cqi): uni bilmaydigan eski brauzer darrov rasmli sahifani oladi
+      var gl = document.createElement("canvas").getContext("webgl2");
+      if (gl) {
+        var ok = true, c = navigator.connection || {};
+        if (!forced) {
+          if (c.saveData || /(^|-)2g$/.test(c.effectiveType || "")) ok = false;
+          var e = gl.getExtension("WEBGL_debug_renderer_info");
+          var r = String(e ? gl.getParameter(e.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
+          if (/swiftshader|llvmpipe|software|basic render/i.test(r)) ok = false;
+        }
+        if (ok) mode = still ? "static" : "live";
+        var lose = gl.getExtension("WEBGL_lose_context"); if (lose) lose.loseContext();
+      }
+    }
+  } catch (err) { mode = "off"; }
+  window.QN3D = { mode: mode, forced: forced, manualClock: q.get("clock") === "manual" };
+  d.classList.add(mode === "off" ? "no3d" : "try3d");
+})();
+</script>
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/sections.css">
+<link rel="stylesheet" href="css/hero.css">
+<link rel="stylesheet" href="css/yard.css">
+<link rel="stylesheet" href="css/road.css">
 </head>
 <body>
 <p class="demo-top" id="demo-top" role="note" hidden></p>
+<p class="demo-top" id="yuklanmadi" role="alert" hidden>Sahifa to'liq yuklanmadi. Uni qayta yuklang. <span lang="en">The page did not load fully. Please reload it.</span></p>
+<noscript><p class="demo-top">Bu sahifa JavaScript bilan ishlaydi. Brauzeringizda uni yoqing. <span lang="en">This page needs JavaScript. Please turn it on in your browser.</span></p></noscript>
 <a class="skip" href="#main" data-i18n="skip"></a>
 <header class="top">
   <div class="top-in">
@@ -38,62 +100,73 @@
       <button type="button" data-lang="uz" lang="uz" aria-pressed="true"><span class="long">O'zbekcha</span><span class="short">UZ</span></button>
       <button type="button" data-lang="en" lang="en" aria-pressed="false"><span class="long">English</span><span class="short">EN</span></button>
     </div>
+    <script>/* Tanlangan til birinchi chizishdayoq belgilangan bo'lsin (til tepada, HERO-HEAD ichida aniqlangan). */
+      document.querySelectorAll(".lang button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-lang") === window.QN_LANG)); });</script>
   </div>
   <span class="progress" id="progress" aria-hidden="true"></span>
 </header>
 
 <main id="main">
-<nav class="studies" id="studies" aria-labelledby="studies-h"><p class="studies-h" id="studies-h"></p></nav>
 <section class="hero" aria-labelledby="h1">
-  <h1 id="h1" data-i18n="hero_h1"></h1>
-
-  <div class="hero-grid">
-    <div class="hero-l">
-      <p class="lede" data-i18n="hero_lede"></p>
-      <form class="calc" id="calc" novalidate>
-        <label for="pay" data-i18n="calc_label"></label>
-        <div class="payrow">
-          <input id="pay" name="pay" type="text" inputmode="numeric" autocomplete="off" aria-describedby="pay-msg privacy">
-          <span class="unit" data-i18n="calc_unit"></span>
-        </div>
-        <p class="pay-msg" id="pay-msg" hidden></p>
-        <div class="chips" id="chips" role="group"></div>
-        <p class="privacy" id="privacy" data-i18n="privacy"></p>
-      </form>
+<!-- HERO:start (egasi: H. Ichini qayta tuzish mumkin, lekin har bir id, data-i18n va data-alt saqlanadi) -->
+  <div class="stage" id="stage-hero" aria-hidden="true"></div>
+  <div class="safe" aria-hidden="true"></div>
+  <div class="hero-copy">
+    <h1 id="h1" data-i18n="hero_h1"></h1>
+    <p class="by-line" id="by-line"></p>
+  </div>
+  <!-- 3D yo'l ustidagi narsalar: joyini js/stage/hero.js mashinalar bilan birga suradi -->
+  <div class="road-tools">
+    <button type="button" class="car-btn" data-car="cobalt" aria-describedby="name-uz" hidden><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14"/><path d="M16 9.5v13M9.5 16h13"/></svg></button>
+    <button type="button" class="car-btn" data-car="saga" aria-describedby="name-my" hidden><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14"/><path d="M16 9.5v13M9.5 16h13"/></svg></button>
+    <p class="fair" aria-hidden="true"><b data-i18n="chip1"></b> <span data-i18n="chip1s"></span></p>
+  </div>
+  <form class="calc" id="calc" novalidate>
+    <label for="pay" data-i18n="calc_label"></label>
+    <div class="payrow">
+      <input id="pay" type="text" inputmode="numeric" autocomplete="off" aria-describedby="pay-msg privacy">
+      <span class="unit" data-i18n="calc_unit"></span>
     </div>
-
-    <div class="hero-r">
-    <div class="cars">
-      <article class="car uz">
-        <div class="car-photo">
-          <picture>
-            <source type="image/webp" srcset="img/cobalt-480.webp 480w, img/cobalt-960.webp 960w, img/cobalt-1600.webp 1600w" sizes="(max-width: 860px) 46vw, 27vw">
-            <img data-alt="alt_ill_cobalt" src="img/cobalt-480.png" srcset="img/cobalt-480.png 480w, img/cobalt-960.png 960w, img/cobalt-1600.png 1600w" sizes="(max-width: 860px) 46vw, 27vw" width="480" height="240" loading="eager" fetchpriority="high" decoding="async" alt="">
-          </picture>
-          <p class="plate uz" id="res-uz"></p>
-        </div>
-        <h2 class="car-name" data-i18n="uz_head"></h2>
-        <p class="car-who" id="who-uz"></p>
-        <p class="key grid-key" data-i18n="grid_key"></p>
-        <div class="grid intro" id="grid-uz" role="img"></div>
-      </article>
-      <article class="car my">
-        <div class="car-photo">
-          <picture>
-            <source type="image/webp" srcset="img/saga-480.webp 480w, img/saga-960.webp 960w, img/saga-1600.webp 1600w" sizes="(max-width: 860px) 46vw, 27vw">
-            <img data-alt="alt_ill_saga" src="img/saga-480.png" srcset="img/saga-480.png 480w, img/saga-960.png 960w, img/saga-1600.png 1600w" sizes="(max-width: 860px) 46vw, 27vw" width="480" height="240" loading="eager" decoding="async" alt="">
-          </picture>
-          <p class="plate my" id="res-my"></p>
-        </div>
-        <h2 class="car-name" data-i18n="my_head"></h2>
-        <p class="car-who" id="who-my"></p>
-        <div class="grid intro" id="grid-my" role="img"></div>
+    <p class="pay-msg" id="pay-msg" hidden></p>
+    <div class="chips" id="chips" role="group"></div>
+    <p class="privacy" id="privacy" data-i18n="privacy"></p>
+  </form>
+  <div class="cars">
+    <p class="key grid-key" data-i18n="grid_key"></p>
+    <article class="car uz">
+      <div class="car-photo">
+        <picture>
+          <source type="image/webp" srcset="img/cobalt-480.webp 480w, img/cobalt-960.webp 960w, img/cobalt-1600.webp 1600w" sizes="(max-width: 700px) 46vw, 20rem">
+          <img data-alt="alt_ill_cobalt" src="img/cobalt-480.png" srcset="img/cobalt-480.png 480w, img/cobalt-960.png 960w, img/cobalt-1600.png 1600w" sizes="(max-width: 700px) 46vw, 20rem" width="480" height="240" loading="lazy" decoding="async" alt="">
+        </picture>
+      </div>
+      <p class="car-who" id="who-uz"></p>
+      <p class="plate uz" id="res-uz"></p>
+      <div class="car-lines">
+        <h2 class="car-name" id="name-uz" data-i18n="uz_head"></h2>
+        <p class="key road-key" data-i18n="road_key"></p>
+      </div>
+      <div class="grid intro" id="grid-uz" role="img"></div>
+    </article>
+    <article class="car my">
+      <div class="car-photo">
+        <picture>
+          <source type="image/webp" srcset="img/saga-480.webp 480w, img/saga-960.webp 960w, img/saga-1600.webp 1600w" sizes="(max-width: 700px) 46vw, 20rem">
+          <img data-alt="alt_ill_saga" src="img/saga-480.png" srcset="img/saga-480.png 480w, img/saga-960.png 960w, img/saga-1600.png 1600w" sizes="(max-width: 700px) 46vw, 20rem" width="480" height="240" loading="lazy" decoding="async" alt="">
+        </picture>
+      </div>
+      <p class="car-who" id="who-my"></p>
+      <p class="plate my" id="res-my"></p>
+      <div class="car-lines">
+        <h2 class="car-name" id="name-my" data-i18n="my_head"></h2>
         <p class="fixed" data-i18n="my_fixed"></p>
-      </article>
-      <p class="sr" id="res-live" aria-live="polite"></p>
-      <p class="credit ill-credit" data-i18n="ill_credit"></p>
-      <p class="credit ill-credit model-credit"><span data-i18n="model_credit"></span> · <span data-i18n="model_note"></span></p>
-    </div>
+      </div>
+      <div class="grid intro" id="grid-my" role="img"></div>
+    </article>
+    <button type="button" class="hero-again" data-i18n="yard_again" hidden></button>
+    <p class="sr" id="res-live" aria-live="polite"></p>
+  </div>
+  <p class="lede" data-i18n="hero_lede"></p>
   <div class="calc-after">
     <p class="avg" data-i18n="avg_line"></p>
     <p class="note" id="calc-note"></p>
@@ -106,23 +179,18 @@
       <summary data-i18n="t1_more_h"></summary>
       <div data-i18n="t1_more"></div>
     </details>
+    <p class="credit ill-credit" data-i18n="ill_credit"></p>
+    <p class="credit ill-credit model-credit"><span data-i18n="model_credit"></span> · <span data-i18n="model_note"></span> <span data-i18n="model_note2"></span></p>
   </div>
-    </div>
-  </div>
+<!-- HERO:end -->
 </section>
+
+<nav class="studies" id="studies" aria-labelledby="studies-h"><p class="studies-h" id="studies-h"></p></nav>
 
 <nav class="kf" id="kf" aria-labelledby="kf-h">
   <h2 class="sr" id="kf-h" data-i18n="kf_h"></h2>
   <ul id="kf-list"></ul>
 </nav>
-
-<aside class="how" aria-labelledby="how-h">
-  <div class="how-l">
-    <h2 id="how-h" class="how-h" data-i18n="how_h"></h2>
-    <a class="how-go" href="#usul" data-i18n="nav_method"></a>
-  </div>
-  <ul id="how-list"></ul>
-</aside>
 
 <section class="why" id="why" aria-labelledby="why-h">
   <div>
@@ -136,32 +204,60 @@
   </aside>
 </section>
 
-<nav class="next-study" id="next-study" aria-label="10"></nav>
+<aside class="how" aria-labelledby="how-h">
+  <div class="how-l">
+    <h2 id="how-h" class="how-h" data-i18n="how_h"></h2>
+    <a class="how-go" href="#usul" data-i18n="nav_method"></a>
+  </div>
+  <ul id="how-list"></ul>
+</aside>
 
 <section id="mashina" aria-labelledby="car-h">
   <figure class="street">
-    <picture>
+    <!-- 3D bo'lsa: saytning o'z dunyosidan olingan rasm (tools/stage/street_picture.js); 3D bo'lmasa: egasining illyustratsiyasi. Faqat ko'ringani yuklanadi. -->
+    <picture class="street-3d">
+      <source media="(max-width: 640px)" type="image/webp" srcset="img/navbat-p-900.webp" width="900" height="1125">
+      <source type="image/webp" srcset="img/navbat-480.webp 480w, img/navbat-960.webp 960w, img/navbat-1600.webp 1600w" sizes="100vw">
+      <img data-alt="alt_navbat" src="img/navbat-960.jpg" width="960" height="418" loading="lazy" decoding="async" alt="">
+    </picture>
+    <picture class="street-ill">
       <source type="image/webp" srcset="img/kocha-480.webp 480w, img/kocha-960.webp 960w, img/kocha-1600.webp 1600w" sizes="100vw">
       <img data-alt="alt_ill_kocha" src="img/kocha-960.jpg" srcset="img/kocha-480.jpg 480w, img/kocha-960.jpg 960w, img/kocha-1600.jpg 1600w" sizes="100vw" width="960" height="417" loading="lazy" decoding="async" alt="">
     </picture>
-    <figcaption><span class="credit" data-i18n="ill_credit"></span></figcaption>
+    <figcaption><span class="credit street-3d" data-i18n="model_credit"></span><span class="credit street-ill" data-i18n="ill_credit"></span></figcaption>
   </figure>
   <div class="wrap">
     <header class="spread">
       <h2 id="car-h" data-i18n="car_h2"></h2>
-      <p class="intro drop" data-i18n="car_intro"></p>
+      <p class="intro" data-i18n="car_intro"></p>
     </header>
     <p class="term"><b data-i18n="boj_h"></b> <span data-i18n="boj_p"></span></p>
 
-    <article class="finding">
+<!-- YARD:start (egasi: Y. Eksport topilmasi: 3D bo'lsa matn, sahna "100 mashina", tagida yopiq jadval; 3D bo'lmasa matn va ochiq ustunlar) -->
+    <article class="finding export">
       <div><h3 data-i18n="f1_h"></h3>
       <p data-i18n="f1_p"></p></div>
-      <figure class="panel">
-        <figcaption data-i18n="c1_cap"></figcaption>
-        <div id="chart-export" class="bars"></div>
-        <p class="src" data-i18n="c1_src"></p>
-      </figure>
+      <div class="yard">
+        <div class="stage" id="stage-yard" aria-hidden="true"></div>
+        <ul class="sr" id="export-list"></ul>
+        <div class="yard-note">
+          <p class="yard-key" data-i18n="yard_key"></p>
+          <p class="yard-range"><svg class="yard-mark" viewBox="0 0 28 52" aria-hidden="true"><path class="full" d="M4.2 25V11.5C4.2 5 8 2 14 2s9.800 3 9.800 9.500V25Z"/><path class="glass" d="M7.200 21.500 6.300 15c2.300-1.500 4.900-2.100 7.700-2.100s5.400.6 7.700 2.100l-.9 6.500Z"/><path class="line" d="M4.200 29v11.500C4.200 47 8 50 14 50s9.800-3 9.800-9.500V29M7.400 41c2 1.200 4.200 1.700 6.600 1.700s4.600-.5 6.600-1.700M1 27h26"/></svg><span data-i18n="yard_range"></span></p>
+          <p class="yard-src" id="yard-src"></p>
+          <p class="yard-model" data-i18n="yard_model"></p>
+          <button type="button" class="yard-again" data-i18n="yard_again" hidden></button>
+        </div>
+      </div>
+      <details class="yard-table" open>
+        <summary data-i18n="table_view"></summary>
+        <figure class="panel">
+          <figcaption data-i18n="c1_cap"></figcaption>
+          <div id="chart-export" class="bars"></div>
+          <p class="src" data-i18n="c1_src"></p>
+        </figure>
+      </details>
     </article>
+<!-- YARD:end -->
 
     <article class="finding">
       <div><h3 data-i18n="f2_h"></h3>
@@ -182,61 +278,76 @@
 
     <p class="status" data-i18n="car_status"></p>
   </div>
+  <nav class="next-study" id="next-study" aria-label="10"></nav>
 </section>
 
-<section id="hozir" class="wrap" aria-labelledby="now-h">
+<section id="hozir" aria-labelledby="now-h">
+  <div class="wrap">
   <header class="spread">
     <h2 id="now-h" data-i18n="now_h2"></h2>
     <p class="intro" data-i18n="now_intro"></p>
   </header>
   <ul class="news" id="news"></ul>
+  </div>
 </section>
 
-<section id="qarorlar" class="dark" aria-labelledby="delay-h">
-  <div class="road" aria-hidden="true">
-    <picture>
+<section id="qarorlar" aria-labelledby="delay-h">
+<!-- ROAD:start (egasi: D. Vaqt yo'li: sahna, tagida izoh va o'nta tugma; ularni js/stage/road.js yasaydi. 3D bo'lmasa: rasm) -->
+  <div class="road">
+    <div class="stage" id="stage-road" aria-hidden="true"></div>
+    <div class="road-ui" id="road-ui">
+      <p class="road-key" data-i18n="troad_key"></p>
+      <p class="road-2016" data-i18n="tl_2016"></p>
+    </div>
+    <picture aria-hidden="true">
       <source type="image/webp" srcset="img/yol-480.webp 480w, img/yol-960.webp 960w, img/yol-1600.webp 1600w" sizes="100vw">
       <img src="img/yol-960.jpg" srcset="img/yol-480.jpg 480w, img/yol-960.jpg 960w, img/yol-1600.jpg 1600w" sizes="100vw" width="960" height="436" loading="lazy" decoding="async" alt="">
     </picture>
   </div>
   <p class="credit road-credit" data-i18n="ill_credit"></p>
+<!-- ROAD:end -->
   <div class="wrap">
     <h2 id="delay-h" data-i18n="delay_h2"></h2>
-    <p class="tl-lead" id="delay-lead"></p>
-    <p class="intro drop flow" data-i18n="delay_p"></p>
+    <div class="spread">
+      <p class="tl-lead" id="delay-lead"></p>
+      <p class="intro" data-i18n="delay_p"></p>
+    </div>
     <p class="demo-banner" id="demo-banner" role="note" hidden></p>
-    <section class="dc-wrap" aria-labelledby="dc-h">
+    <!-- O'nta qaror bitta vaqt chizig'ida: qator bosilsa, shu qarorning rasmi va hamma dalili o'z joyida ochiladi (app.js: timeline, tlTrack, tlCard, gallery) -->
+    <section class="dc-wrap" id="dc-list" aria-labelledby="dc-h">
       <div class="dc-head">
         <h3 class="dc-title" id="dc-h"></h3>
-        <p class="dc-cap" id="dc-cap"></p>
-        <p class="dc-key" id="dc-key" aria-hidden="true"></p>
+        <div class="dc-read"><p class="dc-lead" id="dc-lead"></p><p class="dc-cap" id="dc-cap"></p></div>
       </div>
-      <ul class="dc-list" id="dc-list"></ul>
+      <div class="tl" id="tl">
+        <ul class="tl-key" id="tl-key" aria-hidden="true"></ul>
+        <div class="tl-axis" id="tl-axis" aria-hidden="true"></div>
+        <ol class="tl-rows" id="tl-rows"></ol>
+        <p class="tl-rest" id="tl-rest" hidden></p>
+      </div>
+      <p class="credit dc-credit" id="dc-credit" hidden></p>
+      <p class="tl-2016" data-i18n="tl_2016"></p>
     </section>
-    <p class="credit dc-credit" id="dc-credit" hidden></p>
-    <p class="tl-2016" data-i18n="tl_2016"></p>
-    <details class="tl-more" id="tl-more">
-    <summary data-i18n="tl_all"></summary>
-    <figure class="tl" id="tl">
-      <figcaption data-i18n="tl_cap"></figcaption>
-      <ul class="tl-key" id="tl-key"></ul>
-      <div class="tl-axis" id="tl-axis" aria-hidden="true"></div>
-      <ol class="tl-rows" id="tl-rows"></ol>
-      <p class="tl-rest" id="tl-rest" hidden></p>
-    </figure>
-    </details>
     <div class="tl-after">
-      <section class="tl-find" aria-labelledby="find-h">
-        <h3 id="find-h" data-i18n="delay_find_h"></h3>
-        <div data-i18n="delay_find"></div>
-      </section>
-      <aside class="caveat on-dark" aria-labelledby="not2-h">
-        <h3 class="caveat-h" id="not2-h" data-i18n="tl_not_h"></h3>
-        <div id="limits"></div>
-      </aside>
+      <div>
+        <section class="tl-find" aria-labelledby="find-h">
+          <h3 id="find-h" data-i18n="delay_find_h"></h3>
+          <figure class="fd">
+            <div class="fd-road" id="find-pic" aria-hidden="true"></div>
+            <figcaption><span class="fd-key" id="find-key" aria-hidden="true"></span><span data-i18n="tl_2016"></span></figcaption>
+          </figure>
+          <div data-i18n="delay_find"></div>
+        </section>
+        <p class="tl-who" data-i18n="delay_who"></p>
+      </div>
+      <div>
+        <aside class="caveat" aria-labelledby="not2-h">
+          <h3 class="caveat-h" id="not2-h" data-i18n="tl_not_h"></h3>
+          <div id="limits"></div>
+        </aside>
+        <p class="status" id="delay-status"></p>
+      </div>
     </div>
-    <p class="tl-who" data-i18n="delay_who"></p>
-    <p class="status" id="delay-status"></p>
     <details class="more">
       <summary data-i18n="delay_pred_h"></summary>
       <p data-i18n="delay_pred"></p>
@@ -254,27 +365,31 @@
   </div>
 </section>
 
-<section id="usul" class="wrap" aria-labelledby="method-h">
+<section id="usul" aria-labelledby="method-h">
+  <div class="wrap">
   <h2 id="method-h" data-i18n="method_h2"></h2>
   <ol class="steps" id="steps"></ol>
   <div class="cols">
-    <div class="m-long"><h3 data-i18n="m1_h"></h3><p class="drop flow" data-i18n="m1_p"></p></div>
+    <div class="m-long"><h3 data-i18n="m1_h"></h3><p data-i18n="m1_p"></p></div>
     <div><h3 data-i18n="m2_h"></h3><p data-i18n="m2_p"></p></div>
     <div><h3 data-i18n="m3_h"></h3><p data-i18n="m3_p"></p></div>
   </div>
   <details class="srcbox" id="srcbox"><summary data-i18n="src_h"></summary><div id="sources"></div></details>
+  </div>
 </section>
 
-<section id="loyiha" class="wrap" aria-labelledby="about-h">
+<section id="loyiha" aria-labelledby="about-h">
+  <div class="wrap">
   <div class="about">
     <div>
       <h2 id="about-h" data-i18n="about_h2"></h2>
-      <p class="drop" data-i18n="about_p"></p>
+      <p data-i18n="about_p"></p>
       <p data-i18n="about_who"></p>
     </div>
-    <blockquote class="voice pull"><p data-i18n="voice_q"></p><footer data-i18n="voice_by"></footer></blockquote>
+    <blockquote class="voice"><p data-i18n="voice_q"></p><footer data-i18n="voice_by"></footer></blockquote>
   </div>
   <ol class="path" id="path"></ol>
+  </div>
 </section>
 </main>
 
@@ -284,10 +399,10 @@
     <p data-i18n="lic"></p>
     <p><a href="LICENSE.md" data-i18n="lic_file"></a></p>
     <h2 class="foot-h" data-i18n="ill_h"></h2>
-    <p class="ill-foot" data-i18n="ill_foot"></p>
-    <p class="ill-foot"><span data-i18n="model_credit"></span> · <span data-i18n="model_note"></span></p>
+    <p class="ill-foot"><span class="only2d" data-i18n="ill_foot"></span><span class="only3d" data-i18n="ill_foot3d"></span></p>
+    <p class="ill-foot"><span data-i18n="model_credit"></span> · <span data-i18n="model_note"></span> <span data-i18n="model_note2"></span></p>
   </div>
 </footer>
-<script src="app.js"></script>
+<script src="app.js" onerror="document.getElementById('yuklanmadi').hidden = false"></script>
 </body>
 </html>

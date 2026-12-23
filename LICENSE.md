@@ -10,6 +10,6 @@ and say if you changed anything.
 
 Not covered by this licence:
 
-- Pictures in `img/`: AI-generated illustrations made for this site.
+- Pictures in `img/`: AI-generated illustrations and pictures drawn from the site's own 3D scenes, all made for this site.
 - Short quotations from sources: they belong to their authors and publishers and are quoted for research.
-- Fonts and third-party marks: they stay under their own terms.
+- Fonts in `fonts/` (Sofia Sans, Source Serif 4): SIL Open Font License 1.1, texts in the same folder. Other third-party marks stay under their own terms.
