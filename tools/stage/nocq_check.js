@@ -8,6 +8,8 @@
  * page's edges or its two-column break move. No such browser is at hand: here the container rules are deleted from the style sheets and
  * the rules of that block are put in force. At 23 window widths, among them every width where a rule begins or ends, each text of the
  * chart must then have the same size and the same shift as in the untouched page.
+ * Not covered: a classic scrollbar (desktop Safari 15). There the window rules are off by the bar's width, the labels of a chart
+ * 505 to 519 px wide stay at 16 px, and nothing overlaps.
  */
 const { chromium } = require("playwright");
 const arg = (n, d) => { const i = process.argv.indexOf("--" + n); return i > 0 ? process.argv[i + 1] : d; };
@@ -24,7 +26,10 @@ const dropContainerRules = () => {
 };
 const putBlockInForce = () => {
   let n = 0;
-  for (const s of document.styleSheets) for (const r of [...s.cssRules]) if (r instanceof CSSSupportsRule && /not\s*\(\s*container-type/.test(r.conditionText)) for (const inner of r.cssRules) { s.insertRule(inner.cssText, s.cssRules.length); n++; }
+  for (const s of document.styleSheets) for (const r of [...s.cssRules]) if (r instanceof CSSSupportsRule && /not\s*\(\s*container-type/.test(r.conditionText)) {
+    const at = [...s.cssRules].indexOf(r);      // right after the block, where a browser without container queries has them: later rules still win
+    [...r.cssRules].forEach((inner, k) => { s.insertRule(inner.cssText, at + 1 + k); n++; });
+  }
   return n;
 };
 
