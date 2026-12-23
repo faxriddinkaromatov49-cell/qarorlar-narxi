@@ -40,8 +40,9 @@
  *     made equally high in one picture (hero.js does it). Without a call the lane is even, as if (1, 0).
  *     → { mesh, set(values), values, bend(a, b), zAt(n), endZ(n) }   zAt: after n pitches, endZ: where the last slab ends
  * createGroundLabels(stage, { max, color, font }) → { mesh, set(items), place(), setAlpha(i, a) }
- *     Stencil texts painted on the asphalt. items: [{ text, x, z, w, l }] (centre, width across the road,
- *     length along it). Waits for the web font, redraw by calling set() again (e.g. on qn:lang).
+ *     Stencil texts painted on the asphalt. items: [{ text, x, z, w, l, color, own }] (centre, width across the road,
+ *     length along it; color: its own paint; own: as high as the others, but set as wide as its own place allows).
+ *     Waits for the web font, redraw by calling set() again (e.g. on qn:lang).
  *     place(): the items given to set() have new places or sizes, their texts are the same.
  * createGroundDecal(texture, w, l, { additive, opacity, color }) → Mesh     flat quad on the ground
  * glowTexture(stops), shadowTexture(draw), fontsReady(list)
@@ -647,11 +648,12 @@ export function createGroundLabels(stage, opts = {}) {
   function paint() {
     g.clearRect(0, 0, CW, c.height);
     g.font = o.font; g.textAlign = "center"; g.textBaseline = "alphabetic"; g.fillStyle = "#fff";
-    const widest = Math.max(1, ...items.map((it) => g.measureText(it.text).width)), fit = Math.min((CH - 28) / 74, (CW - 26) / widest);   // 74 = cap height at 100 px
-    const rnd = rng(77);
+    const widest = Math.max(1, ...items.filter((it) => !it.own).map((it) => g.measureText(it.text).width)), fit = Math.min((CH - 28) / 74, (CW - 26) / widest);   // 74 = cap height at 100 px
+    const rnd = rng(77), ink = (it) => { const m = g.measureText(it.text); return (m.actualBoundingBoxAscent || 70) + (m.actualBoundingBoxDescent || 0); };
+    const high = Math.max(0, ...items.filter((it) => !it.own).map(ink));      // the others' letters from top to foot: an `own` text is as high, also when it has no letter that reaches below the line
     items.forEach((it, i) => {
-      g.save(); g.translate(CW / 2, i * CH + CH / 2); g.scale(fit, fit * 1.0);
       const m = g.measureText(it.text), asc = m.actualBoundingBoxAscent || 70, desc = m.actualBoundingBoxDescent || 0;
+      g.save(); g.translate(CW / 2, i * CH + CH / 2); g.scale(it.own ? Math.min(fit, (CW - 26) / m.width) : fit, it.own ? fit * Math.max(1, high / (asc + desc)) : fit);
       g.fillText(it.text, 0, (asc - desc) / 2); g.restore();
       /* worn paint: small bites out of the letters */
       g.save(); g.globalCompositeOperation = "destination-out";
@@ -669,6 +671,8 @@ export function createGroundLabels(stage, opts = {}) {
   }
   function set(list) {
     items = list.slice(0, o.max);
+    items.forEach((it, i) => { const c = it.color ? rgb01(it.color) : rgb; for (let k = 0; k < 4; k++) col.set(c, i * 16 + k * 4); });
+    geo.attributes.color.needsUpdate = true;
     place(); geo.setDrawRange(0, items.length * 6);
     paint(); stage.invalidate();
     const mine = ++token_;

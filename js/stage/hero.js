@@ -43,9 +43,10 @@ const HAZE_M = 560;         // "more than the lane shows": the car is parked thi
 /* the rest view frames this much of the start line, metres to the left and to the right of the middle (wide and tall frame): in the tall frame
    the year stencils need more room on the left */
 const HALF = { l: [2.8, 2.7], p: [3.12, 2.6] };
-const LABEL = { l: { w: 1.45, gap: 0.2 }, p: { w: 1.08, gap: 0.12 } };      // the year stencils, metres across the road; along it each fills the same share of its year:
-const STENCIL = { foot: 0.8, top: 0.6, low: 1.35 };      // months left free under it and up to its yellow line; where a month is lower than `low` px, every second year is painted, twice as tall
+const LABEL = { l: { w: 1.45, gap: 0.2, mw: 1.05, mgap: 0.25 }, p: { w: 1.08, gap: 0.12, mw: 0.9, mgap: 0.32 } };      // the year stencils, metres across the road (mw, mgap: the Malaysian duration, see buildLabels); along it each fills the same share of its year:
+const STENCIL = { foot: 0.8, top: 0.6, low: 1.35, most: 0.1 };      // months left free under it and up to its yellow line; where a month is lower than `low` px, every second year is painted, twice as tall; most: the Malaysian duration is never higher than this share of the free area
 const LINE_PX = 1.5;        // the yellow line after each full year: px at rest, up close 10 cm like the others on the road
+const DASH_Z = -8.9;        // the centre line of the road begins here: its first dash (z -1.4 to -4.4) would lie where the Malaysian duration is painted
 
 /* The Cobalt's beauty shot is also the poster. Reference frames (px) and cameras, relative to the parked car. */
 export const POSTER = {
@@ -214,7 +215,7 @@ export async function mount({ el, QN, mode }) {
   const hook = hooks.hero = {
     ready: stage.ready,
     info: stage.info,
-    state: () => ({ view, visit, months: S.months, monthsMY: S.monthsMY, carZ: built ? cobalt.group.position.z : carZ(targetM(S)), over: S.over, bad: S.bad, moving: stage.moving(), lit: litU, litMY: litM, lang: S.lang, sample: sampleK, monthPx, painted: labelItems.filter((it) => it.on > 0.5).map((it) => it.k), plates: plates.map((p) => p && p.mesh.userData.text) }),
+    state: () => ({ view, visit, months: S.months, monthsMY: S.monthsMY, carZ: built ? cobalt.group.position.z : carZ(targetM(S)), over: S.over, bad: S.bad, moving: stage.moving(), lit: litU, litMY: litM, lang: S.lang, sample: sampleK, monthPx, painted: labelItems.filter((it) => it.k && it.on > 0.5).map((it) => it.k), plates: plates.map((p) => p && p.mesh.userData.text) }),
     manual: (on) => stage.manual(on),
     tick: (ms) => stage.tick(ms)
   };
@@ -226,7 +227,7 @@ export async function mount({ el, QN, mode }) {
   const soil = await loadLand(stage); if (dead) return { destroy };
 
   /* ── scene ── */
-  const world = createDuskWorld(stage, { fogNear: 18, fogFar: 400, road: { start: { z: 0, w: 0.30, half: 4.3 }, dash: { len: 3, gap: 4.5, w: 0.12, x: 0, to: -1.4 } } });
+  const world = createDuskWorld(stage, { fogNear: 18, fogFar: 400, road: { start: { z: 0, w: 0.30, half: 4.3 }, dash: { len: 3, gap: 4.5, w: 0.12, x: 0, to: DASH_Z } } });
   const cobalt = makeCobalt(), saga = makeSaga();
   [cobalt, saga].forEach((c) => c.group.children.forEach((o) => { if (o.isSprite && o.position.z < 0) o.visible = false; }));      // the cars are seen from the front only: the glare of the tail lamps is not needed here
   const band = farBand(stage, soil), cotton = cottonField(stage, soil), posts = markerPosts(), land = (kind) => [band, cotton, posts].forEach((o) => o.tall(kind === "p"));
@@ -260,6 +261,9 @@ export async function mount({ el, QN, mode }) {
       });
     };
     add(-1, "u", cap); add(1, "m", Math.min(S.monthsMY, cap));
+    /* the Malaysian lane says how long it is, in the words of its number plate and in its own colour: left of its strip, where the left lane has its first
+       year, and as high. (The road between the strips is free there: the centre line begins behind it, DASH_Z.) */
+    labelItems.push({ text: QN.monthLabel(S.monthsMY), lit: "m", w: L.mw, x: LANE_X - SLAB_W / 2 - L.mgap - L.mw / 2, z: 0, l: 1, color: token("--my", "#aab4c8"), own: true });      // (mgap: clear of the red car's wheel, yet nearer to its own strip than to the other)
     labels.set(labelItems);
   }
   /* all years, or every second one counted back from the last: decided once for the income on the page, not on the way there */
@@ -271,10 +275,12 @@ export async function mount({ el, QN, mode }) {
     const L = LABEL[labelKind], u = uz.mesh.material.uniforms.uMark.value, m = my.mesh.material.uniforms.uMark.value;
     u.y = m.y = 0.5 * lerp(0.1, PITCH * clamp(LINE_PX / monthPx, 0.17, 1), film * (1 - visitK));
     u.z = m.w = every > 1 ? 0.12 : L.w + L.gap + 0.12;      // the line runs on under the letters only where they stand between two lines
+    /* the Malaysian duration: as high as a painted year. A long road is seen through a long lens, the start line and the centre line come near: it keeps clear of both */
+    const s = safeRect(), tall = Math.min(every * 12 - STENCIL.foot - STENCIL.top, STENCIL.most * (s.b - s.t) / monthPx), foot = every > 1 ? Math.max(2 * STENCIL.foot, 3.5 / monthPx) : STENCIL.foot;
     labelItems.forEach((it, i) => {
-      const lane = it.lit === "u" ? uz : my, near = lane.zAt((it.k - every) * 12 + STENCIL.foot), far = lane.zAt(it.k * 12 - STENCIL.top);
+      const lane = it.lit === "u" ? uz : my, near = lane.zAt(it.k ? (it.k - every) * 12 + STENCIL.foot : foot), far = it.k ? lane.zAt(it.k * 12 - STENCIL.top) : Math.max(lane.zAt(foot + tall), DASH_Z + 2.4);
       it.z = (near + far) / 2; it.l = near - far;
-      it.on = every > 1 && (it.k < 2 || (lastYear - it.k) % 2) ? 0 : clamp(((it.lit === "u" ? litU : litM) - (it.k * 12 - 1.2)) / 1.2);
+      it.on = !it.k ? clamp((litM - (S.monthsMY - 1.2)) / 1.2) : every > 1 && (it.k < 2 || (lastYear - it.k) % 2) ? 0 : clamp(((it.lit === "u" ? litU : litM) - (it.k * 12 - 1.2)) / 1.2);
       labels.setAlpha(i, it.on * 0.92 * (1 - smooth(0, 0.6, visitK)));      // up close the letters nearest the camera would be smeared: they fade on the way to a car
     });
     labels.place();
