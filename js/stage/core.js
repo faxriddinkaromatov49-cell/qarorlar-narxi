@@ -38,10 +38,12 @@
  *     bend(a, b): from then on slab n does not end n * pitch metres from z0 but v metres, with
  *     a v / (1 + b v) = n * pitch. A camera's view of a line on the ground is such a map, so the slabs can be
  *     made equally high in one picture (hero.js does it). Without a call the lane is even, as if (1, 0).
- *     → { mesh, set(values), values, bend(a, b), zAt(n), endZ(n) }   zAt: after n pitches, endZ: where the last slab ends
+ *     → { mesh, set(values), values, bend(a, b), zAt(n), endZ(n), cut }   zAt: after n pitches, endZ: where the last slab ends;
+ *     cut: Vector3 (line in canvas pixels from the bottom, height of the fade above it, strength 0..1): nothing of the lane is drawn below that line
  * createGroundLabels(stage, { max, color, font }) → { mesh, set(items), place(), setAlpha(i, a) }
- *     Stencil texts painted on the asphalt. items: [{ text, x, z, w, l }] (centre, width across the road,
- *     length along it). Waits for the web font, redraw by calling set() again (e.g. on qn:lang).
+ *     Stencil texts painted on the asphalt. items: [{ text, x, z, w, l, color, own }] (centre, width across the road,
+ *     length along it; color: its own paint; own: as high as the others, but set as wide as its own place allows).
+ *     Waits for the web font, redraw by calling set() again (e.g. on qn:lang).
  *     place(): the items given to set() have new places or sizes, their texts are the same.
  * createGroundDecal(texture, w, l, { additive, opacity, color }) → Mesh     flat quad on the ground
  * glowTexture(stops), shadowTexture(draw), fontsReady(list)
@@ -541,6 +543,7 @@ export function createSlabLane(opts = {}) {
       uOff: { value: new THREE.Vector4(...rgb01(o.offColor), o.off) },
       uMark: { value: new THREE.Vector4(o.yearEvery, o.markW / 2, o.markLeft, o.markRight) },
       uBend: { value: new THREE.Vector2(1, 0) },
+      uCut: { value: new THREE.Vector3(0, 1, 0) },
       uMarkColor: { value: new THREE.Vector3(...rgb01(o.markColor)) }
     }]),
     vertexShader: /* glsl */`
@@ -554,7 +557,7 @@ export function createSlabLane(opts = {}) {
       }`,
     fragmentShader: /* glsl */`
       varying vec2 vL; varying vec3 vV;
-      uniform vec4 uDim; uniform vec4 uState; uniform vec3 uColor; uniform vec4 uOff; uniform vec4 uMark; uniform vec2 uBend; uniform vec3 uMarkColor;
+      uniform vec4 uDim; uniform vec4 uState; uniform vec3 uColor; uniform vec4 uOff; uniform vec4 uMark; uniform vec2 uBend; uniform vec3 uCut; uniform vec3 uMarkColor;
       ${SKY_GLSL}
       #include <fog_pars_fragment>
       ${NOISE_GLSL}
@@ -611,13 +614,13 @@ export function createSlabLane(opts = {}) {
           col = mix( col, qnHorizon( normalize( vQnDir ) ) * alpha, f );
           spill *= 1.0 - f;
         #endif
-        gl_FragColor = vec4( col + uColor * spill, alpha );
+        gl_FragColor = vec4( col + uColor * spill, alpha ) * mix( 1.0, smoothstep( uCut.x, uCut.x + uCut.y, gl_FragCoord.y ), uCut.z );
       }`
   });
   const mesh = new THREE.Mesh(geo, mat); mesh.position.set(o.x, o.y, o.z0); mesh.renderOrder = 1; mesh.frustumCulled = false;
   const scale = mat.uniforms.uBend.value, zOf = (d) => o.z0 - d / (scale.x - scale.y * d);      // d: metres in the lane's own scale
   return {
-    mesh, values, opts: o,
+    mesh, values, opts: o, cut: mat.uniforms.uCut.value,
     set(v) { Object.assign(values, v); mat.uniforms.uState.value.set(values.count, values.from, values.to, values.tail); },
     bend(a, b) { scale.set(a, b); },
     zAt(n) { return zOf(n * o.pitch); },
@@ -647,11 +650,12 @@ export function createGroundLabels(stage, opts = {}) {
   function paint() {
     g.clearRect(0, 0, CW, c.height);
     g.font = o.font; g.textAlign = "center"; g.textBaseline = "alphabetic"; g.fillStyle = "#fff";
-    const widest = Math.max(1, ...items.map((it) => g.measureText(it.text).width)), fit = Math.min((CH - 28) / 74, (CW - 26) / widest);   // 74 = cap height at 100 px
-    const rnd = rng(77);
+    const widest = Math.max(1, ...items.filter((it) => !it.own).map((it) => g.measureText(it.text).width)), fit = Math.min((CH - 28) / 74, (CW - 26) / widest);   // 74 = cap height at 100 px
+    const rnd = rng(77), ink = (it) => { const m = g.measureText(it.text); return (m.actualBoundingBoxAscent || 70) + (m.actualBoundingBoxDescent || 0); };
+    const high = Math.max(0, ...items.filter((it) => !it.own).map(ink));      // the others' letters from top to foot: an `own` text is as high, also when it has no letter that reaches below the line
     items.forEach((it, i) => {
-      g.save(); g.translate(CW / 2, i * CH + CH / 2); g.scale(fit, fit * 1.0);
       const m = g.measureText(it.text), asc = m.actualBoundingBoxAscent || 70, desc = m.actualBoundingBoxDescent || 0;
+      g.save(); g.translate(CW / 2, i * CH + CH / 2); g.scale(it.own ? Math.min(fit, (CW - 26) / m.width) : fit, it.own ? fit * Math.max(1, high / (asc + desc)) : fit);
       g.fillText(it.text, 0, (asc - desc) / 2); g.restore();
       /* worn paint: small bites out of the letters */
       g.save(); g.globalCompositeOperation = "destination-out";
@@ -669,6 +673,8 @@ export function createGroundLabels(stage, opts = {}) {
   }
   function set(list) {
     items = list.slice(0, o.max);
+    items.forEach((it, i) => { const c = it.color ? rgb01(it.color) : rgb; for (let k = 0; k < 4; k++) col.set(c, i * 16 + k * 4); });
+    geo.attributes.color.needsUpdate = true;
     place(); geo.setDrawRange(0, items.length * 6);
     paint(); stage.invalidate();
     const mine = ++token_;

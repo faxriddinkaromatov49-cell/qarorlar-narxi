@@ -656,6 +656,7 @@ window.QN = {
   sample: () => monthsFor(CHIPS[0]),      // namuna raqam (birinchi tayyor tugma) necha oyga teng
   t: (k) => t()[k],
   yearLabel: (n) => dur(n, 0, lang),
+  monthLabel: (m) => { const n = Math.max(1, Math.round(m)); return dur(Math.floor(n / 12), n % 12, lang); },      // oylar soni so'z bilan, raqam belgisidagidek yaxlitlangan
   delay: () => DELAY_ROWS().filter((r) => r.status !== "collecting" && r.E != null).map((r) => {
     const open = r.R == null && !r.noAct, end = r.noAct ? r.noAct.year : open ? TL_TO : r.R;
     return { id: r.id, name: t().cases[r.id][0], E: r.E, R: r.R, end, open, noAct: !!r.noAct, label: rowLbl(r) };

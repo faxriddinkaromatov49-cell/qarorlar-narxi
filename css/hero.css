@@ -12,7 +12,7 @@
 main > section.hero {
   --f-xc: "Sofia Sans Extra Condensed", "QN zaxira XC", "Arial Narrow", system-ui, sans-serif;
   --f-ui: "Sofia Sans", "QN zaxira UI", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --past: 29.8rem;                /* sarlavha, ikki belgi, nomlar, Malayziya izohi va daromad maydoni uchun joy (telefon): baland ekranda maydon birinchi ekranda to'liq ko'rinadi */
+  --past: 28.3rem;                /* sarlavha, daromad maydoni, ikki belgi, nomlar va Malayziya izohi uchun joy (telefon): baland ekranda izoh ham birinchi ekranda to'liq ko'rinadi */
   --win-h: clamp(14.6rem, 100vh - var(--hh) - var(--past), 30rem);   /* yo'l ko'rinadigan oyna (telefon) */
   --under: 8.5rem;                 /* rasm belgilar tagida yana shuncha davom etadi va so'nadi */
   --pl: 2.25rem;                   /* raqam belgisi harfi */
@@ -53,9 +53,8 @@ html.try3d .hero > .stage { grid-row: 1 / 4; margin-bottom: calc(-1 * var(--unde
 html.try3d .hero > .hero-copy { grid-row: 2; }
 html.try3d .hero > .safe { grid-row: 3; height: var(--win-h); margin: 0 0 var(--s2); }
 html.try3d .hero > .cars { grid-row: 4; }
-html.try3d .hero > .calc { grid-row: 7; margin-top: var(--s4); }
-html.try3d .hero > .lede { grid-row: 10; }
-html.try3d .hero > .calc-after { grid-row: 11; }
+html.try3d .hero > .lede { grid-row: 12; }
+html.try3d .hero > .calc-after { grid-row: 13; }
 html:not(.try3d) .hero > .hero-copy { grid-row: 2; z-index: 2; }
 html:not(.try3d) .hero > .cars { grid-row: 3; margin-top: var(--s4); }      /* savol tagida darhol javob: ikki mashina, ikki belgi */
 html:not(.try3d) .hero > .calc { grid-row: 4; margin-top: var(--s6); }
@@ -142,6 +141,7 @@ html:not(.try3d) .hero .lede { min-height: 8em; }
 @media screen and (prefers-reduced-motion: no-preference) { html.try3d:not(.motion-off) .hero .hero-again[hidden] { display: block !important; } }      /* joyi birinchi chizishdan bor: 3D kelganda sahifa siljimaydi */
 .hero .credit { margin: var(--s2) 0 0; font-family: var(--f-ui); font-size: .75rem; line-height: 1.4; color: var(--ink-3); }
 .hero details.more + .credit { margin-top: var(--s4); }
+.hero .model-credit { font-size: var(--t-note); }      /* the short credit, as under the street picture; the whole sentence stands once, in the footer (.ill-foot) */
 
 /* 3D holat: rasmlar ko'rsatilmaydi, oylar to'ri ekran o'quvchilari uchun qoladi */
 html.try3d .hero .car-photo, html.try3d .hero .grid-key { display: none; }
@@ -152,26 +152,63 @@ html.try3d .hero .plate { grid-row: 2; }
 html.try3d .hero .car-lines { grid-row: 3; }
 html.try3d .hero .hero-again { grid-row: 4; grid-column: 1 / -1; }
 
-/* telefon va planshet: yo'lning o'qish yo'riqnomasi yo'l bilan belgilar orasida, Malayziya izohi Malayziya ustunida, mashina nomi ostida va daromad maydonidan tepada
-   (maydon yonida tursa, "bu qator" degani maydonning o'zi haqida deb o'qiladi), daromad maydoni qatorida faqat maydon va "so'm".
-   .cars, article va .car-lines shu yerda "yo'q" bo'ladi: ichidagilar to'g'ridan-to'g'ri .hero qatorlariga joylashadi */
+/* Phones and upright tablets. Under the road, in the order a reader uses them: the line that says what a slab is, then the one thing to do here
+   (label and field in one row), then the two answers side by side, one country each, like the two lanes above them. The note that the Malaysian figure
+   does not follow the typed one hangs directly under the Malaysian car's name, with nothing but "Play again" beside it: next to the field it would read
+   as a statement about the field ("this row does not depend on what you type"). The presets come after the answers.
+   .cars, article, .car-lines and .calc give up their boxes here, so that their parts can take rows of .hero.
+   --air: 0 in the lowest windows (an iPhone with its bars), 4px from 752px up; svh stays the same when the bars slide away, so nothing jumps. */
 @media (max-width: 39.99rem), (max-width: 61.99rem) and (min-height: 30.01rem) {
-  html.try3d .hero > .cars, html.try3d .hero .car-lines { display: contents; }
-  html.try3d .hero .car-who, html.try3d .hero .plate, html.try3d .hero .car-name, html.try3d .hero .road-key, html.try3d .hero .fixed, html.try3d .hero .hero-again { position: relative; z-index: 1; font-family: var(--f-ui); text-align: center; }
-  html.try3d .hero article.car.uz > *, html.try3d .hero article.car.uz .car-lines > * { grid-column: content-start / mid; margin-right: calc(var(--s3) / 2); }
-  html.try3d .hero article.car.my > *, html.try3d .hero article.car.my .car-lines > * { grid-column: mid / content-end; margin-left: calc(var(--s3) / 2); }
-  html.try3d .hero article.car.uz .road-key { grid-row: 4; grid-column: content; justify-self: center; margin: 0 -.6rem var(--s2); max-width: 23.5rem; font-size: .8rem; line-height: 1.3; }
-  html.try3d .hero .car-who { grid-row: 5; justify-self: center; }
-  html.try3d .hero .plate { grid-row: 6; }
-  html.try3d .hero .car-name { grid-row: 7; justify-self: center; margin-top: var(--s2); }
-  html.try3d .hero > .calc { grid-row: 9; max-width: none; }
-  html.try3d .hero .payrow { gap: .4rem; width: calc(50% - var(--s3) / 2); align-items: flex-start; }
-  html.try3d .hero .calc input { flex: 1 1 0; width: 0; min-height: 2.75rem; padding-inline: .28em; font-size: clamp(1rem, min(6.3vw, 56vw / var(--belgilar, 9)), 2.625rem); }      /* --belgilar: yozilgan raqam necha belgi (app.js), uzun raqam ham maydonga sig'adi */
+  main > section.hero { --air: clamp(0px, (100vh - 44rem) / 12, 4px); --gap: calc(4px + var(--air)); }
+  html.try3d .hero > .hero-copy { padding-top: calc(3 * var(--air)); }
+  html.try3d .hero > :is(.cars, .calc), html.try3d .hero .car-lines { display: contents; }
+  html.try3d .hero :is(.car-who, .plate, .car-name, .road-key, .fixed, .hero-again), html.try3d .hero .calc > * { position: relative; z-index: 1; font-family: var(--f-ui); }
+  html.try3d .hero :is(.car-who, .plate, .car-name, .road-key, .fixed, .hero-again) { text-align: center; }
+  html.try3d .hero article.car.uz > *, html.try3d .hero article.car.uz .car-lines > *, html.try3d .hero .hero-again { grid-column: content-start / mid; margin-inline: 0 6px; }
+  html.try3d .hero article.car.my > *, html.try3d .hero article.car.my .car-lines > * { grid-column: mid / content-end; margin-inline: 6px 0; }
+  html.try3d .hero article.car.uz .road-key { grid-row: 4; grid-column: content; justify-self: center; margin: calc(var(--air) - 4px) -.6rem calc(4px + 2 * var(--air)); max-width: 23.5rem; font-size: clamp(.74rem, 3.3vw, .8rem); line-height: 1.3; }
+  html.try3d:lang(uz) .hero article.car.uz .road-key { margin-bottom: calc(8px + var(--air)); font-size: clamp(.74rem, 3.65vw, .8rem); }      /* the English line is longer, and under it the caption on the right takes two lines */
+  html.try3d .hero .car-who { grid-row: 6; justify-self: center; margin-bottom: var(--gap); line-height: 1.15; }
+  html.try3d .hero .plate { grid-row: 7; max-width: calc(100% - 10px); }
+  html.try3d .hero .car-name { grid-row: 8; justify-self: center; margin-top: var(--gap); min-height: 2.5em; line-height: 1.25; }
+  html.try3d .hero .ask { grid-row: 5; grid-column: content; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; column-gap: .6rem; margin: 0 0 calc(10px + 2 * var(--air)); }
+  html.try3d .hero .fixed { grid-row: 9; align-self: start; justify-self: center; margin-top: var(--s1); max-width: 19rem; font-size: .8125rem; line-height: 1.35; color: var(--ink-2); text-wrap: balance; }
+  html.try3d .hero .hero-again { grid-row: 9; align-self: start; }
+  html.try3d .hero .chips { grid-row: 10; margin-top: var(--s1); }
+  html.try3d .hero .privacy { grid-row: 11; }
+  html.try3d .hero .calc > :is(.chips, .privacy) { grid-column: content; }
+  html.try3d .hero .calc label { flex: 0 1 auto; max-width: min(9.8rem, 40vw); margin: 0; font-size: min(1.0625rem, 4.2vw); line-height: 1.2; text-align: right; text-wrap: balance; }
+  html.try3d .hero .payrow { flex: 0 0 auto; gap: .4rem; align-items: center; }
+  html.try3d .hero .calc input { flex: none; --fw: min(8.4rem, 34vw); width: var(--fw); min-height: 2.75rem; padding-inline: .28em; font-size: clamp(1rem, calc(var(--fw) / (var(--belgilar, 9) * .5 + .7)), 2.25rem); }      /* --fw: maydon eni; --belgilar: yozilgan raqam necha belgi (app.js): shrift maydon eniga qarab tanlanadi, uzun raqam ham sig'adi */
+  html.try3d .hero .calc input:focus-visible { outline-offset: 0; }      /* the ring stays clear of the label and of "so'm" */
   html.try3d .hero .unit { font-size: .9375rem; line-height: 2.75rem; }
-  html.try3d .hero .chips { margin-top: var(--s3); }
-  html.try3d .hero .fixed { grid-row: 8; align-self: start; justify-self: center; margin-top: var(--s1); max-width: 19rem; font-size: .8125rem; line-height: 1.35; color: var(--ink-2); text-wrap: balance; }
-  html.try3d .hero .hero-again { grid-row: 8; grid-column: content-start / mid; align-self: start; margin: 0 calc(var(--s3) / 2) 0 0; }      /* noutbukdagidek o'zbek ustunida, Malayziya izohining yonida: sahnaga yaqin */
+  html.try3d .hero .pay-msg { flex: 1 0 100%; justify-content: center; margin: var(--s1) 0 0; }
+  /* room kept for the texts until app.js writes them (the form has no box of its own here, so its min-height does nothing) */
+  html.try3d .hero .road-key { min-height: 1.3em; }
+  html.try3d .hero .chips { min-height: 5.6rem; }
+  html.try3d .hero .privacy { min-height: 1.4em; }
+  /* the dashes of the road's middle go on between the two answers (the same line stands between the two studies) */
+  html.try3d .hero::after { content: ""; position: relative; z-index: 1; grid-area: 6 / mid / 10; justify-self: start; translate: -50% 0; width: 3px; margin: 2px 0 var(--s3); opacity: .24; background: linear-gradient(var(--ink) 14px, transparent 0) 0 0 / 100% 24px; }
 }
+@supports (height: 1svh) { @media (max-width: 39.99rem), (max-width: 61.99rem) and (min-height: 30.01rem) { main > section.hero { --air: clamp(0px, (100svh - 44rem) / 12, 4px); } } }
+@media (min-width: 44rem) and (max-width: 61.99rem) and (min-height: 30.01rem) {      /* upright tablets: the label keeps one line beside a wider field */
+  html.try3d .hero .calc label { max-width: none; }
+  html.try3d .hero .calc input { --fw: 13rem; }
+}
+@media (max-width: 27.9rem) {      /* and here label, note and the English caption on the right take several lines */
+  html.try3d .hero .calc label { min-height: 2.4em; }
+  html.try3d .hero .fixed { min-height: 6.75em; }
+  html.try3d:lang(en) .hero .fixed { min-height: 5.4em; }
+  html.try3d:lang(en) .hero article.car.my .car-who { min-height: 2.3em; }
+}
+@media (max-width: 26rem) { html.try3d main > section.hero:lang(en) { --pl: min(2.25rem, 11.1vw - 10px); } }      /* "8 MONTHS" is as wide as its column: a plate that fits it keeps its proportions */
+@media (max-width: 24.3rem) {      /* the car names lean 7px into the side margin: two lines at 360 to 388px, not three */
+  html.try3d .hero .car-name { font-size: clamp(.75rem, 3.47vw, .8125rem); }
+  html.try3d .hero article.car.uz .car-name { margin-left: -7px; }
+  html.try3d .hero article.car.my .car-name { margin-right: -7px; }
+}
+@media (max-width: 23.4rem) { html.try3d .hero h1 { font-size: 13.9vw; } }      /* the title keeps two lines on the narrowest phones */
+@media (max-width: 21.5rem) { html.try3d .hero .ask { column-gap: .4rem; } html.try3d .hero .unit { font-size: .8125rem; } }      /* label, field and "soum" keep one row at 320px */
 
 /* ───────── yo'l ustidagi doira tugmalar va namuna raqam yozuvi: joyini js/stage/hero.js har kadrda qo'yadi ───────── */
 .hero > .road-tools { grid-area: auto; position: absolute; z-index: 2; inset: 0; overflow: hidden; overflow: clip; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .25s linear, visibility 0s .25s; }
@@ -313,6 +350,22 @@ html:not(.try3d) .hero .fixed { grid-row: 7; margin: var(--s3) 0 0; }
   html.try3d .hero :is(.car-name, .road-key, .fixed) { margin-inline: 0; max-width: 24rem; text-wrap: balance; }
   html.try3d .hero article.car.my .car-lines { grid-row: 3 / 5; }
   html.try3d .hero .hero-again { grid-column: 2; justify-self: start; }
+  /* under the first screen: the lead beside the result and its note, then one fold-out under each column, so both end on the same line in either language.
+     .calc-after gives up its box for that. The 1fr row: a lead longer than the two texts beside it stretches the note's row, not the gap between them;
+     without 3D it is the form's row, because there the two pictures may be a little taller than title and form */
+  main > section.hero { --below: var(--s7); grid-template-rows: auto auto auto auto 1fr; }
+  html:not(.try3d) main > section.hero { --below: var(--s6); grid-template-rows: auto auto 1fr; }
+  html:not(.try3d) .hero > .cars { grid-row: 2 / 4; }
+  html[lang] .hero > .lede { grid-row: 4 / 6; align-self: first baseline; max-width: none; margin-top: var(--below); font-size: clamp(1.1875rem, 1.7vw, 1.375rem); line-height: 1.5; text-wrap: pretty; }
+  html.try3d .hero > .lede { font-size: clamp(1.3125rem, 1.7vw, 1.375rem); }
+  .hero > .calc-after { display: contents; }
+  .hero .calc-after > * { position: relative; z-index: 1; grid-column: road-start / content-end; margin-left: var(--s5); }
+  .hero .calc-after > .avg { grid-row: 4; align-self: first baseline; margin: var(--below) 0 var(--s3) var(--s5); text-wrap: balance; }
+  .hero .calc-after > .note { grid-row: 5; margin: 0 0 0 var(--s5); text-wrap: pretty; }
+  .hero .calc-after > details.more { grid-row: 6; align-self: start; max-width: none; margin: var(--s5) 0 0 var(--s5); border-bottom: var(--bw) solid var(--osmon-4); }
+  .hero .calc-after > details.more:not(.t1-more) { grid-column: copy; margin: var(--s5) var(--s6) 0 0; }
+  .hero .calc-after > details.more[open] > summary { margin-bottom: var(--s1); }      /* the focus ring stays off the first line of the opened text */
+  .hero .calc-after > .credit { grid-row: 7; }
 }
 @supports (height: 1svh) { @media (min-width: 62rem) { main > section.hero { --win-h: clamp(20rem, 100svh - var(--hh) - 15.6rem, 40rem); } } }
 

@@ -122,12 +122,14 @@
     <p class="fair" aria-hidden="true"><b data-i18n="chip1"></b> <span data-i18n="chip1s"></span></p>
   </div>
   <form class="calc" id="calc" novalidate>
-    <label for="pay" data-i18n="calc_label"></label>
-    <div class="payrow">
-      <input id="pay" type="text" inputmode="numeric" autocomplete="off" aria-describedby="pay-msg privacy">
-      <span class="unit" data-i18n="calc_unit"></span>
+    <div class="ask">
+      <label for="pay" data-i18n="calc_label"></label>
+      <div class="payrow">
+        <input id="pay" type="text" inputmode="numeric" autocomplete="off" aria-describedby="pay-msg privacy">
+        <span class="unit" data-i18n="calc_unit"></span>
+      </div>
+      <p class="pay-msg" id="pay-msg" hidden></p>
     </div>
-    <p class="pay-msg" id="pay-msg" hidden></p>
     <div class="chips" id="chips" role="group"></div>
     <p class="privacy" id="privacy" data-i18n="privacy"></p>
   </form>
@@ -180,7 +182,7 @@
       <div data-i18n="t1_more"></div>
     </details>
     <p class="credit ill-credit" data-i18n="ill_credit"></p>
-    <p class="credit ill-credit model-credit"><span data-i18n="model_credit"></span> · <span data-i18n="model_note"></span> <span data-i18n="model_note2"></span></p>
+    <p class="credit ill-credit model-credit" data-i18n="model_credit"></p>
   </div>
 <!-- HERO:end -->
 </section>

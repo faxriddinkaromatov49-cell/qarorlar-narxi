@@ -43,7 +43,7 @@ export const MATERIALS = {
   gap:            { color: "#030406", rough: 0.95, metal: 0.00, coat: 0.0, env: 0.15 },   // wheel wells, openings, everything deep
   seam:           { color: "#030406", rough: 0.95, metal: 0.00, coat: 0.0, env: 0.15, thin: true },   // the floor of the 5 mm gaps round the lamps and the windows of the Saga
   interior:       { color: "#0b0d12", rough: 0.85, metal: 0.00, coat: 0.0, env: 0.50 },
-  rubber:         { color: "#0b0b0d", rough: 0.92, metal: 0.00, coat: 0.0, env: 0.60 },
+  rubber:         { color: "#0b0b0d", rough: 0.92, metal: 0.00, coat: 0.0, env: 0.60, edge: 1 },   // edge: a thin lighter edge where the tyre turns away from the eye, only on a car with `lift`
   rim:            { color: "#b9bec6", rough: 0.32, metal: 0.85, coat: 0.6, env: 1.20 },
   disc:           { color: "#5b5f66", rough: 0.45, metal: 0.90, coat: 0.0, env: 0.90 },
   chrome:         { color: "#d2d8e0", rough: 0.17, metal: 1.00, coat: 0.0, env: 1.25 },
@@ -63,10 +63,13 @@ export const MATERIALS = {
 };
 
 /* shine: strength of the reflections on the body paint (a dark colour shows them far more than white does); flake: light that the paint gives back in its own colour, it keeps
-   a dark red alive where the white car needs nothing */
+   a dark red alive where the white car needs nothing; lift: light for what is low and dark on a dark car (see uLift), nose: metres its lamps' light reaches back under the nose, where the
+   ground shadow is held back as far (the tyres then stand on a pale patch of road, not in the shadow), look: its own values for some materials. On white paint the
+   black parts read by themselves; under dark red the bumper insert, the tyres and the shadow ran together into one black mass. The lifted parts stay
+   darker than the paint beside them: nothing but a lamp may glow. */
 const CARS = {
-  cobalt: { file: "3d/cobalt.glb", paint: "#e3e5e7", shine: 1.6, flake: 0, wheelRadius: 0.317 },
-  saga:   { file: "3d/saga.glb", paint: "#85061a", shine: 0.34, flake: 2.8, wheelRadius: 0.2915 }
+  cobalt: { file: "3d/cobalt.glb", paint: "#e3e5e7", shine: 1.6, flake: 0, lift: 0, wheelRadius: 0.317 },
+  saga:   { file: "3d/saga.glb", paint: "#85061a", shine: 0.34, flake: 2.8, lift: 1, nose: 1.5, look: { trim: { color: "#1f222a" }, rubber: { color: "#232429" } }, wheelRadius: 0.2915 }
 };
 
 const lin = (css) => { const c = new THREE.Color(css); return [c.r, c.g, c.b]; };      // working (linear) values
@@ -106,11 +109,11 @@ const LINE = {
 };
 
 /* ───────────────────────── one physical material for everything opaque, values per vertex ─────────────────────────
-   aSurf = roughness, metalness, clearcoat, env strength (negative = a thin seam, see below) · aGlow = emitted light (linear rgb) · aBase = colour (linear rgb), ambient occlusion;
+   aSurf = roughness, metalness, clearcoat, env strength (negative = a thin seam, see below) · aGlow = emitted light (linear rgb), alpha of a see-through part, or the light edge of a solid one (MATERIALS.rubber.edge) · aBase = colour (linear rgb), ambient occlusion;
    aBase.r < 0 marks body paint, whose colour is the uniform uPaint. */
 function surfaceMaterial(transparent) {
   const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 1, metalness: 1, clearcoat: 1, clearcoatRoughness: 0.04, transparent, depthWrite: !transparent });
-  const uniforms = m.userData.uniforms = { uPaint: { value: new THREE.Color(MATERIALS.paint.color) }, uShine: { value: 1 }, uFlake: { value: 0 }, uGlow: { value: 1 }, uPx: { value: new THREE.Vector3(0.002, 0.002, 1) } };
+  const uniforms = m.userData.uniforms = { uPaint: { value: new THREE.Color(MATERIALS.paint.color) }, uShine: { value: 1 }, uFlake: { value: 0 }, uLift: { value: 0 }, uNose: { value: new THREE.Vector3(0, -0.6, 0.8) }, uGlow: { value: 1 }, uPx: { value: new THREE.Vector3(0.002, 0.002, 1) } };
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, uniforms);
     s.vertexShader = s.vertexShader
@@ -118,7 +121,7 @@ function surfaceMaterial(transparent) {
       .replace("#include <begin_vertex>", "#include <begin_vertex>\nvBase = aBase; vSurf = aSurf; vGlow = aGlow;");
     if (transparent) s.vertexShader = LINE.vertex(s.vertexShader);
     s.fragmentShader = s.fragmentShader
-      .replace("#include <common>", "#include <common>\nuniform vec3 uPaint; uniform float uShine; uniform float uFlake; uniform float uGlow; varying vec4 vBase; varying vec4 vSurf; varying vec4 vGlow;")
+      .replace("#include <common>", "#include <common>\nuniform vec3 uPaint; uniform float uShine; uniform float uFlake; uniform float uLift; uniform vec3 uNose; uniform float uGlow; varying vec4 vBase; varying vec4 vSurf; varying vec4 vGlow;")
       /* A seam is narrower than a pixel when the car is small: the picture then hits it here and misses it there, and the line breaks into
          black dots. So the seam, and the shade baked into the rolled edges beside it, take on the paint's colour as a pixel grows wider than the seam. */
       .replace("#include <color_fragment>", `
@@ -135,11 +138,17 @@ function surfaceMaterial(transparent) {
         reflectedLight.indirectDiffuse *= qnAO;
         reflectedLight.indirectSpecular *= qnSpec;
         reflectedLight.directSpecular *= mix( 1.0, 0.3 * qnAO, smoothstep( 0.5, 0.9, vSurf.x ) );      // rubber and rough plastic: no brown veil from the low sun
+        /* uLift: the road in front of the car is lit by its own lamps and gives that light back to what is low and faces it (the lip of the bumper, its dark insert, the
+           front of the tyres); it is gone at the height of the lamps. On a solid part vGlow.a is the strength of a light edge where the surface turns away (tyre shoulders). */
+        vec3 qnW = inverseTransformDirection( normal, viewMatrix );
+        float qnLow = uLift * ( 1.0 - smoothstep( 0.06, 0.80, ( vec4( - vViewPosition, 0.0 ) * viewMatrix ).y + cameraPosition.y ) );
+        reflectedLight.indirectDiffuse += qnAO * qnLow * max( dot( qnW, uNose ), 0.0 ) * vec3( 1.0, 0.93, 0.85 ) * material.diffuseColor;
+        ${transparent ? "" : "reflectedLight.indirectDiffuse += uLift * vGlow.a * pow( 1.0 - clamp( dot( normal, geometryViewDir ), 0.0, 1.0 ), 3.0 ) * vec3( 0.050, 0.056, 0.078 );"}
         float qnCoat = 1.0; vec3 qnR = vec3( 0.0 );
         if ( vBase.r < - 0.5 ) {
           /* paint keeps its own colour. Seen at a low angle the whole side of the car mirrors the low sunset band, and red turns to copper. So the band stays only where the metal
              turns from the side to the top (shoulder, crease, sill): a soft streak; the flat of the doors mirrors the dim fields. */
-          vec3 qnW = inverseTransformDirection( normal, viewMatrix ); qnR = inverseTransformDirection( reflect( - geometryViewDir, normal ), viewMatrix );
+          qnR = inverseTransformDirection( reflect( - geometryViewDir, normal ), viewMatrix );
           float qnBand = smoothstep( 0.0, 0.7, - qnR.z ) * ( 1.0 - smoothstep( 0.16, 0.42, qnR.y ) ), qnTurn = smoothstep( 0.10, 0.30, qnW.y ) * ( 1.0 - smoothstep( 0.42, 0.70, qnW.y ) );
           qnCoat = mix( 1.0, mix( 0.06, 0.6, qnTurn ), qnBand );
           reflectedLight.indirectSpecular *= 0.3 * qnCoat + uFlake * uPaint / max( max( uPaint.r, uPaint.g ), uPaint.b ); reflectedLight.directSpecular *= 0.08 * uShine;
@@ -165,15 +174,15 @@ function surfaceMaterial(transparent) {
   return m;
 }
 
-/* Merges a list of { geometry, matrix, key } into one geometry with the attributes above. */
-function mergeParts(parts) {
+/* Merges a list of { geometry, matrix, key } into one geometry with the attributes above; look: this car's own values for some materials. */
+function mergeParts(parts, look = {}) {
   let nv = 0, ni = 0;
   parts.forEach(({ geometry: g }) => { nv += g.attributes.position.count; ni += g.index ? g.index.count : g.attributes.position.count; });
   const P = new Float32Array(nv * 3), N = new Float32Array(nv * 3), B = new Float32Array(nv * 4), S = new Float32Array(nv * 4), G = new Float32Array(nv * 4), L = parts.some((p) => p.key === "line") ? new Float32Array(nv * 4) : null, I = new Uint32Array(ni);
   const v = new THREE.Vector3(), nm = new THREE.Matrix3();
   let vo = 0, io = 0;
   parts.forEach(({ geometry: g, matrix, key }) => {
-    const def = MATERIALS[key], p = g.attributes.position, n = g.attributes.normal, ao = g.attributes.color;
+    const def = Object.assign({}, MATERIALS[key], look[key]), p = g.attributes.position, n = g.attributes.normal, ao = g.attributes.color;
     const base = key === "paint" ? [-1, 0, 0] : lin(def.color), glow = lin(def.glowColor || def.color).map((c) => c * (def.glow || 0));
     nm.getNormalMatrix(matrix);
     for (let i = 0; i < p.count; i++) {
@@ -182,7 +191,7 @@ function mergeParts(parts) {
       v.fromBufferAttribute(n, i).applyMatrix3(nm).normalize(); N.set([v.x, v.y, v.z], o * 3);
       B.set([base[0], base[1], base[2], ao ? ao.getX(i) : 1], o * 4);
       S.set([def.rough, def.metal, def.coat, def.thin ? -def.env : def.env], o * 4);
-      G.set([glow[0], glow[1], glow[2], def.alpha == null ? 1 : def.alpha], o * 4);
+      G.set([glow[0], glow[1], glow[2], def.alpha == null ? def.edge || 0 : def.alpha], o * 4);
     }
     const c = g.index ? g.index.count : p.count;
     for (let i = 0; i < c; i++) I[io + i] = (g.index ? g.index.getX(i) : i) + vo;
@@ -245,7 +254,7 @@ export async function loadCar(name) {
   const head = extras.lampHead ? new THREE.Vector3(...extras.lampHead) : lamp.headN ? lamp.head.divideScalar(lamp.headN) : new THREE.Vector3(0.66, 0.72, 1.97);
   const tail = extras.lampTail ? new THREE.Vector3(...extras.lampTail) : lamp.tailN ? lamp.tail.divideScalar(lamp.tailN) : new THREE.Vector3(0.7, 0.89, -2.03);
   const radius = extras.wheelRadius || spec.wheelRadius;
-  const geoSolid = mergeParts(solid), geoClear = clear.length ? mergeParts(clear) : null, geoWheel = mergeParts(wheel);
+  const geoSolid = mergeParts(solid, spec.look), geoClear = clear.length ? mergeParts(clear, spec.look) : null, geoWheel = mergeParts(wheel, spec.look);
   const bb = geoSolid.boundingBox.clone(), dim = bb.getSize(new THREE.Vector3()); dim.y = bb.max.y;
 
   /* shared by every copy of this car */
@@ -259,25 +268,28 @@ export async function loadCar(name) {
     g.putImageData(im, 0, 0);
   };
   /* contact shadow: a tight dark core under the body, darker under the four wheels, a wide soft skirt */
-  const step = (d) => 0.5 + 0.5 * Math.tanh(0.85 * d), box = (u, v, x, y, s) => step((u - x) * 256 / s) * step((1 - x - u) * 256 / s) * step((v - y) * 512 / s) * step((1 - y - v) * 512 / s);
+  const step = (d) => 0.5 + 0.5 * Math.tanh(0.85 * d), box = (u, v, x, y, s, y1 = y, s1 = s) => step((u - x) * 256 / s) * step((1 - x - u) * 256 / s) * step((v - y) * 512 / s) * step((1 - y1 - v) * 512 / s1);      // y1, s1: the end under the nose (v = 1)
+  const nose = spec.nose || 0, open = nose / (dim.z * DL);
   const feet = places.map((p) => [0.5 + p.x / (dim.x * DW), 0.5 - p.z / (dim.z * DL)]);
   const shadow = shadowTexture(pixels((u, v) => {
     const wheels = feet.reduce((a, [x, y]) => Math.max(a, 1 - smooth(0.5, 1.45, Math.hypot((u - x) / 0.062, (v - y) / 0.058))), 0);
-    return 1 - (1 - 0.62 * box(u, v, 0.20, 0.11, 30)) * (1 - 0.80 * box(u, v, 0.27, 0.15, 11)) * (1 - 0.9 * wheels);
+    return 1 - (1 - 0.62 * box(u, v, 0.20, 0.11, 30, 0.11 + 0.6 * open)) * (1 - 0.80 * box(u, v, 0.27, 0.15, 11, 0.15 + open, nose ? 26 : 11)) * (1 - 0.9 * wheels * (nose ? smooth(-0.02, 0.05, 0.85 - v - 0.45 * open) : 1));
   }, 0, 0, 0), 128, 256);
   /* the light the headlamps throw on the road: two soft wedges that open and fade, no visible rim. It lies under the slabs (order below
      theirs), so it lights the asphalt and never bleaches the numbers. */
   const BEAM = { w: 8.8, l: 15, k: 0.8 };
   const pool = shadowTexture(pixels((u, v) => {
-    const d = v * BEAM.l, x = (u - 0.5) * BEAM.w, sig = 0.34 + 0.15 * d;
+    const d = v * BEAM.l - nose, x = (u - 0.5) * BEAM.w, sig = 0.34 + 0.15 * Math.max(d, 0), under = nose ? 0.28 * Math.exp(-x * x / 1.3 - Math.pow((d + 0.35) / 0.62, 2)) * smooth(0, 0.3, v * BEAM.l) : 0;
     const two = [-1, 1].reduce((a, s) => a + Math.exp(-Math.pow(x - s * head.x * (1 + 0.05 * d), 2) / (2 * sig * sig)), 0);
-    return two * smooth(0, 2.4, d) * Math.exp(-d / 4.2) * 0.62 * (1 - smooth(0.62, 1, Math.abs(u * 2 - 1))) * (1 - smooth(0.55, 1, v));
+    return (two * smooth(0, 2.4, d) * Math.exp(-Math.max(d, 0) / 4.2) * 0.62 + under) * (1 - smooth(0.62, 1, Math.abs(u * 2 - 1))) * (1 - smooth(0.55, 1, v));
   }, 255, 238, 216), 128, 256);
 
   return function make({ paint = spec.paint, glow: glow0 = 1, beam: withBeam = true } = {}) {
     const group = new THREE.Group(); group.name = name;
     const solidMat = surfaceMaterial(false), clearMat = geoClear ? surfaceMaterial(true) : null, mats = [solidMat, clearMat].filter(Boolean);
     const body = new THREE.Mesh(geoSolid, solidMat); body.name = name + "-body"; group.add(body);
+    mats.forEach((m) => { m.userData.uniforms.uLift.value = spec.lift; });
+    if (spec.lift) body.onBeforeRender = () => { mats.forEach((m) => { m.userData.uniforms.uNose.value.set(0, -0.6, 0.8).transformDirection(group.matrixWorld); }); };      // the lit road lies in front of the nose, below
     if (geoClear) {
       const c = new THREE.Mesh(geoClear, clearMat), px = new THREE.Vector2(); c.name = name + "-glass"; c.renderOrder = 6; group.add(c);
       c.onBeforeRender = (r) => { r.getDrawingBufferSize(px); clearMat.userData.uniforms.uPx.value.set(2 / px.x, 2 / px.y, 0.75 * Math.max(1, r.getPixelRatio() / (window.devicePixelRatio || 1))); };      // the canvas may be finer than the screen: the width counts on the screen
@@ -293,7 +305,7 @@ export async function loadCar(name) {
 
     const sh = createGroundDecal(shadow, dim.x * DW, dim.z * DL, { opacity: 0.92, order: 2 }); sh.position.y = 0.004; group.add(sh);
     let beam = null;
-    if (withBeam) { beam = createGroundDecal(pool, BEAM.w, BEAM.l, { additive: true, opacity: BEAM.k, order: 0.5 }); beam.position.set(0, 0.006, dim.z / 2 + BEAM.l / 2 - 0.25); group.add(beam); }
+    if (withBeam) { beam = createGroundDecal(pool, BEAM.w, BEAM.l, { additive: true, opacity: BEAM.k, order: 0.5 }); beam.position.set(0, 0.006, dim.z / 2 + BEAM.l / 2 - 0.25 - nose); group.add(beam); }
     const glows = [];
     const sprite = (tex, x, y, z, s, op) => { const mt = glareMaterial(tex, op); const sp = new THREE.Sprite(mt); sp.position.set(x, y, z); sp.scale.setScalar(s); sp.renderOrder = 10; sp.userData.op = op; group.add(sp); glows.push(sp); return sp; };
     [1, -1].forEach((s) => { sprite(lampGlow, s * head.x, head.y, head.z, 0.9, 1).userData.axis = [s * 0.45, 1]; sprite(tailGlow, s * tail.x, tail.y, tail.z, 0.8, 0.8).userData.axis = [s * 0.45, -1]; });

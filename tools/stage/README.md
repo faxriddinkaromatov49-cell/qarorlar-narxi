@@ -7,7 +7,7 @@ Helpers for the three 3D scenes. The site itself never loads anything from this 
 | `make_posters.js` | first frame of the first screen → `img/poster/hero-l.webp` (wide), `hero-p.webp` (phones) | nothing: it serves the repo by itself |
 | `road_posters.js` | first frame of the time road → `road-l.webp`, `road-p.webp` | `python3 -m http.server 8304` in the repo root |
 | `yard_posters.js` | first frame of the export scene → `yard-l.webp`, `yard-p.webp` | `python3 -m http.server 8305` in the repo root |
-| `road_check.js` | the time road shows what the page says, keyboard, reduced motion, 3D off, budget | server on 8304 |
+| `road_check.js` | the time road shows what the page says, every year is equally long in the picture, phones hold the whole 1990 to 2026 axis, keyboard, reduced motion, 3D off, budget | server on 8304 |
 | `yard_check.js` | the export scene shows what the page says, 320 to 1920 px, reduced motion, 3D off, budget | server on 8305 |
 | `road_lab.html` | the time road alone in a full window; `road_posters.js` draws from it | opened through a server |
 
