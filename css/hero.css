@@ -166,7 +166,7 @@ html.try3d .hero .hero-again { grid-row: 4; grid-column: 1 / -1; }
   html.try3d .hero article.car.uz > *, html.try3d .hero article.car.uz .car-lines > *, html.try3d .hero .ask { grid-column: content-start / mid; margin-inline: 0 6px; }
   html.try3d .hero article.car.my > *, html.try3d .hero article.car.my .car-lines > *, html.try3d .hero .hero-again { grid-column: mid / content-end; margin-inline: 6px 0; }
   html.try3d .hero article.car.uz .road-key { grid-row: 4; grid-column: content; justify-self: center; margin: calc(var(--air) - 4px) -.6rem calc(4px + 2 * var(--air)); max-width: 23.5rem; font-size: clamp(.74rem, 3.3vw, .8rem); line-height: 1.3; }
-  html.try3d:lang(uz) .hero article.car.uz .road-key { margin-bottom: calc(8px + var(--air)); }      /* in English the caption on the right takes two lines */
+  html.try3d:lang(uz) .hero article.car.uz .road-key { margin-bottom: calc(8px + var(--air)); font-size: clamp(.74rem, 3.65vw, .8rem); }      /* the English line is longer, and under it the caption on the right takes two lines */
   html.try3d .hero .car-who { grid-row: 5; justify-self: center; margin-bottom: var(--gap); line-height: 1.15; }
   html.try3d .hero .plate { grid-row: 6; max-width: calc(100% - 10px); }
   html.try3d .hero .car-name { grid-row: 7; justify-self: center; margin-top: var(--gap); min-height: 2.5em; line-height: 1.25; }
