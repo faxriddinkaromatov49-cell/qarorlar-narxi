@@ -141,6 +141,7 @@ html:not(.try3d) .hero .lede { min-height: 8em; }
 @media screen and (prefers-reduced-motion: no-preference) { html.try3d:not(.motion-off) .hero .hero-again[hidden] { display: block !important; } }      /* joyi birinchi chizishdan bor: 3D kelganda sahifa siljimaydi */
 .hero .credit { margin: var(--s2) 0 0; font-family: var(--f-ui); font-size: .75rem; line-height: 1.4; color: var(--ink-3); }
 .hero details.more + .credit { margin-top: var(--s4); }
+.hero .model-credit { font-size: var(--t-note); }      /* the short credit, as under the street picture; the whole sentence stands once, in the footer (.ill-foot) */
 
 /* 3D holat: rasmlar ko'rsatilmaydi, oylar to'ri ekran o'quvchilari uchun qoladi */
 html.try3d .hero .car-photo, html.try3d .hero .grid-key { display: none; }
