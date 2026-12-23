@@ -12,8 +12,13 @@ html.try3d:not(.no3d-road) .road{padding-top:calc(var(--bosh) - 1.5rem)}   /* te
   background:url(../img/poster/road-p.webp) var(--poster-x) var(--poster-y)/cover no-repeat,linear-gradient(180deg,#162039 0,#27345a 14%,#4a5488 24%,var(--ufq-1) 31%,#1a2032 40%,var(--asfalt) 62%);
   --niqob:linear-gradient(180deg,transparent 0,#000 var(--son),#000 calc(100% - var(--tag-1)),transparent calc(100% - var(--tag-2)));-webkit-mask-image:var(--niqob);mask-image:var(--niqob)}
 .road>.stage canvas{position:absolute;inset:0;width:100%;height:100%;max-width:none;opacity:0;transition:opacity .4s linear}
-/* Telefon: yo'l tepadan, uzoq obyektiv bilan ko'rinadi, osmon kadrga sig'maydi. Shom yorug'i rasmning tepasidan tushadi (rasm ham, jonli sahna ham shu qatlam ostida). */
-@media (max-width:43.99rem){.road>.stage::after{content:"";position:absolute;inset:0;background:linear-gradient(172deg,rgb(214 132 150/.36) 0,rgb(128 100 170/.15) 24%,rgb(128 100 170/0) 46%);mix-blend-mode:screen}}
+/* Telefon: yo'l tepadan, uzoq obyektiv bilan ko'rinadi, osmon kadrga sig'maydi. Osmon sarlavha ortida turadi (.road::before: ko'kdan binafshaga, rasmning erib chiqadigan tepa cheti ostigacha),
+   ufqdagi shom yorug'i esa rasmning tepa chetidan, sarlavha tagidan tushadi (rasm ham, jonli sahna ham shu qatlam ostida). Shunda yo'lning uzoq uchi boshqa ikki sahnadagi kabi shom tumaniga kirib ketadi. */
+@media (max-width:43.99rem){
+  html.try3d:not(.no3d-road) .road::before{content:"";position:absolute;inset:0 0 auto;height:calc(var(--bosh) - 1.5rem + var(--son));pointer-events:none;background:linear-gradient(180deg,rgb(39 52 90/0) 0,rgb(39 52 90/.8) 30%,rgb(62 72 122/.9) 62%,rgb(116 104 160/.95) 100%)}
+  .road>.stage::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgb(224 169 143/0) 5%,rgb(224 169 143/var(--shom,.5)) 13%,rgb(196 132 160/calc(var(--shom,.5)*.6)) 22%,rgb(128 100 170/0) 40%),linear-gradient(172deg,rgb(214 132 150/.36) 0,rgb(128 100 170/.15) 24%,rgb(128 100 170/0) 46%);mix-blend-mode:screen}
+}
+@media (max-width:20.74rem){.road{--shom:.24}}      /* juda tor telefon: o'zbekcha sarlavha to'rt qator, oxirgi qatori shu yorug'lik ustida turadi; u xiraroq, sarlavha o'qiladi */
 .road>.stage.is-live canvas{opacity:1}
 html.try3d:not(.no3d-road) :is(.road>picture,.road-credit){display:none}
 :is(html.no3d,html.no3d-road,html:not(.try3d)) :is(.road>.stage,.road-ui,.tr-words){display:none}
