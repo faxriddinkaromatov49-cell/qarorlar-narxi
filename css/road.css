@@ -2,7 +2,7 @@
    html.try3d: yo'l yonidan ko'rinadi, bo'lim sarlavhasi osmon ustida, tanlangan qaror nomi va raqam belgisi yo'l oldidagi qorong'i
    yerda, tagida o'nta tugma. Tugma va izohni js/stage/road.js yasaydi; joyi shu yerda oldindan band qilingan, sahifa siljimaydi.
    3D bo'lmasa yoki sahna ishlamasa (html.no3d, html.no3d-road): egasining yo'l rasmi va uning izohi. */
-.road{--poster:p;--poster-x:50%;--poster-y:42%;--sahna:clamp(32rem,69vh,40rem);--izoh:5rem;--joy:28.4rem;--bosh:7.25rem;--son:3.5rem;--tag-1:6.25rem;--tag-2:4rem;position:relative}
+.road{--poster:p;--poster-x:50%;--poster-y:42%;--sahna:clamp(32rem,69vh,40rem);--izoh:5rem;--joy:28.4rem;--bosh:9.75rem;--son:3.5rem;--tag-1:6.25rem;--tag-2:4rem;position:relative}
 @supports (height:1svh){.road{--sahna:clamp(32rem,69svh,40rem)}}
 /* Telefon: rasm enga qarab kattalashadi, sahna ham shunga qarab uzayadi. Aks holda past oynada (iPhone, brauzer satrlari bilan) "hali bekor qilinmagan" so'zi qaror nomiga tegib qoladi. */
 @media (max-width:33.99rem){.road{--sahna:clamp(min(40rem,max(32rem,12rem + 96vw)),69vh,40rem)}
@@ -12,13 +12,15 @@ html.try3d:not(.no3d-road) .road{padding-top:calc(var(--bosh) - 1.5rem)}   /* te
   background:url(../img/poster/road-p.webp) var(--poster-x) var(--poster-y)/cover no-repeat,linear-gradient(180deg,#162039 0,#27345a 14%,#4a5488 24%,var(--ufq-1) 31%,#1a2032 40%,var(--asfalt) 62%);
   --niqob:linear-gradient(180deg,transparent 0,#000 var(--son),#000 calc(100% - var(--tag-1)),transparent calc(100% - var(--tag-2)));-webkit-mask-image:var(--niqob);mask-image:var(--niqob)}
 .road>.stage canvas{position:absolute;inset:0;width:100%;height:100%;max-width:none;opacity:0;transition:opacity .4s linear}
-/* Telefon: yo'l tepadan, uzoq obyektiv bilan ko'rinadi, osmon kadrga sig'maydi. Osmon sarlavha ortida turadi (.road::before: ko'kdan binafshaga, rasmning erib chiqadigan tepa cheti ostigacha),
-   ufqdagi shom yorug'i esa rasmning tepa chetidan, sarlavha tagidan tushadi (rasm ham, jonli sahna ham shu qatlam ostida). Shunda yo'lning uzoq uchi boshqa ikki sahnadagi kabi shom tumaniga kirib ketadi. */
+/* Telefon: yo'l tepadan, uzoq obyektiv bilan ko'rinadi, osmon kadrga sig'maydi. Osmon sarlavha ortida turadi (.road::before): ko'kdan binafshaga, ufqning iliq yorug'i esa
+   rasmning tepa cheti ortida, sarlavha tagida. Rasmning tepa cheti (--son) shu yorug'lik ustida erib chiqadi, shunda yo'lning uzoq uchi boshqa ikki sahnadagi kabi shom tumanidan chiqib keladi.
+   Yorug'lik rasmning ORTIDA: belgi, yil raqami va plitalar ustiga hech narsa tushmaydi (ustiga tushgan yorug'lik qora raqamlarni oqartirib yuborardi). Sarlavha uchun joy: --bosh. */
 @media (max-width:43.99rem){
-  html.try3d:not(.no3d-road) .road::before{content:"";position:absolute;inset:0 0 auto;height:calc(var(--bosh) - 1.5rem + var(--son));pointer-events:none;background:linear-gradient(180deg,rgb(39 52 90/0) 0,rgb(39 52 90/.8) 30%,rgb(62 72 122/.9) 62%,rgb(116 104 160/.95) 100%)}
-  .road>.stage::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgb(224 169 143/0) 5%,rgb(224 169 143/var(--shom,.5)) 13%,rgb(196 132 160/calc(var(--shom,.5)*.6)) 22%,rgb(128 100 170/0) 40%),linear-gradient(172deg,rgb(214 132 150/.36) 0,rgb(128 100 170/.15) 24%,rgb(128 100 170/0) 46%);mix-blend-mode:screen}
+  html.try3d:not(.no3d-road) .road::before{content:"";position:absolute;inset:0 0 auto;height:calc(var(--bosh) - 1.5rem + var(--son));pointer-events:none;
+    background:linear-gradient(180deg,rgb(39 52 90/0) 0,rgb(39 52 90/.8) 3.5rem,rgb(62 72 122/.9) calc(var(--bosh) - 2.25rem),rgb(116 104 160/.95) calc(var(--bosh) - 1.15rem),rgb(224 169 143/.8) calc(var(--bosh) - .4rem),rgb(224 169 143/0) 100%)}
+  .road>.stage::after{content:"";position:absolute;inset:0;background:linear-gradient(172deg,rgb(214 132 150/.36) 0,rgb(128 100 170/.15) 24%,rgb(128 100 170/0) 46%);mix-blend-mode:screen}
 }
-@media (max-width:20.74rem){.road{--shom:.24}}      /* juda tor telefon: o'zbekcha sarlavha to'rt qator, oxirgi qatori shu yorug'lik ustida turadi; u xiraroq, sarlavha o'qiladi */
+@media (max-width:20.74rem){.road{--bosh:11.75rem}}      /* juda tor telefon: o'zbekcha sarlavha to'rt qator, osmon bir qator balandroq */
 .road>.stage.is-live canvas{opacity:1}
 html.try3d:not(.no3d-road) :is(.road>picture,.road-credit){display:none}
 :is(html.no3d,html.no3d-road,html:not(.try3d)) :is(.road>.stage,.road-ui,.tr-words){display:none}
