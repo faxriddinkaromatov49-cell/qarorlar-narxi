@@ -239,6 +239,7 @@
 .tl-axis{position:sticky;top:var(--hh);z-index:4;height:52px;background:var(--osmon-3);font-size:var(--t-note);font-variant-numeric:tabular-nums}
 .tl-axis .rail{inset:0 calc(var(--rx) + var(--in)) 0 calc(var(--lx) + var(--in))}
 .tick{position:absolute;bottom:7px;left:var(--x);translate:-50% 0;color:var(--ink-2);line-height:1}
+@media (max-width:389px){.tick.opt{display:none}}      /* 2020: tor ekranda 2026 ga tegib qoladi */
 .guide-lbl{position:absolute;top:7px;left:var(--x);translate:-100% 0;padding-right:10px;color:var(--chiziq);font-weight:600;line-height:1.1;white-space:nowrap}
 .guide-lbl::after{content:"";position:absolute;right:-1px;top:0;height:45px;width:3px;background:var(--chiziq)}
 .tl-rows{position:relative;isolation:isolate;margin:0;padding:0;list-style:none;

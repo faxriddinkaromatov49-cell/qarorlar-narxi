@@ -275,7 +275,7 @@ export async function mount({ el, QN, mode }) {
       const lane = it.lit === "u" ? uz : my, near = lane.zAt((it.k - every) * 12 + STENCIL.foot), far = lane.zAt(it.k * 12 - STENCIL.top);
       it.z = (near + far) / 2; it.l = near - far;
       it.on = every > 1 && (it.k < 2 || (lastYear - it.k) % 2) ? 0 : clamp(((it.lit === "u" ? litU : litM) - (it.k * 12 - 1.2)) / 1.2);
-      labels.setAlpha(i, it.on * 0.92);
+      labels.setAlpha(i, it.on * 0.92 * (1 - smooth(0, 0.6, visitK)));      // up close the letters nearest the camera would be smeared: they fade on the way to a car
     });
     labels.place();
   }

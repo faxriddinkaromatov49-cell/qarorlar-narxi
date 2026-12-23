@@ -777,9 +777,9 @@ function tlKey() {
   $("#tl-key").innerHTML = i("kbar", k.keyBar) + i("mk e", k.keyE) + i("mk r", k.keyR) + i("kbar open", k.keyOpen) + i("kbar soft", k.keyNoAct) + i("mk d", k.keyD);
 }
 function tlAxis() {
-  const ticks = [1990, 2000, 2010, 2026];      // 2016 ni sariq chiziqning o'z yozuvi aytadi; boshlanish va tugash yillari har qatorning o'zida
+  const ticks = [1990, 2000, 2010, 2020, 2026];      // 2016 ni sariq chiziqning o'z yozuvi aytadi; boshlanish va tugash yillari har qatorning o'zida. 2020 juda tor ekranda 2026 ga tegib qoladi, u yerda ko'rsatilmaydi (.tick.opt)
   $("#tl-axis").innerHTML = `<div class="rail">` +
-    ticks.map((y) => `<span class="tick" style="--x:${pct(y)}%">${y}</span>`).join("") +
+    ticks.map((y) => `<span class="tick${y === 2020 ? " opt" : ""}" style="--x:${pct(y)}%">${y}</span>`).join("") +
     `<span class="guide-lbl" style="--x:${pct(2016)}%">${t().tl.guide}</span></div>`;
 }
 /* Qatordagi yo'l: bitta katak bitta yil. Belgilar yo'l bo'yidagi ustunchadek kataklar ustida, yili yonida turadi (yillar DATA dagi E va R ning o'zi):

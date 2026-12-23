@@ -12,7 +12,7 @@
 main > section.hero {
   --f-xc: "Sofia Sans Extra Condensed", "QN zaxira XC", "Arial Narrow", system-ui, sans-serif;
   --f-ui: "Sofia Sans", "QN zaxira UI", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --past: 22.4rem;                /* sarlavha, ikki belgi, nomlar va maydonning yarmi uchun joy (telefon): daromad maydoni birinchi ekranda ko'rinadi */
+  --past: 29.8rem;                /* sarlavha, ikki belgi, nomlar, Malayziya izohi va daromad maydoni uchun joy (telefon): baland ekranda maydon birinchi ekranda to'liq ko'rinadi */
   --win-h: clamp(14.6rem, 100vh - var(--hh) - var(--past), 30rem);   /* yo'l ko'rinadigan oyna (telefon) */
   --under: 8.5rem;                 /* rasm belgilar tagida yana shuncha davom etadi va so'nadi */
   --pl: 2.25rem;                   /* raqam belgisi harfi */
@@ -22,7 +22,6 @@ main > section.hero {
   position: relative; isolation: isolate; display: grid; margin: 0; padding: 0 0 var(--s7); max-width: none;
   grid-template-columns: [full-start] minmax(var(--pad), 1fr) [content-start copy-start road-start] minmax(0, calc(var(--max) / 2)) [mid] minmax(0, calc(var(--max) / 2)) [content-end copy-end road-end] minmax(var(--pad), 1fr) [full-end];
 }
-main > section.hero:lang(en) { --past: 23.4rem; }      /* inglizcha "qaysi daromad bilan" yozuvi ikki qator */
 @supports (height: 1svh) { main > section.hero { --win-h: clamp(14.6rem, 100svh - var(--hh) - var(--past), 30rem); } }
 .hero > * { grid-column: content; min-width: 0; position: relative; z-index: 1; }
 .hero p { max-width: none; }
@@ -153,7 +152,8 @@ html.try3d .hero .plate { grid-row: 2; }
 html.try3d .hero .car-lines { grid-row: 3; }
 html.try3d .hero .hero-again { grid-row: 4; grid-column: 1 / -1; }
 
-/* telefon va planshet: yo'lning o'qish yo'riqnomasi yo'l bilan belgilar orasida, daromad maydoni o'zbek ustunida, Malayziya izohi uning yonida, Malayziya ustunida.
+/* telefon va planshet: yo'lning o'qish yo'riqnomasi yo'l bilan belgilar orasida, Malayziya izohi Malayziya ustunida, mashina nomi ostida va daromad maydonidan tepada
+   (maydon yonida tursa, "bu qator" degani maydonning o'zi haqida deb o'qiladi), daromad maydoni qatorida faqat maydon va "so'm".
    .cars, article va .car-lines shu yerda "yo'q" bo'ladi: ichidagilar to'g'ridan-to'g'ri .hero qatorlariga joylashadi */
 @media (max-width: 39.99rem), (max-width: 61.99rem) and (min-height: 30.01rem) {
   html.try3d .hero > .cars, html.try3d .hero .car-lines { display: contents; }
@@ -164,15 +164,14 @@ html.try3d .hero .hero-again { grid-row: 4; grid-column: 1 / -1; }
   html.try3d .hero .car-who { grid-row: 5; justify-self: center; }
   html.try3d .hero .plate { grid-row: 6; }
   html.try3d .hero .car-name { grid-row: 7; justify-self: center; margin-top: var(--s2); }
-  html.try3d .hero > .calc { grid-row: 8; max-width: none; }
-  html.try3d .hero .payrow { gap: .4rem; width: calc(50% - var(--s3) / 2); min-height: 5.6rem; align-items: flex-start; }
+  html.try3d .hero > .calc { grid-row: 9; max-width: none; }
+  html.try3d .hero .payrow { gap: .4rem; width: calc(50% - var(--s3) / 2); align-items: flex-start; }
   html.try3d .hero .calc input { flex: 1 1 0; width: 0; min-height: 2.75rem; padding-inline: .28em; font-size: clamp(1rem, min(6.3vw, 56vw / var(--belgilar, 9)), 2.625rem); }      /* --belgilar: yozilgan raqam necha belgi (app.js), uzun raqam ham maydonga sig'adi */
   html.try3d .hero .unit { font-size: .9375rem; line-height: 2.75rem; }
   html.try3d .hero .chips { margin-top: var(--s3); }
-  html.try3d .hero .fixed { grid-row: 8; align-self: start; margin-top: calc(var(--s4) + var(--s2) + 1.38rem); max-width: 19rem; font-size: .8125rem; line-height: 1.35; text-align: left; color: var(--ink-2); text-wrap: pretty; }
-  html.try3d .hero .hero-again { grid-row: 9; grid-column: content; margin-top: var(--s2); }
+  html.try3d .hero .fixed { grid-row: 8; align-self: start; justify-self: center; margin-top: var(--s1); max-width: 19rem; font-size: .8125rem; line-height: 1.35; color: var(--ink-2); text-wrap: balance; }
+  html.try3d .hero .hero-again { grid-row: 8; grid-column: content-start / mid; align-self: start; margin: 0 calc(var(--s3) / 2) 0 0; }      /* noutbukdagidek o'zbek ustunida, Malayziya izohining yonida: sahnaga yaqin */
 }
-@media (max-width: 21.9rem) { html.try3d .hero .payrow { min-height: 6.8rem; } }      /* tor telefonda yondagi izoh bir qator uzunroq */
 
 /* ───────── yo'l ustidagi doira tugmalar va namuna raqam yozuvi: joyini js/stage/hero.js har kadrda qo'yadi ───────── */
 .hero > .road-tools { grid-area: auto; position: absolute; z-index: 2; inset: 0; overflow: hidden; overflow: clip; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .25s linear, visibility 0s .25s; }
@@ -256,11 +255,11 @@ html:not(.try3d) .hero .fixed { grid-row: 7; margin: var(--s3) 0 0; }
   .hero .chips button { flex: 0 1 auto; }
 }
 @media (min-width: 44rem) {
-  main > section.hero { --pl: 2.75rem; --win-h: clamp(22rem, 100vh - var(--hh) - 21.7rem, 36rem); --horizon: .12; --poster-y: 62%; }
+  main > section.hero { --pl: 2.75rem; --win-h: clamp(22rem, 100vh - var(--hh) - 30.8rem, 36rem); --horizon: .12; --poster-y: 62%; }
   html:not(.try3d) .hero .cars { column-gap: var(--s6); }
   .hero .grid { gap: 4px; }
 }
-@supports (height: 1svh) { @media (min-width: 44rem) { main > section.hero { --win-h: clamp(22rem, 100svh - var(--hh) - 21.7rem, 36rem); } } }
+@supports (height: 1svh) { @media (min-width: 44rem) { main > section.hero { --win-h: clamp(22rem, 100svh - var(--hh) - 30.8rem, 36rem); } } }
 
 /* ───────── keng ekran va yotqizilgan telefon: chapda matn, o'ngda yo'l ───────── */
 @media (min-width: 62rem), (min-width: 40rem) and (max-height: 30rem) {
@@ -324,7 +323,6 @@ html:not(.try3d) .hero .fixed { grid-row: 7; margin: var(--s3) 0 0; }
     --win-h: clamp(9.5rem, 100vh - var(--hh) - var(--past), 20rem);
     grid-template-columns: [full-start] var(--pad) [content-start copy-start] minmax(0, 43fr) [copy-end road-start] minmax(0, 57fr) [content-end road-end] var(--pad) [full-end];
   }
-  main > section.hero:lang(en) { --past: 5.6rem; }
   main > section.hero:lang(uz) { --shift: 2rem; }      /* yo'lga yozilgan "1 yil" tugmalar ostiga kirmaydi (inglizchada tugmalar pastroq) */
   .hero h1 { font-size: min(3.25rem, 5.9vw); }
   html.try3d .hero h1 { min-height: 0; padding-bottom: 0; }
