@@ -179,7 +179,7 @@ html.try3d .hero .hero-again { grid-row: 4; grid-column: 1 / -1; }
   html.try3d .hero .calc > :is(.chips, .privacy) { grid-column: content; }
   html.try3d .hero .calc label { flex: 0 1 auto; max-width: min(9.8rem, 40vw); margin: 0; font-size: min(1.0625rem, 4.2vw); line-height: 1.2; text-align: right; text-wrap: balance; }
   html.try3d .hero .payrow { flex: 0 0 auto; gap: .4rem; align-items: center; }
-  html.try3d .hero .calc input { flex: none; width: min(8.4rem, 34vw); min-height: 2.75rem; padding-inline: .28em; font-size: clamp(1rem, min(6.3vw, 56vw / var(--belgilar, 9)), 2.625rem); }      /* --belgilar: yozilgan raqam necha belgi (app.js), uzun raqam ham maydonga sig'adi */
+  html.try3d .hero .calc input { flex: none; --fw: min(8.4rem, 34vw); width: var(--fw); min-height: 2.75rem; padding-inline: .28em; font-size: clamp(1rem, calc(var(--fw) / (var(--belgilar, 9) * .5 + .7)), 2.25rem); }      /* --fw: maydon eni; --belgilar: yozilgan raqam necha belgi (app.js): shrift maydon eniga qarab tanlanadi, uzun raqam ham sig'adi */
   html.try3d .hero .calc input:focus-visible { outline-offset: 0; }      /* the ring stays clear of the label and of "so'm" */
   html.try3d .hero .unit { font-size: .9375rem; line-height: 2.75rem; }
   html.try3d .hero .pay-msg { flex: 1 0 100%; justify-content: center; margin: var(--s1) 0 0; }
@@ -191,6 +191,10 @@ html.try3d .hero .hero-again { grid-row: 4; grid-column: 1 / -1; }
   html.try3d .hero::after { content: ""; position: relative; z-index: 1; grid-area: 6 / mid / 10; justify-self: start; translate: -50% 0; width: 3px; margin: 2px 0 var(--s3); opacity: .24; background: linear-gradient(var(--ink) 14px, transparent 0) 0 0 / 100% 24px; }
 }
 @supports (height: 1svh) { @media (max-width: 39.99rem), (max-width: 61.99rem) and (min-height: 30.01rem) { main > section.hero { --air: clamp(0px, (100svh - 44rem) / 12, 4px); } } }
+@media (min-width: 44rem) and (max-width: 61.99rem) and (min-height: 30.01rem) {      /* upright tablets: the label keeps one line beside a wider field */
+  html.try3d .hero .calc label { max-width: none; }
+  html.try3d .hero .calc input { --fw: 13rem; }
+}
 @media (max-width: 27.9rem) {      /* and here label, note and the English caption on the right take several lines */
   html.try3d .hero .calc label { min-height: 2.4em; }
   html.try3d .hero .fixed { min-height: 6.75em; }
@@ -291,7 +295,6 @@ html:not(.try3d) .hero .fixed { grid-row: 7; margin: var(--s3) 0 0; }
   main > section.hero { --pl: 2.75rem; --win-h: clamp(22rem, 100vh - var(--hh) - 30.8rem, 36rem); --horizon: .12; --poster-y: 62%; }
   html:not(.try3d) .hero .cars { column-gap: var(--s6); }
   .hero .grid { gap: 4px; }
-  html.try3d .hero .calc label { max-width: none; }      /* upright tablets: the label keeps one line beside its field */
 }
 @supports (height: 1svh) { @media (min-width: 44rem) { main > section.hero { --win-h: clamp(22rem, 100svh - var(--hh) - 30.8rem, 36rem); } } }
 

@@ -330,29 +330,36 @@ module.exports = function probe() {
     return grad ? "gradient" : "flat";
   };
   /* Bottom edge of the bars that stick to the top of the screen (header, reading progress). What is under them cannot be measured
-     at this scroll position. Tall sticky boxes, like a 3D scene behind the text, are not bars. */
-  const stuckEdge = () => {
+     at this scroll position. Tall sticky boxes, like a 3D scene behind the text, are not bars. `bars`: the bars themselves; only their
+     own texts are in view above the edge. A cell that sticks to the left of a wide table is sticky too, but it passes under the bars
+     like any other text, and measured there its ground would be the yellow progress line. */
+  const stuckBars = () => {
     const line = document.querySelector(".progress"); // it grows from the left, so a hit test in the middle can miss it
     let edge = line ? Math.max(0, line.getBoundingClientRect().bottom) : 0;
+    const bars = new Set();
     for (const x of [1, innerWidth / 2, innerWidth - 2])
       for (const hit of document.elementsFromPoint(x, 1))
         for (let e = hit; e && e !== document.body; e = e.parentElement) {
           if (!/^(sticky|fixed)$/.test(getComputedStyle(e).position)) continue;
           const bar = e.getBoundingClientRect();
-          if (bar.height < innerHeight * 0.4) edge = Math.max(edge, bar.bottom, hit.getBoundingClientRect().bottom); // the progress line hangs below the header
+          if (bar.height < innerHeight * 0.4) {
+            edge = Math.max(edge, bar.bottom, hit.getBoundingClientRect().bottom); // the progress line hangs below the header
+            bars.add(e);
+          }
         }
-    return edge;
+    return { edge, bars: [...bars] };
   };
+  const stuckEdge = () => stuckBars().edge;
   /* Lines in view, ready for pixel sampling. `hit` is false when another element lies on top of the line, `cut` when a box cuts it off. */
   qa.inView = ({ within, light } = {}) => {
     const vw = document.documentElement.clientWidth,
       vh = innerHeight,
       f = look(),
-      edge = stuckEdge(),
+      { edge, bars } = stuckBars(),
       box = within ? [...document.querySelectorAll(within)] : null;
     const inside = (l) =>
       !hidden(l) &&
-      l.y0 >= (l.v.stuck ? 0 : edge) &&
+      l.y0 >= (l.v.stuck && bars.some((b) => b.contains(l.el)) ? 0 : edge) &&
       l.y1 <= vh &&
       l.x + l.w > 0 &&
       l.x < vw &&
