@@ -190,6 +190,15 @@
   #chart-share text,#chart-share .lbl{font-size:15.6px}
   #chart-share .lbl:last-of-type{transform:translateY(-14px)}   /* oxirgi yozuv chiziqdagi nuqtaga tegmasin */
 }
+/* Safari 15 konteyner so'rovini bilmaydi (u 3D siz sahifani oladi). Unda grafik eni o'rniga oyna eni ishlatiladi:
+   quyidagi oyna enlarida .linewrap aynan 519 va 299 px dan tor bo'ladi (bir ustunli va ikki ustunli joylashuv). */
+@supports not (container-type:inline-size){
+  @media (max-width:614px),(min-width:861px) and (max-width:1154px){#chart-share .lbl{font-size:var(--t-note)}}
+  @media (max-width:370px){
+    #chart-share text,#chart-share .lbl{font-size:15.6px}
+    #chart-share .lbl:last-of-type{transform:translateY(-14px)}
+  }
+}
 #chart-share .hit{cursor:pointer;outline:none}
 #chart-share .hit:hover{stroke:var(--tuman);stroke-width:2}
 #chart-share .hit:focus-visible{stroke:var(--chiziq);stroke-width:3}

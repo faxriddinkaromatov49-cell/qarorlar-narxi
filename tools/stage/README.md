@@ -9,6 +9,8 @@ Helpers for the three 3D scenes. The site itself never loads anything from this 
 | `yard_posters.js` | first frame of the export scene → `yard-l.webp`, `yard-p.webp` | `python3 -m http.server 8305` in the repo root |
 | `road_check.js` | the time road shows what the page says, every year is equally long in the picture, phones hold the whole 1990 to 2026 axis, keyboard, reduced motion, 3D off, budget | server on 8304 |
 | `yard_check.js` | the export scene shows what the page says, 320 to 1920 px, reduced motion, 3D off, budget | server on 8305 |
+| `pace_check.js` | the first screen keeps its sharp picture on a screen held at 30 frames a second (iPhone Low Power Mode, Chrome Energy Saver) and after one long frame, and still draws coarser on a really slow one | server on 8306 |
+| `nocq_check.js` | a browser without container queries (Safari 15, which gets the page without 3D) sizes the share chart's texts as the others do | server on 8306 |
 | `road_lab.html` | the time road alone in a full window; `road_posters.js` draws from it | opened through a server |
 
 The first screen has no check file of its own here: gates G5 (layout at five widths) and G8 (calculator and 3D agree) of `tools/qa/run.js` cover it.

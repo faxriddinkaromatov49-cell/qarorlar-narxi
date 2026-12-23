@@ -9,7 +9,8 @@
  * createStage(el, { mode, manualClock, name, near, far })
  *     One canvas inside `el`, sized to it. Renders ON DEMAND: a frame is drawn only after invalidate()
  *     or while a tween runs. Pauses off-screen and in hidden tabs, draws at DPR 1.5 to 2,
- *     steps DPR down when frames are slow, survives context loss (poster back, then restore).
+ *     steps DPR down when a move runs below 25 frames a second (a 30 fps cap or one long frame does not count),
+ *     survives context loss (poster back, then restore).
  *     → { el, canvas, renderer, scene, camera, mode, still,
  *         size: { w, h, dpr },                 current CSS size and pixel ratio
  *         invalidate(),                        ask for one frame
@@ -263,8 +264,11 @@ export function createStage(el, opts = {}) {
     const dt = lastTs ? Math.min(ts - lastTs, 1000) : 16.7;   // real time: on a slow machine a move has fewer frames, not a longer duration
     if (lastTs && tweens.size) {            // DPR steps down (never up) when animated frames are slow
       slow.push(ts - lastTs);
-      if (slow.length >= 14) { const avg = slow.reduce((a, b) => a + b, 0) / slow.length; slow = [];
-        if (avg > 30 && size.dpr > 1 && adapt > 0.5) { adapt *= 0.8; if (measure()) resizers.forEach((f) => f(size)); } }
+      /* Slow = at least half of fourteen frames took longer than 40 ms. A screen that is only held at 30 frames a second (iPhone Low Power
+         Mode, Chrome Energy Saver: 33 ms a frame) is not slow, and one long frame while shaders compile is not either: a lower DPR would
+         win nothing there and leave the picture soft for the rest of the visit. */
+      if (slow.length >= 14) { const mid = slow.sort((a, b) => a - b)[slow.length >> 1]; slow = [];
+        if (mid > 40 && size.dpr > 1 && adapt > 0.5) { adapt *= 0.8; if (measure()) resizers.forEach((f) => f(size)); } }
     } else slow = [];
     lastTs = ts;
     step(dt);
