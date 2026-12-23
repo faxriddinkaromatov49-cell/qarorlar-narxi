@@ -44,6 +44,15 @@ Where the real grille has a socket for the badge, a plain dark disc is allowed. 
 - Smooth normals on smooth surfaces, split normals at real edges. No textures.
 - Budget per car: **24 000 to 32 000 triangles**, file **at most 260 KB** after packing. `tools/cars3d/lib/carkit.py`
   writes, shades (`bake`) and packs the file (`pack`, gltfpack with meshopt compression; the site's loader can read it).
+- What a model file cannot say stands in `CARS` in `js/stage/cars.js`, one line per car: `paint`, `shine`, `flake` (the
+  paint in the scene's dusk light), and three values that only a dark car needs. `lift`: the road in front of the car is
+  lit by its own lamps and gives that light back to what is low and faces it (bumper lip, bumper insert, front of the
+  tyres); tyre shoulders get a thin dim edge. `nose`: how many metres the lamps' pool of light reaches back under the
+  nose; the ground shadow is held back as far, so the front tyres stand on a pale patch of road. `look`: this car's own
+  values for some materials. The Saga has `lift: 1, nose: 1.5` and its own `trim` and `rubber`; the Cobalt has
+  `lift: 0` and draws exactly as before. Why: on white paint the black parts read by themselves, under dark red the
+  insert, the tyres and the shadow ran together into one black mass. The lifted parts stay darker than the paint beside
+  them: nothing but a lamp may glow.
 
 ## 3. Parts list (both cars have every line)
 
