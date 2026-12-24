@@ -9,7 +9,8 @@
  * createStage(el, { mode, manualClock, name, near, far })
  *     One canvas inside `el`, sized to it. Renders ON DEMAND: a frame is drawn only after invalidate()
  *     or while a tween runs. Pauses off-screen and in hidden tabs, draws at DPR 1.5 to 2,
- *     steps DPR down when frames are slow, survives context loss (poster back, then restore).
+ *     steps DPR down when, in two windows of fourteen frames running, at least half of the frames of a move took longer than 40 ms
+ *     (a hold at 30 fps, a few long frames or a slow start do not count), survives context loss (poster back, then restore).
  *     → { el, canvas, renderer, scene, camera, mode, still,
  *         size: { w, h, dpr },                 current CSS size and pixel ratio
  *         invalidate(),                        ask for one frame
@@ -222,7 +223,7 @@ export function createStage(el, opts = {}) {
   const size = { w: 0, h: 0, dpr: 1 };
   const updaters = new Set(), resizers = new Set(), restorers = new Set(), tweens = new Set();
   let raf = 0, dirty = false, lastTs = 0, time = 0, frames = 0, manual = !!o.manualClock;
-  let visible = true, lost = false, dead = false, live = false, adapt = 1, slow = [];
+  let visible = true, lost = false, dead = false, live = false, adapt = 1, slow = [], strikes = 0;
   let last = { calls: 0, triangles: 0 };
   let resolveReady; const ready = new Promise((r) => { resolveReady = r; });
 
@@ -263,8 +264,15 @@ export function createStage(el, opts = {}) {
     const dt = lastTs ? Math.min(ts - lastTs, 1000) : 16.7;   // real time: on a slow machine a move has fewer frames, not a longer duration
     if (lastTs && tweens.size) {            // DPR steps down (never up) when animated frames are slow
       slow.push(ts - lastTs);
-      if (slow.length >= 14) { const avg = slow.reduce((a, b) => a + b, 0) / slow.length; slow = [];
-        if (avg > 30 && size.dpr > 1 && adapt > 0.5) { adapt *= 0.8; if (measure()) resizers.forEach((f) => f(size)); } }
+      /* A window is fourteen frames of one move. It is slow when at least half of its frames took longer than 40 ms; the DPR steps down at
+         the second slow window in a row and at every slow one after it. What does not count: a screen that is only held at 30 frames a
+         second (iPhone Low Power Mode, Chrome Energy Saver: 33 ms a frame), a few long frames while shaders compile, one slow window while
+         the page is still loading. A lower DPR would win nothing there and leave the picture soft for the rest of the visit. A hold below
+         25 frames a second still counts as slow (WebKit halves the screen's own rate: 24 a second on a 48 Hz screen), and a device that
+         only reaches 30 keeps the full DPR and moves at 30. */
+      if (slow.length >= 14) { const mid = slow.sort((a, b) => a - b)[slow.length >> 1]; slow = [];
+        strikes = mid > 40 ? strikes + 1 : 0;
+        if (strikes > 1 && size.dpr > 1 && adapt > 0.5) { adapt *= 0.8; if (measure()) resizers.forEach((f) => f(size)); } }
     } else slow = [];
     lastTs = ts;
     step(dt);
