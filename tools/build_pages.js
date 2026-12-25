@@ -1,4 +1,4 @@
-// uz/index.html, en/index.html, sitemap.xml va index.html dagi SEO blokini yasaydi. Bu uch fayl qo'lda tahrirlanmaydi:
+// uz/index.html, en/index.html, mavzu sahifalari (tools/topic_pages.js), sitemap.xml va index.html dagi SEO blokini yasaydi. Yasalgan fayllar qo'lda tahrirlanmaydi:
 // index.html (shablon) yoki app.js (matn) o'zgarsa, shu skript qayta ishga tushiriladi.
 // Nega: matnni app.js chizadi, qidiruv tizimi va havola ko'rinishi esa tayyor HTML ni o'qiydi; har tilga alohida manzil kerak.
 // Ishlatish: node tools/build_pages.js [--check]   (--check: hech narsa yozmaydi, eskirgan fayl bo'lsa xato beradi)
@@ -46,13 +46,18 @@ function seo(l, page) {
 const START = /(<!-- SEO:start[^\n]*-->\n)[\s\S]*?(<!-- SEO:end -->)/;
 function swap(s, re, fn) { if (!re.test(s)) throw new Error("index.html da topilmadi: " + re); return s.replace(re, fn); }
 
-const base = swap(read("index.html"), START, (_, a, b) => a + seo("uz", false) + "\n" + b);
+/* Mavzu sahifalari: JavaScriptsiz oddiy HTML, /uz/<slug>/ va /en/<slug>/ . Bosh sahifa pastidagi havolalar orqali topiladi. */
+const topics = require("./topic_pages.js")({ DATA, T, months });
+const topicPath = (tp, l) => `${l}/${tp.slug[l]}/`;
+const topicLinks = topics.map((tp) => `    <br>${["uz", "en"].map((l) => `<a href="${topicPath(tp, l)}" lang="${l}">${tp.make(l).h1}</a>`).join(" · ")}\n`).join("");
+const base = swap(swap(read("index.html"), START, (_, a, b) => a + seo("uz", false) + "\n" + b),
+  /(<!-- TOPICS:start[^\n]*-->\n)[\s\S]*?( *<!-- TOPICS:end -->)/, (_, a, b) => a + topicLinks + b);
 function page(l) {
   const t = T[l];
   let s = swap(base, START, (_, a, b) => `<!-- Bu faylni tools/build_pages.js yasagan. Qo'lda o'zgartirilmaydi. -->\n<script>window.QN_PAGE = "${l}"; window.QN_ROOT = "../";</script>\n` + seo(l, true));
   s = swap(s, /<html lang="uz">/, () => `<html lang="${l}">`);
   // fayl yo'llari bir papka yuqoriga
-  s = s.replace(/\b(href|src)="(?=(?:img|css|js|fonts|data|vendor|app\.js|LICENSE\.md)\b)/g, '$1="../')
+  s = s.replace(/\b(href|src)="(?=(?:img|css|js|fonts|data|vendor|app\.js|LICENSE\.md)\b|(?:uz|en)\/[a-z])/g, '$1="../')
     .replace(/\bsrcset="([^"]+)"/g, (_, v) => `srcset="${v.replace(/(^|,\s*)img\//g, "$1../img/")}"`);
   // tayyor matn: app.js ishga tushganda xuddi shu matnni qayta yozadi
   s = s.replace(/(<(\w+)\b[^>]*\bdata-i18n="(\w+)"[^>]*>)(<\/\2>)/g, (m, open, tag, key, close) => {
@@ -63,13 +68,61 @@ function page(l) {
   s = s.replace(/(<noscript>[\s\S]*?)href="uz\/"([\s\S]*?)href="en\/"/, '$1href="../uz/"$2href="../en/"');
   return s;
 }
+const other = { uz: "en", en: "uz" }, langName = { uz: "O'zbekcha", en: "English" };
+const topicAlts = (tp) => [["uz", topicPath(tp, "uz")], ["en", topicPath(tp, "en")]];
+function topicPage(tp, l) {
+  const c = tp.make(l), t = T[l], o = other[l], self = SITE + topicPath(tp, l);
+  const src = [...new Map(tp.sources.flatMap((g) => DATA.sources[g]).map((s) => [s[1], s])).values()];
+  return `<!DOCTYPE html>
+<!-- Bu faylni tools/build_pages.js yasagan. Qo'lda o'zgartirilmaydi. -->
+<html lang="${l}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(c.title)}</title>
+<meta name="description" content="${esc(c.desc)}">
+<link rel="canonical" href="${self}">
+${topicAlts(tp).map(([h, p]) => `<link rel="alternate" hreflang="${h}" href="${SITE + p}">`).join("\n")}
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Qarorlar narxi">
+<meta property="og:title" content="${esc(c.h1)}">
+<meta property="og:description" content="${esc(c.desc)}">
+<meta property="og:url" content="${self}">
+<meta property="og:image" content="${SITE}img/ulashish-${l}.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="../../css/base.css">
+<link rel="stylesheet" href="../../css/page.css">
+</head>
+<body>
+<header class="wrap pg-top"><a class="brand" href="../"><span class="mark" aria-hidden="true"></span>Qarorlar narxi</a><a class="other" href="../../${topicPath(tp, o)}" lang="${o}" hreflang="${o}">${langName[o]}</a></header>
+<main class="wrap"><article class="pg">
+<h1>${c.h1}</h1>
+<p class="lead">${nb(c.lead)}</p>
+<div class="sq">${c.squares.map(([a, b, n, k]) => `<div class="${k}"><b>${n} ${t.og_unit}</b><span>${a}<br>${b}</span><div aria-hidden="true">${"<i></i>".repeat(n)}</div></div>`).join("")}</div>
+<p class="small">${nb(c.note)}</p>
+<figure><picture><source type="image/webp" srcset="../../img/navbat-480.webp 480w, ../../img/navbat-960.webp 960w, ../../img/navbat-1600.webp 1600w" sizes="(max-width: 50rem) 92vw, 46rem"><img src="../../img/navbat-960.jpg" width="960" height="418" loading="lazy" decoding="async" alt="${esc(t.alt_navbat)}"></picture><figcaption class="small">${t.model_credit}</figcaption></figure>
+${c.body.map(([h, b]) => `<h2>${h}</h2>\n${nb(b)}`).join("\n")}
+<section class="not"><h2>${c.not[0]}</h2><p>${nb(c.not[1])}</p></section>
+<p style="margin-top:var(--s7)">${c.cta[1]}</p>
+<p><a class="go" href="../">${c.cta[0]}</a></p>
+<h2>${l === "uz" ? "Manbalar" : "Sources"}</h2>
+<ul>${src.map((s) => `<li><a href="${esc(s[1])}" rel="noopener">${s[0]}</a></li>`).join("")}</ul>
+<p class="small" style="margin-top:2rem">${t.foot.split(". ").slice(0, 2).join(". ")}.</p>
+</article></main>
+</body>
+</html>
+`;
+}
+const urls = [...["uz", "en"].map((l) => [l + "/", ALTERNATES]), ...topics.flatMap((tp) => ["uz", "en"].map((l) => [topicPath(tp, l), topicAlts(tp)]))];
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
-${["uz", "en"].map((l) => `  <url>\n    <loc>${SITE}${l}/</loc>\n${ALTERNATES.map(([h, p]) => `    <xhtml:link rel="alternate" hreflang="${h}" href="${SITE + p}"/>`).join("\n")}\n  </url>`).join("\n")}
+${urls.map(([u, alts]) => `  <url>\n    <loc>${SITE + u}</loc>\n${alts.map(([h, p]) => `    <xhtml:link rel="alternate" hreflang="${h}" href="${SITE + p}"/>`).join("\n")}\n  </url>`).join("\n")}
 </urlset>
 `;
 let old = 0;
-for (const [f, s] of [["index.html", base], ["uz/index.html", page("uz")], ["en/index.html", page("en")], ["sitemap.xml", sitemap]]) {
+for (const [f, s] of [["index.html", base], ["uz/index.html", page("uz")], ["en/index.html", page("en")], ...topics.flatMap((tp) => ["uz", "en"].map((l) => [topicPath(tp, l) + "index.html", topicPage(tp, l)])), ["sitemap.xml", sitemap]]) {
   const p = path.join(root, f), same = fs.existsSync(p) && fs.readFileSync(p, "utf8") === s;
   if (!same) { old++; if (!check) { fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, s); } }
   console.log(`${same ? "bir xil " : check ? "ESKIRGAN" : "yozildi "} ${f}`);

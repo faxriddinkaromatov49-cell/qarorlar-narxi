@@ -11,3 +11,7 @@ Plain static site: `index.html`, `css/`, `app.js`, and the 3D scenes in `js/stag
 Before publishing a change run `node tools/check_facts.js origin/main` and `node tools/qa/run.js` (see `tools/qa/README.md`).
 
 `uz/index.html`, `en/index.html`, `sitemap.xml` and the SEO block in `index.html` are generated. After any change to `index.html` or to the texts in `app.js` run `node tools/build_pages.js` (`--check` only tells whether they are up to date). `tools/share_images.js` draws the two link-preview pictures.
+
+Topic pages (`uz/<slug>/`, `en/<slug>/`) come from `tools/topic_pages.js`: one question per page, facts only from the texts and `DATA` in `app.js`.
+
+Never delete `google27e6d3aa103b504b.html` or the `google-site-verification` tag: they keep the site verified in Google Search Console.

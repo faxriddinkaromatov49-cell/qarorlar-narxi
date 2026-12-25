@@ -1,0 +1,28 @@
+/* Mavzu sahifalari (tools/topic_pages.js): bitta savol, bitta javob. Ranglar va shrift css/base.css dan. */
+.pg-top{display:flex;align-items:center;gap:var(--s4);min-height:var(--hh);font-family:var(--f-ui)}
+.pg-top .brand{display:flex;align-items:center;gap:var(--s3);min-height:44px;margin-right:auto;font-weight:800;text-decoration:none}
+.pg-top .mark{flex:none;width:17px;height:17px;margin:4px;rotate:45deg;border:3.5px solid var(--belgi);border-radius:3px;background:var(--chiziq)}
+.pg-top .other{display:flex;align-items:center;min-height:44px}
+.pg{padding-block:var(--s7) var(--s8)}
+.pg>*{max-width:46rem}
+.pg h1{max-width:14ch;font-size:clamp(3rem,8vw,5.5rem)}
+.pg h2{margin:var(--s7) 0 var(--s4)}
+.pg .lead{margin:var(--s5) 0 var(--s6);font-size:var(--t-lead);line-height:1.5}
+.sq{display:grid;grid-template-columns:1fr 1fr;gap:var(--s5) var(--s6);margin:0 0 var(--s4)}
+.sq b{display:inline-block;margin-bottom:var(--s3);padding:.12em .4em 0;border-radius:var(--r-plate);background:var(--belgi);color:var(--asfalt);font:800 2.75rem/1.1 var(--f-xc)}
+.sq span{display:block;margin-bottom:var(--s3);font:600 var(--t-ui)/1.3 var(--f-ui)}
+.sq div>div{display:grid;grid-template-columns:repeat(12,1fr);gap:3px;max-width:20rem}
+.sq i{aspect-ratio:1;border-radius:2px;background:var(--uz)}
+.sq .my i{background:var(--my)}
+@media (max-width:360px){.sq{column-gap:var(--s4)}.sq b{font-size:2.1rem}}
+.pg .small{color:var(--ink-2);font:400 var(--t-note)/1.5 var(--f-ui)}
+.pg .not{margin-top:var(--s7);padding:var(--s5);border:var(--bw) solid var(--osmon-4);border-top:5px solid var(--chiziq);border-radius:0 0 var(--r-panel) var(--r-panel);background:var(--osmon-2)}
+.pg .not h2{margin:0 0 var(--s3);color:var(--chiziq);font-size:var(--t-lead)}
+.pg .not p{margin:0}
+.pg .go{display:inline-flex;align-items:center;min-height:48px;padding:0 var(--s5);border-radius:var(--r-input);background:var(--chiziq);color:var(--asfalt);font:800 var(--t-ui)/1.2 var(--f-ui);text-decoration:none}
+.pg .go:hover{background:var(--belgi)}
+.pg ul{margin:0;padding-left:1.1rem;color:var(--ink-2);font:400 var(--t-note)/1.55 var(--f-ui);overflow-wrap:anywhere}
+.pg li{margin-bottom:var(--s2)}
+.pg figure{margin:var(--s6) 0 0}
+.pg figure img{width:100%;border-radius:var(--r-panel)}
+.pg figcaption{margin-top:var(--s2)}
