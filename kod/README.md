@@ -16,5 +16,5 @@ Eslatmalar:
 - `data/narxlar_1ish.csv` loyihaning ichki narx faylidan faqat ichki izohlar ustuni olib tashlangan nusxa; narxlar bir xil. Shuning uchun `hisob.py` bu ochiq fayl bilan ham bir xil natija beradi (test 29/29).
 - Sezgirlik (qo'shimcha tekshiruv) raqamlari ham `hisob.py` dan chiqadi: 2018 yilgi Spark bilan RB 7,185 (saytda 7,2); boshqa mashinalar bilan RB 3,684-4,565 (saytda 3,7-4,6; `data/sezgirlik_1ish.csv`, `include` = n qatorlar hisobga olinmaydi); Jahon bankining 2026-11-11 versiyasi bilan RB median 7,574 (saytda 7,57; `data/wdi_2026-11-11.csv`).
 - `data/sezgirlik_1ish.csv` loyihaning ichki sezgirlik faylidan faqat ichki izohlar ustuni olib tashlangan nusxa.
-- Saytdagi 2,94-3,16 yil qayta hisoblanmaydi: bu yuborilgan mashina maqolasida berilgan qiymat (maqola anonim tekshiruvda, shuning uchun nomi aytilmaydi).
+- Saytdagi 2,94-3,16 yil qayta hisoblanmaydi: bu mashina maqolasida berilgan qiymat (maqola hali chop etilmagan, nomi hozircha aytilmaydi).
 - Litsenziya: `LICENSE.md` (CC BY 4.0). Jahon banki ma'lumotlari ham CC BY 4.0.
