@@ -3,19 +3,27 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Qarorlar narxi</title>
 <meta name="google-site-verification" content="00czRhtWKwni392V0oxm9IwfmNjL_-CMJrwNRiLooJc">
-<meta name="claude:search" content="Qarorlar narxi (The Price of Decisions) is a bilingual Uzbek and English research site about what economic policy decisions cost ordinary people in Uzbekistan. It opens with the question of why everyone drives a Chevrolet and a calculator that turns a monthly income into months of work for a new car, shown as a grid of squares next to Malaysia. It also has charts on car exports and market share, 2026 news, a reversal-delay timeline of ten policy cases, and the method and sources.">
-<meta name="description" content="O'zbekistonning iqtisodiy qarorlari oddiy oilaga qanchaga tushishini o'lchaydigan mustaqil tadqiqot loyihasi.">
+<!-- SEO:start (bu blokni tools/build_pages.js yozadi: matn app.js dagi seo_* kalitlaridan) -->
+<title>Cobalt necha oylik daromad? O'zbekiston va Malayziya | Qarorlar narxi</title>
+<meta name="description" content="Yangi Chevrolet Cobalt O'zbekistonda 36 oylik, Malayziyada shunga o'xshash Proton Saga 8 oylik daromadga teng (jon boshiga YaIM, 2024). O'z daromadingizni yozib, hisoblab ko'ring.">
+<link rel="canonical" href="https://faxriddinkaromatov49-cell.github.io/qarorlar-narxi/uz/">
+<link rel="alternate" hreflang="uz" href="https://faxriddinkaromatov49-cell.github.io/qarorlar-narxi/uz/">
+<link rel="alternate" hreflang="en" href="https://faxriddinkaromatov49-cell.github.io/qarorlar-narxi/en/">
+<link rel="alternate" hreflang="x-default" href="https://faxriddinkaromatov49-cell.github.io/qarorlar-narxi/">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Qarorlar narxi">
-<meta property="og:description" content="O'zbekistonning iqtisodiy qarorlari oddiy oilaga qanchaga tushishini o'lchaydigan mustaqil tadqiqot loyihasi.">
-<meta property="og:url" content="https://faxriddinkaromatov49-cell.github.io/qarorlar-narxi/">
-<meta property="og:image" content="https://faxriddinkaromatov49-cell.github.io/qarorlar-narxi/img/ulashish.jpg">
+<meta property="og:site_name" content="Qarorlar narxi">
+<meta property="og:locale" content="uz_UZ">
+<meta property="og:title" content="Cobalt necha oylik daromad? O'zbekiston va Malayziya | Qarorlar narxi">
+<meta property="og:description" content="Yangi Chevrolet Cobalt O'zbekistonda 36 oylik, Malayziyada shunga o'xshash Proton Saga 8 oylik daromadga teng (jon boshiga YaIM, 2024). O'z daromadingizni yozib, hisoblab ko'ring.">
+<meta property="og:url" content="https://faxriddinkaromatov49-cell.github.io/qarorlar-narxi/uz/">
+<meta property="og:image" content="https://faxriddinkaromatov49-cell.github.io/qarorlar-narxi/img/ulashish-uz.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Sun'iy intellekt chizgan illyustratsiya: oq sedan, paxta dalasi va Toshkent">
+<meta property="og:image:alt" content="Kechki yo'lda oq sedan rasmi (sun'iy intellekt chizgan) va yozuv: yangi mashina O'zbekistonda 36 oylik, Malayziyada 8 oylik daromad">
 <meta name="twitter:card" content="summary_large_image">
+<!-- SEO:end -->
+<meta name="claude:search" content="Qarorlar narxi (The Price of Decisions) is a bilingual Uzbek and English research site about what economic policy decisions cost ordinary people in Uzbekistan. It opens with the question of why everyone drives a Chevrolet and a calculator that turns a monthly income into months of work for a new car, shown as a grid of squares next to Malaysia. It also has charts on car exports and market share, 2026 news, a reversal-delay timeline of ten policy cases, and the method and sources.">
 <link rel="preload" as="font" type="font/woff2" href="fonts/sofia-sans-extra-condensed-latin.woff2" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="fonts/sofia-sans-latin.woff2" crossorigin>
 <!-- HERO-HEAD:start (egasi: A. Bosh rasm uchun preload shu yerda) -->
@@ -25,16 +33,21 @@
 (function () {
   var d = document.documentElement;
   /* Boshlang'ich til, birinchi chizishdan oldin (app.js ham shu qarorni oladi, css/hero.css qatorlar joyini shunga qarab band qiladi):
-     1) o'quvchi avval tanlagan til, 2) manzildagi ?lang=en yoki ?lang=uz, 3) brauzerning birinchi tili inglizcha va soat mintaqasi
+     0) /uz/ va /en/ sahifalarida til manzilning o'zi bilan belgilangan (QN_PAGE), 1) o'quvchi avval tanlagan til, 2) manzildagi ?lang=en yoki ?lang=uz, 3) brauzerning birinchi tili inglizcha va soat mintaqasi
      Toshkent yoki Samarqand emas bo'lsa inglizcha, 4) qolgan hamma holatda o'zbekcha. */
-  var ok = function (x) { return x === "en" || x === "uz"; }, til = null;
-  try { til = localStorage.getItem("qn-lang"); } catch (e) {}
+  var ok = function (x) { return x === "en" || x === "uz"; }, til = window.QN_PAGE || null, R = window.QN_ROOT || "";
+  if (!ok(til)) try { til = localStorage.getItem("qn-lang"); } catch (e) {}
   if (!ok(til)) til = new URLSearchParams(location.search).get("lang");
   if (!ok(til)) {
     var zona = ""; try { zona = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (e) {}
     til = /^en(-|$)/i.test((navigator.languages || [])[0] || navigator.language || "") && zona !== "Asia/Tashkent" && zona !== "Asia/Samarkand" ? "en" : "uz";
   }
   window.QN_LANG = d.lang = til;
+  /* Bosh manzil (oxiri "/") inglizcha o'quvchini en/ sahifasiga o'tkazadi: qidiruv tizimi ham bitta manzilda bitta til ko'radi.
+     ?lang= yozilgan yoki index.html deb ochilgan manzil joyida qoladi (tekshiruv skriptlari shunday ochadi). */
+  if (!window.QN_PAGE && til === "en" && /^http/.test(location.protocol) && /\/$/.test(location.pathname) && !new URLSearchParams(location.search).has("lang")) {
+    location.replace("en/" + location.search + location.hash); return;
+  }
   if (!window.MutationObserver) return;
   new MutationObserver(function (m, o) {
     var on = d.classList.contains("try3d");
@@ -42,8 +55,8 @@
     o.disconnect();
     var l = document.createElement("link");
     l.rel = "preload"; l.as = "image"; l.type = "image/webp"; l.setAttribute("fetchpriority", "high");
-    if (on) l.href = "img/poster/hero-" + (window.matchMedia && matchMedia("(min-width: 62rem), (min-width: 40rem) and (max-height: 30rem)").matches ? "l" : "p") + ".webp";
-    else { l.setAttribute("imagesrcset", "img/cobalt-480.webp 480w, img/cobalt-960.webp 960w, img/cobalt-1600.webp 1600w"); l.setAttribute("imagesizes", "(max-width: 700px) 46vw, 20rem"); l.href = "img/cobalt-480.webp"; }
+    if (on) l.href = R + "img/poster/hero-" + (window.matchMedia && matchMedia("(min-width: 62rem), (min-width: 40rem) and (max-height: 30rem)").matches ? "l" : "p") + ".webp";
+    else { l.setAttribute("imagesrcset", ["480", "960", "1600"].map(function (w) { return R + "img/cobalt-" + w + ".webp " + w + "w"; }).join(", ")); l.setAttribute("imagesizes", "(max-width: 700px) 46vw, 20rem"); l.href = R + "img/cobalt-480.webp"; }
     document.head.appendChild(l);
   }).observe(d, { attributes: true, attributeFilter: ["class"] });
 })();
@@ -85,7 +98,7 @@
 <body>
 <p class="demo-top" id="demo-top" role="note" hidden></p>
 <p class="demo-top" id="yuklanmadi" role="alert" hidden>Sahifa to'liq yuklanmadi. Uni qayta yuklang. <span lang="en">The page did not load fully. Please reload it.</span></p>
-<noscript><p class="demo-top">Bu sahifa JavaScript bilan ishlaydi. Brauzeringizda uni yoqing. <span lang="en">This page needs JavaScript. Please turn it on in your browser.</span></p></noscript>
+<noscript><p class="demo-top">Bu sahifa JavaScript bilan ishlaydi. Brauzeringizda uni yoqing. <span lang="en">This page needs JavaScript. Please turn it on in your browser.</span> <a href="uz/">O'zbekcha matn</a> · <a href="en/" lang="en">Text in English</a></p></noscript>
 <a class="skip" href="#main" data-i18n="skip"></a>
 <header class="top">
   <div class="top-in">

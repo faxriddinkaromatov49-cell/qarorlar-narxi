@@ -469,7 +469,7 @@ export async function mount({ el, QN, mode, first = true }) {
   const buttons = new Map();
   rows.forEach((r) => {
     const b = make$("button", "", pick); b.type = "button"; b.dataset.id = r.id;
-    const img = make$("img", "", b); img.alt = ""; img.width = 480; img.height = 320; img.decoding = "async"; img.src = `img/qarorlar/${r.id}-480.webp`;
+    const img = make$("img", "", b); img.alt = ""; img.width = 480; img.height = 320; img.decoding = "async"; img.src = new URL(`../../img/qarorlar/${r.id}-480.webp`, import.meta.url).href;
     make$("span", "", b); b.addEventListener("click", () => choose(r.id)); buttons.set(r.id, b);
   });
   function fill(name, plate, r) {            // the label of the page, its number larger, as on a number plate

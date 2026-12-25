@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="google-site-verification" content="00czRhtWKwni392V0oxm9IwfmNjL_-CMJrwNRiLooJc">
+<!-- Bu faylni tools/build_pages.js yasagan. Qo'lda o'zgartirilmaydi. -->
+<script>window.QN_PAGE = "en"; window.QN_ROOT = "../";</script>
+<title>Car prices in Uzbekistan, in months of income | Qarorlar narxi</title>
+<meta name="description" content="A new Chevrolet Cobalt costs 36 months of income in Uzbekistan; a similar Proton Saga costs 8 in Malaysia (GDP per person, 2024). Type in your own income and compare.">
+<link rel="canonical" href="https://faxriddinkaromatov49-cell.github.io/qarorlar-narxi/en/">
+<link rel="alternate" hreflang="uz" href="https://faxriddinkaromatov49-cell.github.io/qarorlar-narxi/uz/">
+<link rel="alternate" hreflang="en" href="https://faxriddinkaromatov49-cell.github.io/qarorlar-narxi/en/">
+<link rel="alternate" hreflang="x-default" href="https://faxriddinkaromatov49-cell.github.io/qarorlar-narxi/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Qarorlar narxi">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="Car prices in Uzbekistan, in months of income | Qarorlar narxi">
+<meta property="og:description" content="A new Chevrolet Cobalt costs 36 months of income in Uzbekistan; a similar Proton Saga costs 8 in Malaysia (GDP per person, 2024). Type in your own income and compare.">
+<meta property="og:url" content="https://faxriddinkaromatov49-cell.github.io/qarorlar-narxi/en/">
+<meta property="og:image" content="https://faxriddinkaromatov49-cell.github.io/qarorlar-narxi/img/ulashish-en.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Drawing (AI-generated) of a white sedan on an evening road, with the words: a new car is 36 months of income in Uzbekistan, 8 in Malaysia">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Dataset","name":"New car prices in Uzbekistan, Kazakhstan and Malaysia, 2018-2025","description":"Prices of new cars in Uzbekistan, Kazakhstan and Malaysia for 2018-2025, each with its date and source. Collected to compare car prices with GDP per person.","url":"https://faxriddinkaromatov49-cell.github.io/qarorlar-narxi/en/","inLanguage":"en","isAccessibleForFree":true,"license":"https://creativecommons.org/licenses/by/4.0/","creator":{"@type":"Organization","name":"Qarorlar narxi","url":"https://faxriddinkaromatov49-cell.github.io/qarorlar-narxi/"},"distribution":[{"@type":"DataDownload","encodingFormat":"text/csv","contentUrl":"https://faxriddinkaromatov49-cell.github.io/qarorlar-narxi/data/narxlar_1ish.csv"}]}</script>
+<meta name="claude:search" content="Qarorlar narxi (The Price of Decisions) is a bilingual Uzbek and English research site about what economic policy decisions cost ordinary people in Uzbekistan. It opens with the question of why everyone drives a Chevrolet and a calculator that turns a monthly income into months of work for a new car, shown as a grid of squares next to Malaysia. It also has charts on car exports and market share, 2026 news, a reversal-delay timeline of ten policy cases, and the method and sources.">
+<link rel="preload" as="font" type="font/woff2" href="../fonts/sofia-sans-extra-condensed-latin.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="../fonts/sofia-sans-latin.woff2" crossorigin>
+<!-- HERO-HEAD:start (egasi: A. Bosh rasm uchun preload shu yerda) -->
+<script>
+/* Birinchi rasm: 3D sinab ko'rilsa sahna afishasi, aks holda Cobalt rasmi. Qaror pastdagi skriptda chiqadi,
+   shuning uchun <html> klassi qo'yilishi bilan to'g'ri preload shu yerda qo'shiladi. */
+(function () {
+  var d = document.documentElement;
+  /* Boshlang'ich til, birinchi chizishdan oldin (app.js ham shu qarorni oladi, css/hero.css qatorlar joyini shunga qarab band qiladi):
+     0) /uz/ va /en/ sahifalarida til manzilning o'zi bilan belgilangan (QN_PAGE), 1) o'quvchi avval tanlagan til, 2) manzildagi ?lang=en yoki ?lang=uz, 3) brauzerning birinchi tili inglizcha va soat mintaqasi
+     Toshkent yoki Samarqand emas bo'lsa inglizcha, 4) qolgan hamma holatda o'zbekcha. */
+  var ok = function (x) { return x === "en" || x === "uz"; }, til = window.QN_PAGE || null, R = window.QN_ROOT || "";
+  if (!ok(til)) try { til = localStorage.getItem("qn-lang"); } catch (e) {}
+  if (!ok(til)) til = new URLSearchParams(location.search).get("lang");
+  if (!ok(til)) {
+    var zona = ""; try { zona = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (e) {}
+    til = /^en(-|$)/i.test((navigator.languages || [])[0] || navigator.language || "") && zona !== "Asia/Tashkent" && zona !== "Asia/Samarkand" ? "en" : "uz";
+  }
+  window.QN_LANG = d.lang = til;
+  /* Bosh manzil (oxiri "/") inglizcha o'quvchini en/ sahifasiga o'tkazadi: qidiruv tizimi ham bitta manzilda bitta til ko'radi.
+     ?lang= yozilgan yoki index.html deb ochilgan manzil joyida qoladi (tekshiruv skriptlari shunday ochadi). */
+  if (!window.QN_PAGE && til === "en" && /^http/.test(location.protocol) && /\/$/.test(location.pathname) && !new URLSearchParams(location.search).has("lang")) {
+    location.replace("en/" + location.search + location.hash); return;
+  }
+  if (!window.MutationObserver) return;
+  new MutationObserver(function (m, o) {
+    var on = d.classList.contains("try3d");
+    if (!on && !d.classList.contains("no3d")) return;
+    o.disconnect();
+    var l = document.createElement("link");
+    l.rel = "preload"; l.as = "image"; l.type = "image/webp"; l.setAttribute("fetchpriority", "high");
+    if (on) l.href = R + "img/poster/hero-" + (window.matchMedia && matchMedia("(min-width: 62rem), (min-width: 40rem) and (max-height: 30rem)").matches ? "l" : "p") + ".webp";
+    else { l.setAttribute("imagesrcset", ["480", "960", "1600"].map(function (w) { return R + "img/cobalt-" + w + ".webp " + w + "w"; }).join(", ")); l.setAttribute("imagesizes", "(max-width: 700px) 46vw, 20rem"); l.href = R + "img/cobalt-480.webp"; }
+    document.head.appendChild(l);
+  }).observe(d, { attributes: true, attributeFilter: ["class"] });
+})();
+</script>
+<!-- HERO-HEAD:end -->
+<script>
+/* 3D yoqiladimi: birinchi chizishdan oldin hal qilinadi, shunda sahifa keyin sakramaydi.
+   ?3d=off o'chiradi, ?3d=force majburan yoqadi (sinov uchun), ?motion=off harakatsiz, ?clock=manual sinov soati. */
+(function () {
+  var d = document.documentElement, q = new URLSearchParams(location.search), f = q.get("3d"), mode = "off", forced = f === "force";
+  try {
+    var still = q.get("motion") === "off" || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+    if (q.get("motion") === "off") d.classList.add("motion-off");
+    if (f !== "off" && window.CSS && CSS.supports("width", "1cqi")) {      // sahna yozuvlari rasm eniga qarab o'lchanadi (cqi): uni bilmaydigan eski brauzer darrov rasmli sahifani oladi
+      var gl = document.createElement("canvas").getContext("webgl2");
+      if (gl) {
+        var ok = true, c = navigator.connection || {};
+        if (!forced) {
+          if (c.saveData || /(^|-)2g$/.test(c.effectiveType || "")) ok = false;
+          var e = gl.getExtension("WEBGL_debug_renderer_info");
+          var r = String(e ? gl.getParameter(e.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
+          if (/swiftshader|llvmpipe|software|basic render/i.test(r)) ok = false;
+        }
+        if (ok) mode = still ? "static" : "live";
+        var lose = gl.getExtension("WEBGL_lose_context"); if (lose) lose.loseContext();
+      }
+    }
+  } catch (err) { mode = "off"; }
+  window.QN3D = { mode: mode, forced: forced, manualClock: q.get("clock") === "manual" };
+  d.classList.add(mode === "off" ? "no3d" : "try3d");
+})();
+</script>
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/sections.css">
+<link rel="stylesheet" href="../css/hero.css">
+<link rel="stylesheet" href="../css/yard.css">
+<link rel="stylesheet" href="../css/road.css">
+</head>
+<body>
+<p class="demo-top" id="demo-top" role="note" hidden></p>
+<p class="demo-top" id="yuklanmadi" role="alert" hidden>Sahifa to'liq yuklanmadi. Uni qayta yuklang. <span lang="en">The page did not load fully. Please reload it.</span></p>
+<noscript><p class="demo-top">Bu sahifa JavaScript bilan ishlaydi. Brauzeringizda uni yoqing. <span lang="en">This page needs JavaScript. Please turn it on in your browser.</span> <a href="../uz/">O'zbekcha matn</a> · <a href="../en/" lang="en">Text in English</a></p></noscript>
+<a class="skip" href="#main" data-i18n="skip">Skip to main content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="#main"><span class="mark" aria-hidden="true"></span>Qarorlar narxi</a>
+    <nav id="nav">
+      <a class="study" href="#mashina" data-i18n="nav_car">The car study</a>
+      <a class="study" href="#qarorlar" data-i18n="nav_delay">Ten decisions</a>
+      <a href="#hozir" data-i18n="nav_now">In 2026</a>
+      <a href="#usul" data-i18n="nav_method">Method and sources</a>
+      <a href="#loyiha" data-i18n="nav_about">About</a>
+    </nav>
+    <div class="lang" role="group" aria-label="Til / Language">
+      <button type="button" data-lang="uz" lang="uz" aria-pressed="true"><span class="long">O'zbekcha</span><span class="short">UZ</span></button>
+      <button type="button" data-lang="en" lang="en" aria-pressed="false"><span class="long">English</span><span class="short">EN</span></button>
+    </div>
+    <script>/* Tanlangan til birinchi chizishdayoq belgilangan bo'lsin (til tepada, HERO-HEAD ichida aniqlangan). */
+      document.querySelectorAll(".lang button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-lang") === window.QN_LANG)); });</script>
+  </div>
+  <span class="progress" id="progress" aria-hidden="true"></span>
+</header>
+
+<main id="main">
+<section class="hero" aria-labelledby="h1">
+<!-- HERO:start (egasi: H. Ichini qayta tuzish mumkin, lekin har bir id, data-i18n va data-alt saqlanadi) -->
+  <div class="stage" id="stage-hero" aria-hidden="true"></div>
+  <div class="safe" aria-hidden="true"></div>
+  <div class="hero-copy">
+    <h1 id="h1" data-i18n="hero_h1">Why does everyone drive a Chevrolet?</h1>
+    <p class="by-line" id="by-line"></p>
+  </div>
+  <!-- 3D yo'l ustidagi narsalar: joyini js/stage/hero.js mashinalar bilan birga suradi -->
+  <div class="road-tools">
+    <button type="button" class="car-btn" data-car="cobalt" aria-describedby="name-uz" hidden><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14"/><path d="M16 9.5v13M9.5 16h13"/></svg></button>
+    <button type="button" class="car-btn" data-car="saga" aria-describedby="name-my" hidden><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14"/><path d="M16 9.5v13M9.5 16h13"/></svg></button>
+    <p class="fair" aria-hidden="true"><b data-i18n="chip1">4.0 million</b> <span data-i18n="chip1s">the sample number</span></p>
+  </div>
+  <form class="calc" id="calc" novalidate>
+    <div class="ask">
+      <label for="pay" data-i18n="calc_label">Type your monthly income</label>
+      <div class="payrow">
+        <input id="pay" type="text" inputmode="numeric" autocomplete="off" aria-describedby="pay-msg privacy">
+        <span class="unit" data-i18n="calc_unit">soum</span>
+      </div>
+      <p class="pay-msg" id="pay-msg" hidden></p>
+    </div>
+    <div class="chips" id="chips" role="group"></div>
+    <p class="privacy" id="privacy" data-i18n="privacy">What you type is not sent or saved anywhere.</p>
+  </form>
+  <div class="cars">
+    <p class="key grid-key" data-i18n="grid_key">One square is one month of income. One row is one year.</p>
+    <article class="car uz">
+      <div class="car-photo">
+        <picture>
+          <source type="image/webp" srcset="../img/cobalt-480.webp 480w, ../img/cobalt-960.webp 960w, ../img/cobalt-1600.webp 1600w" sizes="(max-width: 700px) 46vw, 20rem">
+          <img data-alt="alt_ill_cobalt" src="../img/cobalt-480.png" srcset="../img/cobalt-480.png 480w, ../img/cobalt-960.png 960w, ../img/cobalt-1600.png 1600w" sizes="(max-width: 700px) 46vw, 20rem" width="480" height="240" loading="lazy" decoding="async" alt="Drawing of a silver Chevrolet Cobalt, facing right.">
+        </picture>
+      </div>
+      <p class="car-who" id="who-uz"></p>
+      <p class="plate uz" id="res-uz"></p>
+      <div class="car-lines">
+        <h2 class="car-name" id="name-uz" data-i18n="uz_head">Uzbekistan: Chevrolet Cobalt, 146.5 million soum (2024)</h2>
+        <p class="key road-key" data-i18n="road_key">One slab is one month of income. A yellow line marks each full year.</p>
+      </div>
+      <div class="grid intro" id="grid-uz" role="img"></div>
+    </article>
+    <article class="car my">
+      <div class="car-photo">
+        <picture>
+          <source type="image/webp" srcset="../img/saga-480.webp 480w, ../img/saga-960.webp 960w, ../img/saga-1600.webp 1600w" sizes="(max-width: 700px) 46vw, 20rem">
+          <img data-alt="alt_ill_saga" src="../img/saga-480.png" srcset="../img/saga-480.png 480w, ../img/saga-960.png 960w, ../img/saga-1600.png 1600w" sizes="(max-width: 700px) 46vw, 20rem" width="480" height="240" loading="lazy" decoding="async" alt="Drawing of a maroon Proton Saga, facing left.">
+        </picture>
+      </div>
+      <p class="car-who" id="who-my"></p>
+      <p class="plate my" id="res-my"></p>
+      <div class="car-lines">
+        <h2 class="car-name" id="name-my" data-i18n="my_head">Malaysia: a comparable sedan, the Proton Saga (2024)</h2>
+        <p class="fixed" data-i18n="my_fixed">This row does not depend on what you type. It uses Malaysia's own sample number (GDP per capita).</p>
+      </div>
+      <div class="grid intro" id="grid-my" role="img"></div>
+    </article>
+    <button type="button" class="hero-again" data-i18n="yard_again" hidden>Play again</button>
+    <p class="sr" id="res-live" aria-live="polite"></p>
+  </div>
+  <p class="lede" data-i18n="hero_lede">Uzbekistan adds heavy taxes (import duties) to foreign cars. Under that protection, one producer has held most of the market for thirty years. This site compares what a car costs a family here and in Malaysia, and asks how much of the gap protection could explain.</p>
+  <div class="calc-after">
+    <p class="avg" data-i18n="avg_line">Measured the same way in both countries (output per person): 36 months in Uzbekistan, 8 months in Malaysia. Malaysia's cheapest car, the Perodua Axia, takes 5 months.</p>
+    <p class="note" id="calc-note"></p>
+    <details class="more">
+      <summary data-i18n="calc_more">How is this calculated?</summary>
+      <p data-i18n="calc_hint">The 4.0 million in the box is a sample number, not a salary. It is the value of everything Uzbekistan produced in 2024, divided by its population and by 12 months. Economists call it GDP per capita. The official average wage in 2024 was 5.36 million soum.</p>
+      <p data-i18n="ill_note">The drawings show the two models in general, not the exact versions whose prices are used.</p>
+    </details>
+    <details class="more t1-more">
+      <summary data-i18n="t1_more_h">Results over five years, and what is unfinished</summary>
+      <div data-i18n="t1_more"><p>The sum exists for five years: 2020, 2022, 2023, 2024 and 2025. For each year the price of Uzbekistan's cheapest locally made new car (the Chevrolet Spark in 2020 and 2022, the Cobalt in 2023-2025) was turned into years of output per person and divided by the same measure for Malaysia's cheapest locally made car (the Perodua Axia). The result: 5.5 times in 2020, 6.6 in 2022, 7.3 in 2023, 7.5 in 2024 and 6.6 in 2025. The middle value (median) is 6.59 times. For 2019 the Malaysian price was not found, and for 2021 no price that meets the rule was found. For 2022 it is not fully confirmed that the Spark version used was the cheapest one. 2018 is not counted either: on 1 July that year the cheapest local car was the Matiz and its price was not found. With the Spark the result would be 7.2 times, but that is not part of the main result. Income uses the World Bank figures as revised on 16 December 2026, which raised Uzbekistan's income by about 14%. With the earlier figures the median was 7.57 times.</p><p>A check with other cars (the best-selling model, or the Proton Saga in Malaysia) gave only 2 years of data. That is too few for a conclusion, but in both years the gap is above 1 (3.7-4.6 times).</p><p>This gap has two parts: the price gap and the income gap. Multiplied together they give the number above. Most of it comes from income: in dollars the car in Uzbekistan costs 1.3-2.4 times more than the one in Malaysia, while Malaysia's output per person is 2.9-4.2 times higher. So the whole gap should not be read as the cost of protection. The cars are not the same either: the Cobalt is larger than the Axia.</p><div style='overflow-x:auto'><table><thead><tr><th scope='col'>Year</th><th scope='col'>Uzbekistan, dollars</th><th scope='col'>Malaysia (Axia), dollars</th><th scope='col'>Price gap, times</th><th scope='col'>Income gap, times</th><th scope='col'>Total, times</th></tr></thead><tbody><tr><th scope='row'>2020</th><td>7,287 (Spark)</td><td>5,559</td><td>1.31</td><td>4.17</td><td>5.5</td></tr><tr><th scope='row'>2022</th><td>9,420 (Spark)</td><td>5,474</td><td>1.72</td><td>3.83</td><td>6.6</td></tr><tr><th scope='row'>2023</th><td>10,592 (Cobalt)</td><td>4,824</td><td>2.20</td><td>3.32</td><td>7.3</td></tr><tr><th scope='row'>2024</th><td>11,579 (Cobalt)</td><td>4,807</td><td>2.41</td><td>3.11</td><td>7.5</td></tr><tr><th scope='row'>2025</th><td>11,759 (Cobalt)</td><td>5,135</td><td>2.29</td><td>2.88</td><td>6.6</td></tr></tbody></table></div><p>Converted to dollars at the yearly average official exchange rate (World Bank).</p><p>For 2024 this page shows 3.04 years (36 months); the car paper gives 2.94-3.16. The numbers are close but rest on different inputs: this page uses the World Bank income figures revised in December 2026 and the price set by the 1 July rule. The cheapest Cobalt in the 21 June sales window was a manual (125.2 million soum), but only automatics (146.5 million soum) were offered on 5 July, and the rule written in advance takes the date nearest 1 July.</p><p>Kazakhstan is used for a different question: what the same car (the Cobalt) costs in dollars in a neighbouring market. It is not chosen as a country on a similar development path, so Kazakhstan's higher income does not rule the comparison out. It exists for 2025 only. That year a Cobalt cost 11,759 dollars in Uzbekistan and 13,991 dollars in Kazakhstan, so it was 16% cheaper in Uzbekistan. The Cobalt sold in Kazakhstan is assembled in Kostanay. One year is not enough for a conclusion.</p><p>Two parts are not finished: comparing the price of one model that is imported into both countries, and the total overpayment. Five rounds of searching found no model that meets the rule. Some sources (archived copies of old pages, kolesa.kz) could not be opened, so the search is not complete. This will be reported as a deviation from the plan written in advance.</p><p>The full price list (every year and model, with source link and date) can be downloaded as a file: <a href="../data/narxlar_1ish.csv" download>narxlar_1ish.csv</a>. What the columns mean: <a href="../data/README_narxlar_1ish.md">README</a>. With this file and the <a href="../kod/README.md">calculation script</a> the five years, the median and the price-and-income table above can be recomputed. The same script also gives the extra-check figures: 7.2 with the 2018 Spark, 3.7-4.6 with other cars (prices in <a href="../data/sezgirlik_1ish.csv" download>sezgirlik_1ish.csv</a>) and 7.57 with the World Bank's older version (<a href="../data/wdi_2026-11-11.csv" download>wdi_2026-11-11.csv</a>). Only 2.94-3.16 is not recomputed: it is the figure given in the submitted car paper.</p></div>
+    </details>
+    <p class="credit ill-credit" data-i18n="ill_credit">Illustration: AI-generated</p>
+    <p class="credit ill-credit model-credit" data-i18n="model_credit">3D car model: generated by code for this site</p>
+  </div>
+<!-- HERO:end -->
+</section>
+
+<nav class="studies" id="studies" aria-labelledby="studies-h"><p class="studies-h" id="studies-h"></p></nav>
+
+<nav class="kf" id="kf" aria-labelledby="kf-h">
+  <h2 class="sr" id="kf-h" data-i18n="kf_h">Key findings</h2>
+  <ul id="kf-list"></ul>
+</nav>
+
+<section class="why" id="why" aria-labelledby="why-h">
+  <div>
+    <h2 class="h-small" id="why-h" data-i18n="why_h">Where the gap comes from</h2>
+    <p class="reason"><b data-i18n="why1_b">Malaysia is richer.</b> <span data-i18n="why1_p">Output per person there is 3.1 times higher. Most of the gap is that.</span></p>
+    <p class="reason"><b data-i18n="why2_b">The car itself also costs more here.</b> <span data-i18n="why2_p">In dollars the Cobalt costs $11,600 (5 July 2024, automatic; the manual cost $9,900 on 21 June) and the Proton Saga $7,600. The Cobalt's price is about 30% to 52% above the Saga's. The two cars are similar but not identical.</span></p>
+  </div>
+  <aside class="caveat">
+    <h2 class="caveat-h" data-i18n="not_h">What this sum does not show</h2>
+    <p data-i18n="not_p">It is not the exact cost of the duties. Malaysia also protects its carmakers, so it is not a free-market benchmark. The jobs and skills the plants created are not counted here. Prices are from 2024, converted at official exchange rates.</p>
+  </aside>
+</section>
+
+<aside class="how" aria-labelledby="how-h">
+  <div class="how-l">
+    <h2 id="how-h" class="how-h" data-i18n="how_h">This work in brief</h2>
+    <a class="how-go" href="#usul" data-i18n="nav_method">Method and sources</a>
+  </div>
+  <ul id="how-list"></ul>
+</aside>
+
+<section id="mashina" aria-labelledby="car-h">
+  <figure class="street">
+    <!-- 3D bo'lsa: saytning o'z dunyosidan olingan rasm (tools/stage/street_picture.js); 3D bo'lmasa: egasining illyustratsiyasi. Faqat ko'ringani yuklanadi. -->
+    <picture class="street-3d">
+      <source media="(max-width: 640px)" type="image/webp" srcset="../img/navbat-p-900.webp" width="900" height="1125">
+      <source type="image/webp" srcset="../img/navbat-480.webp 480w, ../img/navbat-960.webp 960w, ../img/navbat-1600.webp 1600w" sizes="100vw">
+      <img data-alt="alt_navbat" src="../img/navbat-960.jpg" width="960" height="418" loading="lazy" decoding="async" alt="Picture made from the 3D model: identical white Cobalts waiting in a queue on a road at dusk">
+    </picture>
+    <picture class="street-ill">
+      <source type="image/webp" srcset="../img/kocha-480.webp 480w, ../img/kocha-960.webp 960w, ../img/kocha-1600.webp 1600w" sizes="100vw">
+      <img data-alt="alt_ill_kocha" src="../img/kocha-960.jpg" srcset="../img/kocha-480.jpg 480w, ../img/kocha-960.jpg 960w, ../img/kocha-1600.jpg 1600w" sizes="100vw" width="960" height="417" loading="lazy" decoding="async" alt="Drawing of white sedans parked in a row in front of a tiled dome like that of Chorsu bazaar in Tashkent.">
+    </picture>
+    <figcaption><span class="credit street-3d" data-i18n="model_credit">3D car model: generated by code for this site</span><span class="credit street-ill" data-i18n="ill_credit">Illustration: AI-generated</span></figcaption>
+  </figure>
+  <div class="wrap">
+    <header class="spread">
+      <h2 id="car-h" data-i18n="car_h2">Protected, but few exports</h2>
+      <p class="intro" data-i18n="car_intro">Both countries took a similar road: each built a plant with a foreign carmaker (Uzbekistan with Daewoo, Malaysia with Mitsubishi) and sheltered it behind import duties. Malaysia built its first car in 1985, Uzbekistan in 1996. Malaysia started 11 years earlier, so its experience may hint at what lies ahead for Uzbekistan.</p>
+    </header>
+    <p class="term"><b data-i18n="boj_h">What a duty is.</b> <span data-i18n="boj_p">An import duty is a tax the state adds to goods from abroad. In Uzbekistan, duties and other charges on an imported car can reach 70% or more of its value (a 2024 report by the consultancy KPMG). A locally built car does not pay them, so imports cannot compete with it on price.</span></p>
+
+<!-- YARD:start (egasi: Y. Eksport topilmasi: 3D bo'lsa matn, sahna "100 mashina", tagida yopiq jadval; 3D bo'lmasa matn va ochiq ustunlar) -->
+    <article class="finding export">
+      <div><h3 data-i18n="f1_h">The protected plants sold little abroad</h3>
+      <p data-i18n="f1_p">Abroad a plant gets far less shelter, so exports are a tougher test. This study treats them as the main one. Thailand backed no single national firm, invited foreign carmakers, and now sells two thirds of its cars abroad. Uzbekistan exported 12% in 2021, and 93% of those cars went to Kazakhstan. One caveat: Uzbekistan is far from any seaport, which makes exporting harder.</p></div>
+      <div class="yard">
+        <div class="stage" id="stage-yard" aria-hidden="true"></div>
+        <ul class="sr" id="export-list"></ul>
+        <div class="yard-note">
+          <p class="yard-key" data-i18n="yard_key">100 cars produced in each country. Those past the white line were sold abroad.</p>
+          <p class="yard-range"><svg class="yard-mark" viewBox="0 0 28 52" aria-hidden="true"><path class="full" d="M4.2 25V11.5C4.2 5 8 2 14 2s9.800 3 9.800 9.500V25Z"/><path class="glass" d="M7.200 21.500 6.300 15c2.300-1.500 4.900-2.100 7.700-2.100s5.400.6 7.700 2.100l-.9 6.500Z"/><path class="line" d="M4.200 29v11.500C4.200 47 8 50 14 50s9.800-3 9.800-9.500V29M7.400 41c2 1.200 4.200 1.700 6.600 1.700s4.600-.5 6.600-1.700M1 27h26"/></svg><span data-i18n="yard_range">Partly painted cars: the exact share lies within this range.</span></p>
+          <p class="yard-src" id="yard-src"></p>
+          <p class="yard-model" data-i18n="yard_model">The cars in this scene are one generic model; the colour stands for the country.</p>
+          <button type="button" class="yard-again" data-i18n="yard_again" hidden>Play again</button>
+        </div>
+      </div>
+      <details class="yard-table" open>
+        <summary data-i18n="table_view">Table view</summary>
+        <figure class="panel">
+          <figcaption data-i18n="c1_cap">Thailand sells 64% of its cars abroad. Uzbekistan sold 12% in 2021</figcaption>
+          <div id="chart-export" class="bars"></div>
+          <p class="src" data-i18n="c1_src">Exports as a share of cars produced. Each country shows its latest year that could be verified, so the years differ. For Malaysia the known range is 3.5% to 5.3%; the midpoint is shown.</p>
+        </figure>
+      </details>
+    </article>
+<!-- YARD:end -->
+
+    <article class="finding">
+      <div><h3 data-i18n="f2_h">After 30 years, one group still holds almost two thirds of the market</h3>
+      <p data-i18n="f2_p">The chart uses plant age, not calendar year: the number of years since the first car was built. That lets the two countries be compared at the same age. At age 30 Malaysia's Proton held 15% of its home market. Most of what it lost went to a second local maker, Perodua: together they held 47%. Uzbekistan's UzAuto group holds about 64% at the same age.</p></div>
+      <figure class="panel">
+        <figcaption data-i18n="c2_cap">At age 30 Malaysia's two local makers held 47% together (Proton 15%). UzAuto holds 64%</figcaption>
+        <p class="share-key" id="share-key" aria-hidden="true"></p>
+        <div class="linewrap"><svg id="chart-share" role="group"></svg><div class="tip" id="tip" hidden></div></div>
+        <details><summary data-i18n="table_view">Table view</summary><div id="table-share"></div></details>
+        <p class="src" data-i18n="c2_src">The lead producer's share of its home market. Age 0 is 1985 in Malaysia and 1996 in Uzbekistan. Uzbekistan's value at age 30 covers the first three months of 2026. Uzbekistan's values come from different sources that count slightly differently. Hollow points are approximate.</p>
+      </figure>
+    </article>
+
+    <article class="finding solo">
+      <div><h3 data-i18n="f3_h">Why the share is falling now</h3>
+      <p data-i18n="f3_p">Two changes happened at the same time; this study does not test which mattered more. First, in 2022 electric cars were exempted from import duty until 2030, and they are arriving in large numbers. Second, new local producers have appeared (ADM Jizzakh, BYD Uzbekistan). In Malaysia, protection fell only when a trade agreement with its neighbours required it, and the government delayed that until 2005. Uzbekistan has no outside commitment of that kind yet.</p></div>
+    </article>
+
+    <p class="status" data-i18n="car_status">The paper on this study is not with any journal at the moment and has not been peer reviewed. The full text has not been posted here yet.</p>
+  </div>
+  <nav class="next-study" id="next-study" aria-label="10"></nav>
+</section>
+
+<section id="hozir" aria-labelledby="now-h">
+  <div class="wrap">
+  <header class="spread">
+    <h2 id="now-h" data-i18n="now_h2">What is happening in 2026</h2>
+    <p class="intro" data-i18n="now_intro">The study was finished in October 2026. News from 2026:</p>
+  </header>
+  <ul class="news" id="news"></ul>
+  </div>
+</section>
+
+<section id="qarorlar" aria-labelledby="delay-h">
+<!-- ROAD:start (egasi: D. Vaqt yo'li: sahna, tagida izoh va o'nta tugma; ularni js/stage/road.js yasaydi. 3D bo'lmasa: rasm) -->
+  <div class="road">
+    <div class="stage" id="stage-road" aria-hidden="true"></div>
+    <div class="road-ui" id="road-ui">
+      <p class="road-key" data-i18n="troad_key">One slab is one year. The car drives from the year the cost was first reported to the year of repeal, or to now.</p>
+      <p class="road-2016" data-i18n="tl_2016">In September 2016 the country's leadership changed. The line marks that date, not a cause.</p>
+    </div>
+    <picture aria-hidden="true">
+      <source type="image/webp" srcset="../img/yol-480.webp 480w, ../img/yol-960.webp 960w, ../img/yol-1600.webp 1600w" sizes="100vw">
+      <img src="../img/yol-960.jpg" srcset="../img/yol-480.jpg 480w, ../img/yol-960.jpg 960w, ../img/yol-1600.jpg 1600w" sizes="100vw" width="960" height="436" loading="lazy" decoding="async" alt="">
+    </picture>
+  </div>
+  <p class="credit road-credit" data-i18n="ill_credit">Illustration: AI-generated</p>
+<!-- ROAD:end -->
+  <div class="wrap">
+    <h2 id="delay-h" data-i18n="delay_h2">How long a decision lasts after a public source first reported its cost</h2>
+    <div class="spread">
+      <p class="tl-lead" id="delay-lead"></p>
+      <p class="intro" data-i18n="delay_p">The second part of the project studies 10 decisions. For each one it finds two years. The first is the year a public source first reported a serious cost. The second is the year the decision was formally repealed. The bar shows the years between the two (the reversal delay). A decision still in force is shown as "N years so far". "At least" means an earlier source may exist.</p>
+    </div>
+    <p class="demo-banner" id="demo-banner" role="note" hidden></p>
+    <!-- O'nta qaror bitta vaqt chizig'ida: qator bosilsa, shu qarorning rasmi va hamma dalili o'z joyida ochiladi (app.js: timeline, tlTrack, tlCard, gallery) -->
+    <section class="dc-wrap" id="dc-list" aria-labelledby="dc-h">
+      <div class="dc-head">
+        <h3 class="dc-title" id="dc-h"></h3>
+        <div class="dc-read"><p class="dc-lead" id="dc-lead"></p><p class="dc-cap" id="dc-cap"></p></div>
+      </div>
+      <div class="tl" id="tl">
+        <ul class="tl-key" id="tl-key" aria-hidden="true"></ul>
+        <div class="tl-axis" id="tl-axis" aria-hidden="true"></div>
+        <ol class="tl-rows" id="tl-rows"></ol>
+        <p class="tl-rest" id="tl-rest" hidden></p>
+      </div>
+      <p class="credit dc-credit" id="dc-credit" hidden></p>
+      <p class="tl-2016" data-i18n="tl_2016">In September 2016 the country's leadership changed. The line marks that date, not a cause.</p>
+    </section>
+    <div class="tl-after">
+      <div>
+        <section class="tl-find" aria-labelledby="find-h">
+          <h3 id="find-h" data-i18n="delay_find_h">What was found</h3>
+          <figure class="fd">
+            <div class="fd-road" id="find-pic" aria-hidden="true"></div>
+            <figcaption><span class="fd-key" id="find-key" aria-hidden="true"></span><span data-i18n="tl_2016">In September 2016 the country's leadership changed. The line marks that date, not a cause.</span></figcaption>
+          </figure>
+          <div data-i18n="delay_find"><ul><li>For each of the four formally repealed decisions (currency controls, the cotton order, the wheat order, forced labour in cotton), a public source reporting the cost existed at least 18 years before repeal.</li><li>All four were repealed after September 2016. For three of them a World Bank condition was also found in the two years before repeal (one shared 2018 programme document for cotton and wheat; the forced-labour condition dates from 2014, and a 2017 report documents that it was still in force within those two years). None was found for currency controls. So the change of leadership and outside pressure cannot be told apart.</li><li>Five decisions are still in force. Four were partly eased after the cost was reported, but the core remains. For the Navoi zone the 2016 change came before the cost report.</li><li>The Kyrgyzstan border began to reopen in practice in 2017, but no formal act was found. A measure that relies only on formal acts cannot see a change like this.</li><li>A named main beneficiary was found for only one decision (car industry protection).</li></ul></div>
+        </section>
+        <p class="tl-who" data-i18n="delay_who">AI searched for the evidence and proposed the years. The author confirmed the years for each decision. Four decisions (car protection, forced labour, wheat, border) were coded again by a separate AI agent that saw only the rules: 9 of 12 codes matched (repeal year 4 of 4, the repealed-after-September-2016 mark 4 of 4, first-report year 1 of 4). So the first-report year is the least certain number: disagreements were settled by the rule, taking the earliest document that meets the criteria. The plan written in advance said the second coder would be an independent person. This is a deviation from the plan.</p>
+      </div>
+      <div>
+        <aside class="caveat" aria-labelledby="not2-h">
+          <h3 class="caveat-h" id="not2-h" data-i18n="tl_not_h">What this does not show</h3>
+          <div id="limits"></div>
+        </aside>
+        <p class="status" id="delay-status"></p>
+      </div>
+    </div>
+    <details class="more">
+      <summary data-i18n="delay_pred_h">A prediction written down in advance</summary>
+      <p data-i18n="delay_pred">For three decisions still in force, a prediction was registered before any results were seen (1 November 2026). First: the core of car industry protection, the cotton-textile clusters and the car import rules will not be removed by 31 December 2028, unless an outside commitment requires it. Second: if a WTO accession protocol, or a condition of an IMF or World Bank programme, explicitly names one of these decisions, it will be removed or reduced within two years. Check dates: 31 December 2027 and 31 December 2028. If the prediction fails, that will be reported here too.</p>
+    </details>
+    <details class="more ev">
+      <summary data-i18n="ev_h">Open evidence table and data file</summary>
+      <p data-i18n="ev_p">The main source and act for each decision are in this table, with links. The full table (quotes, page numbers and notes) can be downloaded as a file: <a href="../data/qarorlar.csv" download>qarorlar.csv</a>. The second coder's codes are in a separate file: <a href="../data/ikkinchi_kodlovchi.csv" download>ikkinchi_kodlovchi.csv</a>. The files are in Uzbek.</p>
+      <div class="ev-scroll" id="ev-table"></div>
+      <p data-i18n="ev_note">What the columns mean. <b>First-report year</b>: the year the decision's harm was first written down in a public source. <b>Repealing act</b>: the legal act that formally repealed it (PQ = Presidential Resolution, PF = Presidential Decree). <b>Second coder</b>: the first-report and repeal years found by AI agents that re-coded four decisions separately, seeing only the rules; the other six were not re-coded. The last two columns are extra checks named in the plan written in advance. <b>First-report year without news</b>: the first-report year using only international-organisation and academic documents, leaving out news articles. "Not found" means it was searched for and no such document turned up. The 2019 academic article for the car industry takes its statement of harm from a news report. <b>Years to first easing</b>: years from the first-report year to the first partial easing. A minus sign means the decision had already been eased once before its harm was written down. RFE/RL = Radio Free Europe/Radio Liberty, UNDP = UN Development Programme. On a phone, swipe the table left.</p>
+    </details>
+    <details class="more">
+      <summary data-i18n="delay_dev_h">Deviations from the plan written in advance (full list)</summary>
+      <div data-i18n="delay_dev"><ol><li>AI agents searched for the evidence and proposed the codes. Three independent agents coded each decision, and where they differed the author chose. The plan named the author as the coder.</li><li>The author confirmed the years decision by decision. The other tags (partial easing, outside pressure, beneficiary, year introduced) were confirmed as one package.</li><li>The second coder was not an independent person but a separate AI agent for each decision.</li><li>The border decision was coded twice in the second check; the first coding counts.</li><li>The registered order of sources was not fully followed: searches began with general web search, some databases were not searched for several decisions, and Uzbek keywords were rarely used. On 17 December the 4 repealed decisions were searched again in the registered order, and older unopened documents were looked for. As a result the cotton first-report year moved from 1997 to 1996. A 1995 World Bank cotton document was found but not used, because it was made public only in 2010. Some sites' internal search and the IMF's 1995 and 1996 reports still could not be opened.</li><li>The recount using only academic and international-organisation sources was at first not done for 4 of the 10 decisions; it was done on 17 December (see the evidence table).</li><li>Some documents were found after the main search (border, wheat, car protection, clusters).</li><li>Some first-report sources come from outlets not named in the plan (RFE/RL, anhor.uz, Central Asia-Caucasus Analyst). The currency-controls source forecast the harm instead of measuring it.</li><li>For forced labour the outside-pressure tag rests on an interpretation: the condition was set before the two-year window but was in force during it.</li><li>The year introduced was not searched for energy tariffs. Years introduced were not analysed separately, and the extra analyses mentioned in the plan were not done.</li><li>The plan had no separate treatment for the border decision, where no formal act was found.</li></ol><p>The author will give the reason for each deviation in the final report.</p></div>
+    </details>
+  </div>
+</section>
+
+<section id="usul" aria-labelledby="method-h">
+  <div class="wrap">
+  <h2 id="method-h" data-i18n="method_h2">How this was done</h2>
+  <ol class="steps" id="steps"></ol>
+  <div class="cols">
+    <div class="m-long"><h3 data-i18n="m1_h">Rules first, data second</h3><p data-i18n="m1_p">For the project's two new parts, the rules for what to measure and how were written down on OSF, with a date, before any data was collected. OSF is a free site that stores research plans: any later change to a filed plan is visible, so the rules cannot be changed quietly after seeing the result. The plan for the ten decisions is public: <a href="https://osf.io/t2hxv/">osf.io/t2hxv</a>. The price plan was filed on 1 November 2026 and stays closed until the results are out: it is a separate, new collection of prices for 2018 to 2026. The 2024 figures on this page come from the car study. There the indicators were defined before the data was collected, and two clarifications added later are stated openly in the paper.</p></div>
+    <div><h3 data-i18n="m2_h">Every number has a source</h3><p data-i18n="m2_p">Only open sources are used: statistical agencies, the World Bank, academic studies, research reports and the press. A figure that could not be confirmed in an open source was not used. Approximate values are marked on the chart.</p></div>
+    <div><h3 data-i18n="m3_h">Who did what</h3><p data-i18n="m3_p">The author chose the question, the countries and the measurement rules, and is responsible for the conclusions. The author checked the figures in the car paper against their original sources. AI agents collected and checked the 2018-2026 price series. The author also opened the sources and checked the car prices in the calculator and in the five-year table. The author made every decision on how to apply the rules. In the ten-decisions part AI searched for the evidence and proposed the years, and the author confirmed the years for each decision. AI (Claude, by Anthropic) helped search for sources, recheck the calculations, prepare the text of the plan registered in advance, edit the text and build this site.</p></div>
+  </div>
+  <details class="srcbox" id="srcbox"><summary data-i18n="src_h">Full list of sources</summary><div id="sources"></div></details>
+  </div>
+</section>
+
+<section id="loyiha" aria-labelledby="about-h">
+  <div class="wrap">
+  <div class="about">
+    <div>
+      <h2 id="about-h" data-i18n="about_h2">How the project started</h2>
+      <p data-i18n="about_p">It began with a simple observation: in Uzbekistan almost everyone drives a Chevrolet. Then came a question: what would the country look like without that protection? Looking at one country alone cannot answer that, so the project compares each decision with another country that took a similar road. The aim is to measure what a decision costs, not to blame anyone.</p>
+      <p data-i18n="about_who">The author is a high-school student in Uzbekistan. The name is withheld here for now because journals may review the paper without knowing who wrote it.</p>
+    </div>
+    <blockquote class="voice"><p data-i18n="voice_q">Finding sources was hard. So was drawing the right conclusion, and then explaining it to people.</p><footer data-i18n="voice_by">The author, on what was hard</footer></blockquote>
+  </div>
+  <ol class="path" id="path"></ol>
+  </div>
+</section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <p data-i18n="foot">Qarorlar narxi (The Price of Decisions). An independent student research project. Last updated 17 December 2026.</p>
+    <p data-i18n="lic">The site's text, data files and code are licensed under <a href="https://creativecommons.org/licenses/by/4.0/" rel="license noopener">CC BY 4.0</a>: free to reuse with credit to Qarorlar narxi and the site address. The pictures are AI-generated illustrations. Quotations belong to their sources.</p>
+    <p><a href="../LICENSE.md" data-i18n="lic_file">Licence text (LICENSE.md)</a></p>
+    <h2 class="foot-h" data-i18n="ill_h">Pictures</h2>
+    <p class="ill-foot"><span class="only2d" data-i18n="ill_foot">The pictures on this site (the two cars, the street outside Chorsu, the road through cotton fields) are AI-generated illustrations, not photographs.</span><span class="only3d" data-i18n="ill_foot3d">The ten pictures beside the decisions are AI-generated illustrations, not photographs. The road, the trees and the cotton fields are drawn by code for this site.</span></p>
+    <p class="ill-foot"><span data-i18n="model_credit">3D car model: generated by code for this site</span> · <span data-i18n="model_note">The 3D car on the road is a simplified model of the Cobalt.</span> <span data-i18n="model_note2">The 3D car on the Malaysian lane: a simplified model of the Proton Saga, made for this site from photographs.</span></p>
+  </div>
+</footer>
+<script src="../app.js" onerror="document.getElementById('yuklanmadi').hidden = false"></script>
+</body>
+</html>

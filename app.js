@@ -148,6 +148,11 @@ const T = {
 uz: {
   // --- Redizayn uchun yangi UI kalitlari (2026-12-17). Faqat saytda bor gaplardan tuzilgan, yangi da'vo yo'q; manba kaliti har qator yonida. ---
   meta_desc: "O'zbekistonning iqtisodiy qarorlari oddiy oilaga qanchaga tushishini o'lchaydigan mustaqil tadqiqot loyihasi.",   // index.html dagi mavjud meta matni
+  // Qidiruv natijasi va havola ko'rinishi (tools/build_pages.js ham o'qiydi). a, b DATA dan hisoblanadi (kf1_n dagi raqamlar).
+  seo_title: "Cobalt necha oylik daromad? O'zbekiston va Malayziya | Qarorlar narxi",
+  seo_desc: (a, b) => `Yangi Chevrolet Cobalt O'zbekistonda ${a} oylik, Malayziyada shunga o'xshash Proton Saga ${b} oylik daromadga teng (jon boshiga YaIM, 2024). O'z daromadingizni yozib, hisoblab ko'ring.`,
+  og_alt: (a, b) => `Kechki yo'lda oq sedan rasmi (sun'iy intellekt chizgan) va yozuv: yangi mashina O'zbekistonda ${a} oylik, Malayziyada ${b} oylik daromad`,
+  og_line: "Yangi mashina necha oylik daromad?", og_unit: "oy",
   privacy: "Yozganingiz hech qayerga yuborilmaydi va saqlanmaydi.",   // calc_note oxirgi gapi, so'zma-so'z
   calc_more: "Bu hisob qanday qilingan?",   // ochiladigan blok sarlavhasi (calc_hint shu ichida)
   kf_h: "Asosiy topilmalar",
@@ -348,6 +353,11 @@ uz: {
 en: {
   // --- New UI keys for the redesign (2026-12-17). Built only from statements already on the site; source key beside each line. ---
   meta_desc: "An independent research project that measures what Uzbekistan's economic decisions cost an ordinary family.",   // meta description, EN of the existing UZ text
+  // Search result and link preview (also read by tools/build_pages.js). a, b computed from DATA (the numbers of kf1_n).
+  seo_title: "Car prices in Uzbekistan, in months of income | Qarorlar narxi",
+  seo_desc: (a, b) => `A new Chevrolet Cobalt costs ${a} months of income in Uzbekistan; a similar Proton Saga costs ${b} in Malaysia (GDP per person, 2024). Type in your own income and compare.`,
+  og_alt: (a, b) => `Drawing (AI-generated) of a white sedan on an evening road, with the words: a new car is ${a} months of income in Uzbekistan, ${b} in Malaysia`,
+  og_line: "How many months of income is a new car?", og_unit: "months",
   privacy: "What you type is not sent or saved anywhere.",   // last sentence of calc_note, verbatim
   calc_more: "How is this calculated?",
   kf_h: "Key findings",
@@ -551,6 +561,7 @@ function dur(y, m, lang) {
   return a.join(" ") || "less than 1 month";
 }
 let lang = window.QN_LANG === "en" ? "en" : "uz";      // index.html boshida tanlanadi (birinchi chizishdan oldin): saqlangan tanlov, ?lang=, brauzer tili
+const ROOT = window.QN_ROOT || "";      // /uz/ va /en/ sahifalarida "../": rasm va fayllar bosh papkada turadi
 const $ = (s) => document.querySelector(s);
 const t = () => T[lang];
 const num = (n, d = 1) => n.toLocaleString(lang === "uz" ? "ru-RU" : "en-US", { maximumFractionDigits: d }).replace(/ /g, " ");
@@ -592,6 +603,8 @@ function announce(text, now) {
 }
 /* Bitta hisob: shuncha daromad bilan mashina necha oyga teng. Hisoblagich, 3D yo'l va namuna raqam shundan foydalanadi. */
 function monthsFor(pay) { return pay >= 1000 ? DATA.cobaltPriceUZS / pay : null; }
+/* Bir xil o'lchov (jon boshiga YaIM) bilan: Cobalt va Saga necha oy. */
+function avgMonths() { return [Math.round(DATA.cobaltPriceUZS / DATA.gdpPcMonthlyUZS), Math.round(DATA.sagaYearsMY * 12)]; }
 function uzMonths() { return monthsFor(payValue()); }
 function calc(quiet) {
   const raw = $("#pay").value.trim(), pay = payValue(), out = $("#res-uz"), g = $("#grid-uz"), msg = $("#pay-msg");
@@ -799,9 +812,9 @@ function tlTrack(r) {
 function tlCard(r) {
   const k = t().tl, c = t().cases[r.id];
   const link = (name, url) => url ? `<a href="${esc(url)}" rel="noopener">${esc(name)}</a>` : `${esc(name)} <span class="muted">(${k.noLink})</span>`;
-  const src = (f) => `img/qarorlar/${r.id}-480.${f} 480w, img/qarorlar/${r.id}-960.${f} 960w`, sz = "(max-width: 899px) 100vw, 30rem";
+  const src = (f) => `${ROOT}img/qarorlar/${r.id}-480.${f} 480w, ${ROOT}img/qarorlar/${r.id}-960.${f} 960w`, sz = "(max-width: 899px) 100vw, 30rem";
   const what = `<div class="tl-what"><h5>${k.what}</h5><p>${c[1]}.</p>${r.D != null ? `<p class="small">${k.introduced(r.D)}</p>` : ""}</div>`;
-  const pic = DC_IMG.has(r.id) ? `<picture class="tl-pic" aria-hidden="true"><source type="image/webp" srcset="${src("webp")}" sizes="${sz}"><img src="img/qarorlar/${r.id}-960.jpg" srcset="${src("jpg")}" sizes="${sz}" width="960" height="640" loading="lazy" decoding="async" alt=""></picture>` : "";
+  const pic = DC_IMG.has(r.id) ? `<picture class="tl-pic" aria-hidden="true"><source type="image/webp" srcset="${src("webp")}" sizes="${sz}"><img src="${ROOT}img/qarorlar/${r.id}-960.jpg" srcset="${src("jpg")}" sizes="${sz}" width="960" height="640" loading="lazy" decoding="async" alt=""></picture>` : "";
   if (r.status === "collecting" || r.E == null) return pic + what + `<div class="tl-notes"><p>${k.collectingNote}</p></div>`;
   const s = r.eSrc, note = (x) => x ? `<p class="small">${x}</p>` : "";
   const enQuote = typeof s.quote === "string", qLang = s.quoteLang || "en";   // satr iqtibos = asl tildagi (odatda inglizcha) matn
@@ -855,7 +868,7 @@ function timeline() {
   tlKey(); tlAxis();
   $("#tl-rows").innerHTML = rows.map((r) => {
     const L = delayL(r), on = tlOpen.has(r.id), sr = r.noAct ? k.srNoAct(r) : k.sr({ ...r, L, lbl: delayLbl(r) });
-    const thumb = DC_IMG.has(r.id) ? `<picture class="tl-th" aria-hidden="true"><source type="image/webp" srcset="img/qarorlar/${r.id}-480.webp"><img src="img/qarorlar/${r.id}-480.jpg" width="480" height="320" loading="lazy" decoding="async" alt=""></picture>` : "";
+    const thumb = DC_IMG.has(r.id) ? `<picture class="tl-th" aria-hidden="true"><source type="image/webp" srcset="${ROOT}img/qarorlar/${r.id}-480.webp"><img src="${ROOT}img/qarorlar/${r.id}-480.jpg" width="480" height="320" loading="lazy" decoding="async" alt=""></picture>` : "";
     return `<li class="tl-row dc ${r.status}${on ? " is-on" : ""}" data-id="${r.id}"><div class="tl-top">${thumb}` +
       `<h4 class="tl-name" id="dc-h-${r.id}"><button type="button" class="tl-btn" aria-expanded="${on}" aria-controls="tl-card-${r.id}" aria-describedby="tl-sr-${r.id}">${t().cases[r.id][0]}</button></h4>` +
       (r.status === "draft" ? `<em class="tag">${k.draft}</em>` : "") + `<span class="sr" id="tl-sr-${r.id}">${sr}</span>` +
@@ -876,7 +889,7 @@ function alts() {
 function findings() {
   const ex = Object.fromEntries(DATA.export.map((r) => [r.id, r]));
   const items = [
-    [t().kf1_n(Math.round(DATA.cobaltPriceUZS / DATA.gdpPcMonthlyUZS), Math.round(DATA.sagaYearsMY * 12)), t().kf1_p, "#why", t().why_h]
+    [t().kf1_n(...avgMonths()), t().kf1_p, "#why", t().why_h]
   ];
   if (ex.uz && ex.th) items.push([t().kf2_n(num(ex.uz.pct, 0), num(ex.th.pct, 0)), t().kf2_p(ex.uz.year, ex.th.year), "#mashina", t().car_h2]);
   const p4 = DATA.delay.find((r) => r.id === "P4");
@@ -962,7 +975,7 @@ function nextStudy() {
   const n = $("#next-study"); n.setAttribute("aria-label", t().studies_h);
   n.innerHTML = `<a href="#qarorlar"><svg class="ns-fork" viewBox="0 0 56 84" width="56" height="84" aria-hidden="true"><path class="main" d="M16 84V0"/><path d="M16 84V62C16 40 28 34 56 34"/></svg>` +
     `<span class="ns-t"><b>${t().nav_delay}</b> <span class="ns-p">${t().delay_h2}</span></span>` +
-    `<span class="ns-img" aria-hidden="true">${["P5", "P6", "P8", "H1"].map((id) => `<img src="img/qarorlar/${id}-480.webp" width="480" height="320" loading="lazy" decoding="async" alt="">`).join("")}</span></a>`;
+    `<span class="ns-img" aria-hidden="true">${["P5", "P6", "P8", "H1"].map((id) => `<img src="${ROOT}img/qarorlar/${id}-480.webp" width="480" height="320" loading="lazy" decoding="async" alt="">`).join("")}</span></a>`;
 }
 /* Qaror rasmlari: img/qarorlar/{id}-480|960.webp (+ .jpg): qatorda kichik, ochilgan qatorda katta. Rasm kelganda id shu yerga qo'shiladi (tools/add_card_images.py chiqaradi). */
 const DC_IMG = new Set(["P1", "P2", "P4", "P5", "P6", "P8", "P10", "H1", "H2", "H6"]);
@@ -992,11 +1005,11 @@ function holdPlace(change, marks = "main [id]") {
 }
 function render() {
   clearTimeout(liveTimer); $("#res-live").textContent = "";
-  document.documentElement.lang = lang; document.title = t().title;
-  document.querySelector('meta[name="description"]').setAttribute("content", t().meta_desc);
+  document.documentElement.lang = lang; document.title = t().seo_title;
+  document.querySelector('meta[name="description"]').setAttribute("content", t().seo_desc(...avgMonths()));
   $("#nav").setAttribute("aria-label", t().nav_label);
   /* Mingliklar orasidagi bo'sh joy satr oxirida uzilmaydi: matn o'zgarmaydi, faqat yozilayotganda bo'sh joy turi almashadi. */
-  const nb = (x) => x.replace(/(\d) (?=\d{3}(?!\d))/g, "$1\u00a0");
+  const nb = (x) => x.replace(/(\d) (?=\d{3}(?!\d))/g, "$1\u00a0").replace(/href="(?=(?:data|kod)\/)/g, `href="${ROOT}`);
   document.querySelectorAll("[data-i18n]").forEach((el) => { el.innerHTML = nb(t()[el.dataset.i18n]); });
   // calc_note oxirgi gapi (maxfiylik) kiritish maydoni ostida alohida turadi, shuning uchun bu yerda takrorlanmaydi.
   $("#calc-note").innerHTML = nb(t().calc_note.replace(" " + t().privacy, ""));
@@ -1078,6 +1091,7 @@ $("#calc").addEventListener("submit", (e) => e.preventDefault());
 document.addEventListener("pointerdown", () => { $("#tip").hidden = true; });
 document.querySelectorAll(".lang button").forEach((b) => b.addEventListener("click", () => {
   lang = b.dataset.lang; try { localStorage.setItem("qn-lang", lang); } catch (e) {} noIntro(); holdPlace(render);
+  if (window.QN_PAGE && window.QN_PAGE !== lang) { history.replaceState(null, "", `../${lang}/${location.search}${location.hash}`); window.QN_PAGE = lang; }      // manzil ham shu tilniki bo'ladi: nusxa olingan havola to'g'ri tilda ochiladi
 }));
 if (window.ResizeObserver) { let w = 0; new ResizeObserver(() => { const n = $("#chart-share").parentNode.clientWidth; if (Math.abs(n - w) > 8) { w = n; line(); } }).observe($("#chart-share").parentNode); }
 render(); intro(); headerInit();
