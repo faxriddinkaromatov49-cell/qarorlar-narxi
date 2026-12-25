@@ -83,7 +83,7 @@ const topicAlts = (tp) => langs(tp).map((l) => [l, topicPath(tp, l)]);
 function topicPage(tp, l) {
   const c = tp.make(l), t = T[l] || RU, self = SITE + topicPath(tp, l);
   const src = [...new Map(tp.sources.flatMap((g) => DATA.sources[g]).concat((tp.extraSources || []).map((n) => [n.src + ".", n.url])).map((s) => [s[1], s])).values()];
-  const card = tp.id ? ["qarorlar/" + tp.id, "960x640", "3 / 2"] : null, rest = topics.filter((x) => x !== tp && x.slug[l]);
+  const card = tp.id ? ["qarorlar/" + tp.id, "960x640", "3 / 2"] : null, rest = topics.filter((x) => x !== tp && x.slug[l] && (!tp.near || tp.near.includes(x.id) || x === topics[0]));      // qaror sahifasida 4 ta yaqin savol, mashina sahifalarida hammasi
   const pic = card ? `<figure><picture><source type="image/webp" srcset="../../img/${card[0]}-480.webp 480w, ../../img/${card[0]}-960.webp 960w" sizes="(max-width: 50rem) 92vw, 46rem"><img src="../../img/${card[0]}-960.jpg" width="960" height="640" decoding="async" alt=""></picture><figcaption class="small">${t.ill_credit}</figcaption></figure>`
     : `<figure><picture><source type="image/webp" srcset="../../img/navbat-480.webp 480w, ../../img/navbat-960.webp 960w, ../../img/navbat-1600.webp 1600w" sizes="(max-width: 50rem) 92vw, 46rem"><img src="../../img/navbat-960.jpg" width="960" height="418" loading="lazy" decoding="async" alt="${esc(t.alt_navbat)}"></picture><figcaption class="small">${t.model_credit}</figcaption></figure>`;
   const chart = c.squares ? `<div class="sq">${c.squares.map(([a, b, n, k]) => `<div class="${k}"><b>${n} ${t.og_unit}</b><span>${a}<br>${b}</span><div aria-hidden="true">${"<i></i>".repeat(n)}</div></div>`).join("")}</div>`
