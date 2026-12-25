@@ -5,6 +5,10 @@
 const fs = require("fs"), path = require("path"), vm = require("vm");
 const root = path.join(__dirname, ".."), check = process.argv.includes("--check");
 const SITE = "https://faxriddinkaromatov49-cell.github.io/qarorlar-narxi/";
+// Kirganlar hisoblagichi (GoatCounter) hisob nomi: https://<nom>.goatcounter.com . Bo'sh bo'lsa, hisoblagich ham, u haqdagi gap ham saytga qo'yilmaydi.
+// vendor/count.js: GoatCounter skripti (ISC litsenziyasi), manzil: github.com/arp242/goatcounter, public/count.js
+const COUNTER = process.env.QN_COUNTER || "";
+const counter = (up) => COUNTER ? `<script data-goatcounter="https://${COUNTER}.goatcounter.com/count" async src="${up}vendor/count.js"></script>\n` : "";
 const read = (f) => fs.readFileSync(path.join(root, f), "utf8");
 const app = read("app.js");
 const { DATA, T } = vm.runInNewContext(app.slice(0, app.indexOf("function dur(")) + "; ({ DATA, T })");
@@ -53,8 +57,8 @@ for (const tp of topics) if (tp.now && tp.now !== delayNow) throw new Error("top
 const langs = (tp) => Object.keys(tp.slug);
 const topicPath = (tp, l) => `${l}/${tp.slug[l]}/`;
 const topicLinks = topics.filter((tp) => tp.home).map((tp) => `    <br>${langs(tp).map((l) => `<a href="${topicPath(tp, l)}" lang="${l}">${tp.make(l).h1}</a>`).join(" · ")}\n`).join("");
-const base = swap(swap(read("index.html"), START, (_, a, b) => a + seo("uz", false) + "\n" + b),
-  /(<!-- TOPICS:start[^\n]*-->\n)[\s\S]*?( *<!-- TOPICS:end -->)/, (_, a, b) => a + topicLinks + b);
+const base = [[/(<!-- COUNT:start[^\n]*-->\n)[\s\S]*?( *<!-- COUNT:end -->)/, COUNTER ? `    <br><span data-i18n="count_note"></span>\n` : ""], [/(<!-- COUNTJS:start[^\n]*-->\n)[\s\S]*?(<!-- COUNTJS:end -->)/, counter("")]].reduce((s, [re, x]) => swap(s, re, (_, a, b) => a + x + b), swap(swap(read("index.html"), START, (_, a, b) => a + seo("uz", false) + "\n" + b),
+  /(<!-- TOPICS:start[^\n]*-->\n)[\s\S]*?( *<!-- TOPICS:end -->)/, (_, a, b) => a + topicLinks + b));
 function page(l) {
   const t = T[l];
   let s = swap(base, START, (_, a, b) => `<!-- Bu faylni tools/build_pages.js yasagan. Qo'lda o'zgartirilmaydi. -->\n<script>window.QN_PAGE = "${l}"; window.QN_ROOT = "../";</script>\n` + seo(l, true));
@@ -71,6 +75,7 @@ function page(l) {
   s = s.replace(/(<noscript>[\s\S]*?)href="uz\/"([\s\S]*?)href="en\/"/, '$1href="../uz/"$2href="../en/"');
   return s;
 }
+const RU_COUNT = { count_note: "Число посещений считает сервис GoatCounter (страница, откуда пришли, браузер, экран и страна). Cookie не используются." };
 const langName = { uz: "O'zbekcha", ru: "Русский", en: "English" };
 const RU = { alt_navbat: "Кадр из 3D-модели: одинаковые белые Cobalt стоят в очереди на вечерней дороге", model_credit: "3D-модель машины: сделана программным кодом для этого сайта", foot: "Qarorlar narxi. Независимое ученическое исследование." };
 const word = { uz: ["Manbalar", "Boshqa savollar"], ru: ["Источники", ""], en: ["Sources", "Other questions"] };
@@ -121,9 +126,9 @@ ${src.length ? `<h2>${word[l][0]}</h2>
 <ul>${src.map((s) => `<li><a href="${esc(s[1])}" rel="noopener">${s[0]}</a></li>`).join("")}</ul>` : ""}
 ${rest.length ? `<h2>${word[l][1]}</h2>
 <ul>${rest.map((x) => `<li><a href="../${x.slug[l]}/">${x.make(l).h1}</a></li>`).join("")}</ul>` : ""}
-<p class="small" style="margin-top:2rem">${t.foot.split(". ").slice(0, 2).join(". ").replace(/\.$/, "")}.${l === "ru" ? " Русский текст переведён с узбекского с помощью ИИ." : ""}</p>
+<p class="small" style="margin-top:2rem">${t.foot.split(". ").slice(0, 2).join(". ").replace(/\.$/, "")}.${l === "ru" ? " Русский текст переведён с узбекского с помощью ИИ." : ""}${COUNTER ? " " + (T[l] || RU_COUNT).count_note : ""}</p>
 </article></main>
-</body>
+${counter("../../")}</body>
 </html>
 `;
 }
