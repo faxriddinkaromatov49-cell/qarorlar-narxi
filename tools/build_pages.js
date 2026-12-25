@@ -7,7 +7,7 @@ const root = path.join(__dirname, ".."), check = process.argv.includes("--check"
 const SITE = "https://faxriddinkaromatov49-cell.github.io/qarorlar-narxi/";
 // Kirganlar hisoblagichi (GoatCounter) hisob nomi: https://<nom>.goatcounter.com . Bo'sh bo'lsa, hisoblagich ham, u haqdagi gap ham saytga qo'yilmaydi.
 // vendor/count.js: GoatCounter skripti (ISC litsenziyasi), manzil: github.com/arp242/goatcounter, public/count.js
-const COUNTER = process.env.QN_COUNTER || "";
+const COUNTER = process.env.QN_COUNTER || "qarorlar";
 const counter = (up) => COUNTER ? `<script data-goatcounter="https://${COUNTER}.goatcounter.com/count" async src="${up}vendor/count.js"></script>\n` : "";
 const read = (f) => fs.readFileSync(path.join(root, f), "utf8");
 const app = read("app.js");
