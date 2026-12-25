@@ -47,9 +47,12 @@ const START = /(<!-- SEO:start[^\n]*-->\n)[\s\S]*?(<!-- SEO:end -->)/;
 function swap(s, re, fn) { if (!re.test(s)) throw new Error("index.html da topilmadi: " + re); return s.replace(re, fn); }
 
 /* Mavzu sahifalari: JavaScriptsiz oddiy HTML, /uz/<slug>/ va /en/<slug>/ . Bosh sahifa pastidagi havolalar orqali topiladi. */
-const topics = require("./topic_pages.js")({ DATA, T, months });
+const topics = require("./topic_pages.js").pages({ DATA, T, months });
+const delayNow = +app.match(/DELAY_NOW = (\d+)/)[1];
+for (const tp of topics) if (tp.now && tp.now !== delayNow) throw new Error("topic_decisions.js: NOW app.js dagi DELAY_NOW dan farq qiladi");
+const langs = (tp) => Object.keys(tp.slug);
 const topicPath = (tp, l) => `${l}/${tp.slug[l]}/`;
-const topicLinks = topics.map((tp) => `    <br>${["uz", "en"].map((l) => `<a href="${topicPath(tp, l)}" lang="${l}">${tp.make(l).h1}</a>`).join(" · ")}\n`).join("");
+const topicLinks = topics.filter((tp) => tp.home).map((tp) => `    <br>${langs(tp).map((l) => `<a href="${topicPath(tp, l)}" lang="${l}">${tp.make(l).h1}</a>`).join(" · ")}\n`).join("");
 const base = swap(swap(read("index.html"), START, (_, a, b) => a + seo("uz", false) + "\n" + b),
   /(<!-- TOPICS:start[^\n]*-->\n)[\s\S]*?( *<!-- TOPICS:end -->)/, (_, a, b) => a + topicLinks + b);
 function page(l) {
@@ -57,7 +60,7 @@ function page(l) {
   let s = swap(base, START, (_, a, b) => `<!-- Bu faylni tools/build_pages.js yasagan. Qo'lda o'zgartirilmaydi. -->\n<script>window.QN_PAGE = "${l}"; window.QN_ROOT = "../";</script>\n` + seo(l, true));
   s = swap(s, /<html lang="uz">/, () => `<html lang="${l}">`);
   // fayl yo'llari bir papka yuqoriga
-  s = s.replace(/\b(href|src)="(?=(?:img|css|js|fonts|data|vendor|app\.js|LICENSE\.md)\b|(?:uz|en)\/[a-z])/g, '$1="../')
+  s = s.replace(/\b(href|src)="(?=(?:img|css|js|fonts|data|vendor|app\.js|LICENSE\.md)\b|(?:uz|en|ru)\/[a-z])/g, '$1="../')
     .replace(/\bsrcset="([^"]+)"/g, (_, v) => `srcset="${v.replace(/(^|,\s*)img\//g, "$1../img/")}"`);
   // tayyor matn: app.js ishga tushganda xuddi shu matnni qayta yozadi
   s = s.replace(/(<(\w+)\b[^>]*\bdata-i18n="(\w+)"[^>]*>)(<\/\2>)/g, (m, open, tag, key, close) => {
@@ -68,11 +71,18 @@ function page(l) {
   s = s.replace(/(<noscript>[\s\S]*?)href="uz\/"([\s\S]*?)href="en\/"/, '$1href="../uz/"$2href="../en/"');
   return s;
 }
-const other = { uz: "en", en: "uz" }, langName = { uz: "O'zbekcha", en: "English" };
-const topicAlts = (tp) => [["uz", topicPath(tp, "uz")], ["en", topicPath(tp, "en")]];
+const langName = { uz: "O'zbekcha", ru: "Русский", en: "English" };
+const RU = { alt_navbat: "Кадр из 3D-модели: одинаковые белые Cobalt стоят в очереди на вечерней дороге", model_credit: "3D-модель машины: сделана программным кодом для этого сайта", foot: "Qarorlar narxi. Независимое ученическое исследование." };
+const word = { uz: ["Manbalar", "Boshqa savollar"], ru: ["Источники", ""], en: ["Sources", "Other questions"] };
+const topicAlts = (tp) => langs(tp).map((l) => [l, topicPath(tp, l)]);
 function topicPage(tp, l) {
-  const c = tp.make(l), t = T[l], o = other[l], self = SITE + topicPath(tp, l);
-  const src = [...new Map(tp.sources.flatMap((g) => DATA.sources[g]).map((s) => [s[1], s])).values()];
+  const c = tp.make(l), t = T[l] || RU, self = SITE + topicPath(tp, l);
+  const src = [...new Map(tp.sources.flatMap((g) => DATA.sources[g]).concat((tp.extraSources || []).map((n) => [n.src + ".", n.url])).map((s) => [s[1], s])).values()];
+  const card = tp.id ? ["qarorlar/" + tp.id, "960x640", "3 / 2"] : null, rest = topics.filter((x) => x !== tp && x.slug[l]);
+  const pic = card ? `<figure><picture><source type="image/webp" srcset="../../img/${card[0]}-480.webp 480w, ../../img/${card[0]}-960.webp 960w" sizes="(max-width: 50rem) 92vw, 46rem"><img src="../../img/${card[0]}-960.jpg" width="960" height="640" decoding="async" alt=""></picture><figcaption class="small">${t.ill_credit}</figcaption></figure>`
+    : `<figure><picture><source type="image/webp" srcset="../../img/navbat-480.webp 480w, ../../img/navbat-960.webp 960w, ../../img/navbat-1600.webp 1600w" sizes="(max-width: 50rem) 92vw, 46rem"><img src="../../img/navbat-960.jpg" width="960" height="418" loading="lazy" decoding="async" alt="${esc(t.alt_navbat)}"></picture><figcaption class="small">${t.model_credit}</figcaption></figure>`;
+  const chart = c.squares ? `<div class="sq">${c.squares.map(([a, b, n, k]) => `<div class="${k}"><b>${n} ${t.og_unit}</b><span>${a}<br>${b}</span><div aria-hidden="true">${"<i></i>".repeat(n)}</div></div>`).join("")}</div>`
+    : c.bars ? `<div class="br">${c.bars.map(([a, n, k, pre]) => `<div class="${k}"><span>${a}</span><b>${pre}${n}%</b><i style="width:${n}%" aria-hidden="true"></i></div>`).join("")}</div>` : "";
   return `<!DOCTYPE html>
 <!-- Bu faylni tools/build_pages.js yasagan. Qo'lda o'zgartirilmaydi. -->
 <html lang="${l}">
@@ -96,33 +106,35 @@ ${topicAlts(tp).map(([h, p]) => `<link rel="alternate" hreflang="${h}" href="${S
 <link rel="stylesheet" href="../../css/page.css">
 </head>
 <body>
-<header class="wrap pg-top"><a class="brand" href="../"><span class="mark" aria-hidden="true"></span>Qarorlar narxi</a><a class="other" href="../../${topicPath(tp, o)}" lang="${o}" hreflang="${o}">${langName[o]}</a></header>
+<header class="wrap pg-top"><a class="brand" href="${T[l] ? "../" : "../../"}"><span class="mark" aria-hidden="true"></span>Qarorlar narxi</a>${langs(tp).filter((o) => o !== l).map((o) => `<a class="other" href="../../${topicPath(tp, o)}" lang="${o}" hreflang="${o}">${langName[o]}</a>`).join("")}</header>
 <main class="wrap"><article class="pg">
 <h1>${c.h1}</h1>
 <p class="lead">${nb(c.lead)}</p>
-<div class="sq">${c.squares.map(([a, b, n, k]) => `<div class="${k}"><b>${n} ${t.og_unit}</b><span>${a}<br>${b}</span><div aria-hidden="true">${"<i></i>".repeat(n)}</div></div>`).join("")}</div>
-<p class="small">${nb(c.note)}</p>
-<figure><picture><source type="image/webp" srcset="../../img/navbat-480.webp 480w, ../../img/navbat-960.webp 960w, ../../img/navbat-1600.webp 1600w" sizes="(max-width: 50rem) 92vw, 46rem"><img src="../../img/navbat-960.jpg" width="960" height="418" loading="lazy" decoding="async" alt="${esc(t.alt_navbat)}"></picture><figcaption class="small">${t.model_credit}</figcaption></figure>
+${chart}
+${c.note ? `<p class="small">${nb(c.note)}</p>` : ""}
+${pic}
 ${c.body.map(([h, b]) => `<h2>${h}</h2>\n${nb(b)}`).join("\n")}
 <section class="not"><h2>${c.not[0]}</h2><p>${nb(c.not[1])}</p></section>
 <p style="margin-top:var(--s7)">${c.cta[1]}</p>
-<p><a class="go" href="../">${c.cta[0]}</a></p>
-<h2>${l === "uz" ? "Manbalar" : "Sources"}</h2>
-<ul>${src.map((s) => `<li><a href="${esc(s[1])}" rel="noopener">${s[0]}</a></li>`).join("")}</ul>
-<p class="small" style="margin-top:2rem">${t.foot.split(". ").slice(0, 2).join(". ")}.</p>
+<p><a class="go" href="${T[l] ? c.ctaHref || "../" : "../../uz/"}">${c.cta[0]}</a></p>
+${src.length ? `<h2>${word[l][0]}</h2>
+<ul>${src.map((s) => `<li><a href="${esc(s[1])}" rel="noopener">${s[0]}</a></li>`).join("")}</ul>` : ""}
+${rest.length ? `<h2>${word[l][1]}</h2>
+<ul>${rest.map((x) => `<li><a href="../${x.slug[l]}/">${x.make(l).h1}</a></li>`).join("")}</ul>` : ""}
+<p class="small" style="margin-top:2rem">${t.foot.split(". ").slice(0, 2).join(". ").replace(/\.$/, "")}.${l === "ru" ? " Русский текст переведён с узбекского с помощью ИИ." : ""}</p>
 </article></main>
 </body>
 </html>
 `;
 }
-const urls = [...["uz", "en"].map((l) => [l + "/", ALTERNATES]), ...topics.flatMap((tp) => ["uz", "en"].map((l) => [topicPath(tp, l), topicAlts(tp)]))];
+const urls = [...["uz", "en"].map((l) => [l + "/", ALTERNATES]), ...topics.flatMap((tp) => langs(tp).map((l) => [topicPath(tp, l), topicAlts(tp)]))];
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
 ${urls.map(([u, alts]) => `  <url>\n    <loc>${SITE + u}</loc>\n${alts.map(([h, p]) => `    <xhtml:link rel="alternate" hreflang="${h}" href="${SITE + p}"/>`).join("\n")}\n  </url>`).join("\n")}
 </urlset>
 `;
 let old = 0;
-for (const [f, s] of [["index.html", base], ["uz/index.html", page("uz")], ["en/index.html", page("en")], ...topics.flatMap((tp) => ["uz", "en"].map((l) => [topicPath(tp, l) + "index.html", topicPage(tp, l)])), ["sitemap.xml", sitemap]]) {
+for (const [f, s] of [["index.html", base], ["uz/index.html", page("uz")], ["en/index.html", page("en")], ...topics.flatMap((tp) => langs(tp).map((l) => [topicPath(tp, l) + "index.html", topicPage(tp, l)])), ["sitemap.xml", sitemap]]) {
   const p = path.join(root, f), same = fs.existsSync(p) && fs.readFileSync(p, "utf8") === s;
   if (!same) { old++; if (!check) { fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, s); } }
   console.log(`${same ? "bir xil " : check ? "ESKIRGAN" : "yozildi "} ${f}`);

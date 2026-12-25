@@ -26,3 +26,16 @@
 .pg figure{margin:var(--s6) 0 0}
 .pg figure img{width:100%;border-radius:var(--r-panel)}
 .pg figcaption{margin-top:var(--s2)}
+.pg-top .other{margin-left:0}
+.br{display:grid;gap:var(--s4);max-width:34rem;margin:0 0 var(--s4)}
+.br div{display:grid;grid-template-columns:1fr auto;align-items:end;gap:var(--s2)}
+.br span{font:600 var(--t-ui)/1.3 var(--f-ui)}
+.br b{padding:.1em .4em 0;border-radius:var(--r-plate);background:var(--belgi);color:var(--asfalt);font:800 2rem/1.1 var(--f-xc)}
+.br i{grid-column:1/-1;height:14px;border-radius:3px;background:var(--uz)}
+.br .my i{background:var(--my)}
+.pg blockquote{margin:0 0 1rem;padding-left:var(--s4);border-left:4px solid var(--chiziq);font-size:var(--t-lead);line-height:1.45}
+.pg h1{overflow-wrap:break-word}
+/* Kirill harflar faqat Sofia Sans da bor (tor shriftlarda yo'q) */
+:lang(ru) .pg h1,:lang(ru) .pg h2{font-family:var(--f-ui)}
+:lang(ru) .pg h1{max-width:16ch;font-size:clamp(2.1rem,6.2vw,4rem);line-height:1.02}
+:lang(ru) .pg h2{font-size:clamp(1.55rem,3vw,2.3rem)}
